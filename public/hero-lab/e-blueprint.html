@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hero E · Blueprint · Connected Systems</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@600;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<link rel="stylesheet" href="lab-hero.css">
+<style>
+  .overlay path { fill: none; }
+  .route-ghost { stroke: var(--cs-indigo); stroke-opacity: .35; stroke-width: 1.5; stroke-dasharray: 6 8; }
+  .route { stroke: var(--cs-signal); stroke-width: 3; stroke-linecap: round; filter: drop-shadow(0 0 6px rgb(86 207 242 / .8)); }
+  .pulse { fill: #fff; filter: drop-shadow(0 0 10px var(--cs-signal)); }
+  .chapter {
+    position: absolute; z-index: 3; inset-inline: var(--gutter); inset-block-start: calc(var(--header-h) + 26px);
+    pointer-events: none; opacity: 0; color: #fff;
+    max-inline-size: calc(var(--max)); margin-inline: auto;
+  }
+  .chapter h2 { margin: 0; font-size: clamp(26px, 3vw, 44px); letter-spacing: -.035em; line-height: 1.05; }
+  .chapter p { margin: 8px 0 0; color: var(--cs-night-muted); font-size: 15px; max-inline-size: 46ch; }
+  .station {
+    position: absolute; inset: 0 auto auto 0; z-index: 3; pointer-events: none; opacity: 0;
+    inline-size: min(240px, 40vw); color: #fff; will-change: transform;
+  }
+  .station::before {
+    content: ""; position: absolute; inset-inline-start: -7px; inset-block-start: -7px;
+    inline-size: 14px; block-size: 14px; border-radius: 50%; background: var(--cs-night);
+    border: 2px solid var(--cs-signal); box-shadow: 0 0 0 6px rgb(86 207 242 / .18);
+  }
+  .station div { margin: 18px 0 0 -12px; padding: 12px 14px; border-radius: 12px; background: rgb(12 18 39 / .82); border: 1px solid rgb(174 187 210 / .22); }
+  .station strong { display: block; font-size: 15px; letter-spacing: -.01em; }
+  .station span { display: block; margin-block-start: 4px; font-size: 13.5px; line-height: 1.45; color: var(--cs-night-muted); }
+  .station.up div { margin-block: 0 18px; translate: 0 calc(-100% - 36px); }
+  .header-on-dark .site-header .brand span, .header-on-dark .site-header .lang { color: #fff; }
+  .site-header .brand span, .site-header .lang { transition: color .3s var(--ease-out); }
+  body.night-after { background: var(--cs-night); }
+  .next.night { color: #fff; }
+  .next.night p { color: var(--cs-night-muted); }
+  .next.night ol, .next.night li { border-color: rgb(174 187 210 / .22); }
+  .next.night li span { color: var(--cs-night-muted); }
+  .night-band { background: var(--cs-night); position: relative; z-index: 2; }
+</style>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="#" aria-label="Connected Systems home"><img src="assets/logo.png" alt="" width="357" height="188"><span>CONNECTED<br>SYSTEMS</span></a>
+  <nav class="nav" aria-label="Primary"><a href="#">About</a><a href="#">Services</a><a href="#">How we work</a><a href="#">Careers</a></nav>
+  <div class="header-end">
+    <a class="lang" href="#" lang="ar" hreflang="ar">عربي</a>
+    <a class="btn btn--sm" href="#">Discuss a project<span class="arrow" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none"><path d="M3 9h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 18 18" fill="none"><path d="M3 9h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
+  </div>
+</header>
+
+<canvas class="hero-gl" aria-hidden="true"></canvas>
+<svg class="overlay" aria-hidden="true"><path class="route-ghost"/><path class="route"/><circle class="pulse" r="5" opacity="0"/></svg>
+<main>
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-pin">
+      <img class="static-photo" src="assets/hero.jpg" width="2048" height="1152"
+           alt="Architectural visualisation of the Connected Systems ∞ mark as a building in a city">
+      <div class="wash" aria-hidden="true"></div>
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <h1 id="hero-title">Connections that<br> revolutionise.</h1>
+          <p>Connected Systems builds websites, apps and integrated software as the technology company within Connected Group.</p>
+          <div class="cta-row">
+            <a class="btn" href="#">Discuss a project<span class="arrow" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none"><path d="M3 9h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 18 18" fill="none"><path d="M3 9h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
+            <a class="group-link" href="https://connectedgroup-amber.vercel.app/">Part of Connected Group<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 7h9m-3.5-3.5L11 7l-3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          </div>
+        </div>
+      </div>
+      <p class="hint" aria-hidden="true">Move over the building to see how it's built</p>
+      <div class="chapter" aria-hidden="true"><h2>Illustrative integration</h2><p>How an order travels from a storefront to the system that runs it.</p></div>
+      <div class="station" data-t="0"><div><strong>Storefront</strong><span>The customer chooses a product and confirms the order.</span></div></div>
+      <div class="station" data-t="1"><div><strong>Integration</strong><span>The order data moves to the system that will process it.</span></div></div>
+      <div class="station" data-t="2"><div><strong>Management system</strong><span>The team sees the order and updates its status.</span></div></div>
+    </div>
+  </section>
+
+  <div class="night-band">
+  <section class="next night" aria-labelledby="svc">
+    <h2 id="svc">From order to system</h2>
+    <p>Next section, built separately. In this direction the hero hands straight into the night integration example.</p>
+    <ol>
+      <li><strong>Storefront</strong><span>The customer chooses a product and confirms the order.</span></li>
+      <li><strong>Integration</strong><span>The order data moves to the system that will process it.</span></li>
+      <li><strong>Management system</strong><span>The team sees the order and updates its status.</span></li>
+    </ol>
+  </section>
+  </div>
+</main>
+
+<nav class="lab-switch" aria-label="Hero variations"></nav>
+
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.3.4/dist/lenis.min.js"></script>
+<script src="shared.js"></script>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }</script>
+<script type="module">
+import * as THREE from 'three';
+const root = document.documentElement;
+const pin = document.querySelector('.hero-pin');
+const canvas = document.querySelector('.hero-gl');
+const svg = document.querySelector('.overlay');
+const stacked = () => matchMedia('(max-width: 600px), (max-aspect-ratio: 1/1)').matches;
+const IMG = { w: 2048, h: 1152 }, BUILDING = { l: 0.277, r: 0.942, t: 0.245, b: 0.79 };
+
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false }); } catch (e) { renderer = null; }
+if (CS.reduce || !renderer) root.classList.add('is-static');
+else init();
+
+function curvePoint(t) {
+  const s = Math.sin(t), c = Math.cos(t), k = 1 + s * s;
+  let x = 1.7 * c / k, y = 1.7 * s * c / k;
+  const big = x > 0 ? 1.14 : 0.94; return [x * big, y * big * 1.08];
+}
+
+function init() {
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const U = {
+    uTex: { value: null }, uImg: { value: new THREE.Vector2(IMG.w, IMG.h) }, uRes: { value: new THREE.Vector2() },
+    uRect: { value: new THREE.Vector4() }, uCrop: { value: new THREE.Vector2(0.5, 0.5) },
+    uMouse: { value: new THREE.Vector2(-999, -999) }, uR: { value: 150 }, uHover: { value: 0 },
+    uNight: { value: 0 }, uReveal: { value: 0 }, uDpr: { value: renderer.getPixelRatio() },
+  };
+  scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+    uniforms: U, transparent: true,
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position, 1.); }`,
+    fragmentShader: /* glsl */`
+      precision highp float; varying vec2 vUv;
+      uniform sampler2D uTex; uniform vec2 uImg, uRes, uCrop, uMouse; uniform vec4 uRect;
+      uniform float uR, uHover, uNight, uReveal;
+      float lum(vec2 t){ return dot(texture2D(uTex, t).rgb, vec3(.299, .587, .114)); }
+      float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
+      float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+        return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
+      void main(){
+        vec2 px = vec2(vUv.x * uRes.x, (1. - vUv.y) * uRes.y);
+        vec2 local = (px - uRect.xy) / uRect.zw;
+        vec3 cloud = vec3(.957, .969, .984), night = vec3(.047, .071, .153);
+        vec3 ground = mix(cloud, night, uNight);
+        // the blueprint ground: a fine grid in the brand's indigo
+        vec2 g = mod(px, 32.), G = mod(px, 160.);
+        float minor = 1. - smoothstep(0., 1., min(g.x, g.y));
+        float major = 1. - smoothstep(0., 1.2, min(G.x, G.y));
+        vec3 lineCol = mix(vec3(.082, .118, .537), vec3(.68, .73, .82), uNight);
+        vec3 bp = mix(ground, lineCol, minor * .07 + major * .14);
+        bool inside = local.x >= 0. && local.y >= 0. && local.x <= 1. && local.y <= 1.;
+        float lensMask = 0.;
+        vec3 photo = ground;
+        if (inside) {
+          float ra = uRect.z / uRect.w, ia = uImg.x / uImg.y;
+          vec2 sc = ra > ia ? vec2(1., ia / ra) : vec2(ra / ia, 1.);
+          vec2 uv = (local - .5) * sc + uCrop;
+          vec2 t = vec2(uv.x, 1. - uv.y);
+          photo = texture2D(uTex, t).rgb;
+          // edges: Sobel on luminance
+          vec2 e = 1.2 / uImg;
+          float tl = lum(t + vec2(-e.x, e.y)), tc = lum(t + vec2(0., e.y)), tr = lum(t + e);
+          float ml = lum(t - vec2(e.x, 0.)), mr = lum(t + vec2(e.x, 0.));
+          float bl = lum(t - e), bc = lum(t - vec2(0., e.y)), br = lum(t + vec2(e.x, -e.y));
+          float gx = -tl - 2. * ml - bl + tr + 2. * mr + br, gy = -tl - 2. * tc - tr + bl + 2. * bc + br;
+          float edge = smoothstep(.12, .45, length(vec2(gx, gy)));
+          vec3 ink = mix(vec3(.082, .118, .537), vec3(.80, .82, .94), uNight);
+          bp = mix(bp, photo, .06 * (1. - uNight));
+          bp = mix(bp, ink, edge * .92);
+          float edgeRv = (1. - local.y) - (uReveal * 1.25 - .12) + noise(local * 8.) * .12;
+          photo = mix(ground, photo, 1. - smoothstep(-.04, .04, edgeRv));
+        }
+        float d = distance(px, uMouse);
+        lensMask = (1. - smoothstep(uR - 1.5, uR + .5, d)) * uHover;
+        float ring = (smoothstep(uR - 2., uR, d) - smoothstep(uR, uR + 2., d)) * uHover * (1. - step(2000., uR));
+        vec3 col = inside ? mix(photo, bp, lensMask) : mix(ground, bp, lensMask);
+        col = mix(col, vec3(.337, .812, .949), ring);
+        gl_FragColor = vec4(col, inside || lensMask > 0. ? 1. : uNight);
+      }`,
+  })));
+
+  CS.heroSrc().then((src) => new THREE.TextureLoader().load(src, (tex) => {
+    tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
+    U.uTex.value = tex; intro();
+  }, undefined, () => root.classList.add('is-static')));
+
+  // ---------- layout ----------
+  let W = 1, H = 1, rect = { x: 0, y: 0, w: 1, h: 1 };
+  function imgToScreen(u, v) {
+    const ra = rect.w / rect.h, ia = IMG.w / IMG.h, sc = ra > ia ? [1, ia / ra] : [ra / ia, 1], cr = U.uCrop.value;
+    return [rect.x + ((u - cr.x) / sc[0] + 0.5) * rect.w, rect.y + ((v - cr.y) / sc[1] + 0.5) * rect.h];
+  }
+  const ghost = svg.querySelector('.route-ghost'), route = svg.querySelector('.route'), pulse = svg.querySelector('.pulse');
+  const stations = [...document.querySelectorAll('.station')];
+  const stationT = [Math.PI, Math.PI * 1.5, Math.PI * 2];
+  let routeLen = 1, toPx;
+  function layout() {
+    W = innerWidth; H = innerHeight;
+    renderer.setSize(W, H, false); U.uRes.value.set(W, H);
+    if (stacked()) {
+      const top = document.querySelector('.cta-row').getBoundingClientRect().bottom + 28 - pin.getBoundingClientRect().top;
+      rect = { x: 0, y: top, w: W, h: H - top };
+    } else rect = { x: 0, y: 0, w: W, h: H };
+    const ra = rect.w / rect.h, ia = IMG.w / IMG.h, scx = ra > ia ? 1 : ra / ia;
+    U.uCrop.value.set(THREE.MathUtils.clamp(0.6, scx / 2, 1 - scx / 2), 0.5);
+    U.uRect.value.set(rect.x, rect.y, rect.w, rect.h);
+    U.uR.value = Math.min(W, H) * 0.2;
+    // the ∞ route drawn over the building's own ∞
+    const [l, t] = imgToScreen(BUILDING.l, BUILDING.t), [r, b] = imgToScreen(BUILDING.r, BUILDING.b);
+    const xs = [-1.75, 2.1], ys = [-0.8, 0.8];
+    toPx = (tt) => { const [x, y] = curvePoint(tt); return [l + (x - xs[0]) / (xs[1] - xs[0]) * (r - l), t + (1 - (y - ys[0]) / (ys[1] - ys[0])) * (b - t)]; };
+    const pts = (a, z, n) => Array.from({ length: n + 1 }, (_, i) => toPx(a + (z - a) * i / n));
+    const d = (arr) => 'M' + arr.map((p) => p.map((n) => n.toFixed(1)).join(' ')).join('L');
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    ghost.setAttribute('d', d(pts(0, Math.PI * 2, 240)) + 'Z');
+    route.setAttribute('d', d(pts(Math.PI, Math.PI * 2, 160)));
+    routeLen = route.getTotalLength();
+    route.style.strokeDasharray = routeLen; route.style.strokeDashoffset = routeLen * (1 - R.draw);
+    ghost.style.opacity = R.ghost;
+    stations.forEach((el, i) => {
+      const [x, y] = toPx(stationT[i]);
+      el.classList.toggle('up', i === 1);
+      el.style.transform = `translate(${Math.max(14, Math.min(x, W - el.offsetWidth - 8))}px, ${y}px)`;
+      el.style.setProperty('--x', x);
+    });
+  }
+  const R = { draw: 0, ghost: 0 };
+  layout();
+  addEventListener('resize', () => { layout(); ScrollTrigger.refresh(); });
+  document.fonts.ready.then(() => { layout(); ScrollTrigger.refresh(); });
+
+  // ---------- pointer ----------
+  const mouse = { x: -999, y: -999, tx: -999, ty: -999 };
+  if (CS.finePointer) {
+    addEventListener('pointermove', (e) => {
+      mouse.tx = e.clientX; mouse.ty = e.clientY; if (mouse.x < -900) { mouse.x = mouse.tx; mouse.y = mouse.ty; }
+      if (R.full < 0.01) gsap.to(U.uHover, { value: 1, duration: 0.4, overwrite: true });
+      gsap.to('.hint', { autoAlpha: 0, duration: 0.4 });
+    });
+    document.addEventListener('pointerleave', () => { if (R.full < 0.01) gsap.to(U.uHover, { value: 0, duration: 0.5, overwrite: true }); });
+  }
+  R.full = 0;
+
+  function intro() {
+    const split = new SplitText('#hero-title', { type: 'lines', linesClass: 'line', mask: 'lines' });
+    const tl = gsap.timeline({ defaults: { ease: 'expo.out' } })
+      .to(U.uReveal, { value: 1, duration: 1.6, ease: 'power3.inOut' }, 0)
+      .from(split.lines, { yPercent: 110, duration: 1.1, stagger: 0.09 }, 0.3)
+      .from('.hero-copy p, .cta-row > *', { y: 12, autoAlpha: 0, duration: 0.9, stagger: 0.08 }, 0.6)
+      .from('.hint', { autoAlpha: 0, y: 8, duration: 0.8 }, 1.4);
+    if (!CS.finePointer) tl.add(() => {
+      const [l, t] = imgToScreen(BUILDING.l, BUILDING.t), [r, b] = imgToScreen(BUILDING.r, BUILDING.b);
+      const o = { x: l };
+      gsap.timeline().to(U.uHover, { value: 1, duration: 0.4 })
+        .to(o, { x: r, duration: 2.6, ease: 'sine.inOut', onUpdate: () => { mouse.tx = mouse.x = o.x; mouse.ty = mouse.y = (t + b) / 2 + Math.sin(o.x / 70) * 30; } }, 0)
+        .to(U.uHover, { value: 0, duration: 0.6 }, '-=0.4');
+    }, 1.8);
+  }
+
+  // ---------- scroll story ----------
+  // the lens grows into a full blueprint · night falls · an order travels the ∞
+  const big = () => Math.hypot(W, H);
+  const st = gsap.timeline({ defaults: { ease: 'none' },
+    scrollTrigger: { trigger: pin, start: 'top top', end: () => '+=' + innerHeight * 3.6, pin: true, scrub: 1, invalidateOnRefresh: true } });
+  st.to('.hero-copy', { y: -50, autoAlpha: 0, filter: 'blur(6px)', duration: 0.5, ease: 'power2.in' }, 0)
+    .to(['.wash', '.hint'], { autoAlpha: 0, duration: 0.4 }, 0)
+    .to(U.uHover, { value: 1, duration: 0.15 }, 0.1)
+    .fromTo(mouse, { tx: () => W * 0.6, ty: () => H * 0.55 }, { tx: () => W * 0.6, ty: () => H * 0.55, duration: 0.2 }, 0.1)
+    .to(R, { full: 1, duration: 0.8, ease: 'power2.in' }, 0.2)
+    .to(R, { ghost: 1, duration: 0.5 }, 0.9)
+    .to(U.uNight, { value: 1, duration: 0.6, ease: 'power1.inOut' }, 1.1)
+    .to('.chapter', { autoAlpha: 1, duration: 0.3 }, 1.5)
+    .to(R, { draw: 1, duration: 1.6 }, 1.7)
+    .to({}, { duration: 0.3 }, 3.3);
+
+  const doneAt = (i) => [0.02, 0.5, 0.98][i];
+  gsap.ticker.add(() => {
+    mouse.x += (mouse.tx - mouse.x) * 0.14; mouse.y += (mouse.ty - mouse.y) * 0.14;
+    U.uMouse.value.set(mouse.x, mouse.y);
+    U.uR.value = gsap.utils.interpolate(Math.min(W, H) * 0.2, big(), R.full);
+    route.style.strokeDashoffset = routeLen * (1 - R.draw);
+    ghost.style.opacity = R.ghost;
+    const p = route.getPointAtLength(routeLen * R.draw);
+    pulse.setAttribute('cx', p.x); pulse.setAttribute('cy', p.y);
+    pulse.setAttribute('opacity', R.draw > 0.001 && R.draw < 0.999 ? 1 : 0);
+    stations.forEach((el, i) => { const k = gsap.utils.clamp(0, 1, (R.draw - doneAt(i)) * 12 + 1); el.style.opacity = R.draw > 0 ? k : 0; });
+    root.classList.toggle('header-on-dark', U.uNight.value > 0.5);
+    if (U.uTex.value) renderer.render(scene, cam);
+  });
+}
+</script>
+<script src="lab-switch.js"></script>
+</body>
+</html>

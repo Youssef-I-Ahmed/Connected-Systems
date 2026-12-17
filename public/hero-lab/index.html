@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hero lab · Connected Systems</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@600;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+  main { max-inline-size: calc(var(--max) + 2 * var(--gutter)); margin-inline: auto; padding: clamp(48px, 8vw, 96px) var(--gutter); }
+  h1 { margin: 0 0 10px; font-size: clamp(30px, 4vw, 52px); letter-spacing: -.035em; line-height: 1.05; }
+  .intro { margin: 0 0 48px; color: var(--cs-muted); max-inline-size: 60ch; }
+  ol { list-style: none; margin: 0; padding: 0; border-block-start: 1px solid var(--cs-indigo-tint); }
+  li a {
+    display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr) auto; gap: 24px; align-items: baseline;
+    padding: 28px 0; border-block-end: 1px solid var(--cs-indigo-tint);
+    transition: padding .35s var(--ease-out), background-color .35s var(--ease-out);
+  }
+  li a:hover { padding-inline: 16px; background: var(--cs-surface); }
+  li strong { font-size: clamp(22px, 2.2vw, 30px); letter-spacing: -.025em; }
+  li span { color: var(--cs-muted); }
+  li em { font-style: normal; font-size: 13px; font-weight: 600; color: var(--cs-indigo); white-space: nowrap; }
+  @media (max-width: 760px) { li a { grid-template-columns: minmax(0, 1fr); gap: 6px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Hero variations</h1>
+  <p class="intro">Scroll-told directions for the Connected Systems hero, all on the brand's indigo and cloud palette with the pinned copy. Open each, scroll slowly, and move the pointer over the artwork.</p>
+  <ol>
+    <li><a href="a-monument.html"><strong>A · The Monument</strong><span>The ∞ building render as a WebGL plane. It opens full-bleed, the camera pushes into the mark's crossing while the five services pass, then dissolves into cloud. Pointer lens on the facade.</span><em>WebGL shader</em></a></li>
+    <li><a href="b-loop.html"><strong>B · The Loop</strong><span>A real-time 3D ∞ with cyan signals travelling the ribbon. It turns face-on, the five services attach to the loop, then the mark flies home into the header logo.</span><em>Three.js 3D</em></a></li>
+    <li><a href="b2-loop-city.html"><strong>B2 · Loop + building</strong><span>Opens like the Connected Group hero: the ∞ building full-bleed. On scroll the 3D ∞ lifts out of the building in its steel blue, turns brand indigo, carries the five services, then flies home into the header logo.</span><em>Photo + Three.js</em></a></li>
+    <li><a href="c-signal.html"><strong>C · Signal</strong><span>Fifteen thousand points: a city of dots that gathers into the ∞, then rewires into a network of the five services around one core. Dots part around the cursor.</span><em>GPU particles</em></a></li>
+    <li><a href="d-dots.html"><strong>D · Made of dots</strong><span>The building photo stays the hero. Hover turns the facade under the cursor into dots. On scroll the whole photo becomes dots, which gather into the ∞, then into the five services around one core.</span><em>Photo → particles</em></a></li>
+    <li><a href="e-blueprint.html"><strong>E · Blueprint</strong><span>Hover reveals the building's hidden drawing, its edges traced in indigo on a grid. On scroll the drawing takes the whole screen, night falls, and an order travels the ∞ from Storefront to Integration to Management system.</span><em>Edge shader + SVG</em></a></li>
+    <li><a href="f-assemble.html"><strong>F · Assemble</strong><span>The page opens on a loose cloud of dots. Scrolling flies every dot to its pixel until the building photo appears. Once it's whole, the cursor knocks the dots loose again.</span><em>Particles → photo</em></a></li>
+    <li><a href="g-journey.html"><strong>G · Journey</strong><span>Hero D and Services S2 as one scroll. The dots draw the logo, it flies into the empty header, the rest build the five services around a core drawn as the mark, and the camera tours them. At the end every dot draws the mark once more and it settles into the footer. Three label styles to compare (switch on the page).</span><em>Hero → services → footer</em></a></li>
+  </ol>
+
+  <h1 id="services">Services variations</h1>
+  <p class="intro">The section after hero D. Each one picks up where the hero ends, on five services around one core.</p>
+  <ol>
+    <li><a href="s1-morph.html"><strong>S1 · Morph</strong><span>The section pins. One cloud of dots redraws itself as each service's icon while the copy beside it changes, 01 to 05. Step buttons jump to any service; the cursor parts the dots.</span><em>Three.js particles</em></a></li>
+    <li><a href="s2-network.html"><strong>S2 · Network</strong><span>The hero's network, in 3D. Scrolling flies the camera to each service node; a cyan signal travels the edge from one service to the next, and a card tells you what it is. Hover a node to light it, click to fly there.</span><em>Three.js 3D tour</em></a></li>
+    <li><a href="s3-index.html"><strong>S3 · Index</strong><span>Big type, natural scroll. Each name inks in letter by letter as you read down. On hover a small card follows the cursor and its dots redraw that service's icon; on phones the row in the middle opens.</span><em>GSAP + canvas</em></a></li>
+  </ol>
+</main>
+</body>
+</html>

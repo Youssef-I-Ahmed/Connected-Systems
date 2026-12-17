@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Services S2 · Network · Connected Systems</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@600;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<link rel="stylesheet" href="svc-lab.css">
+<style>
+  /* S2 · Network: the hero ends on five services around one core; here the camera travels that network node by node */
+  .svc { position: relative; z-index: 2; }
+  .svc-pin { position: relative; block-size: 100svh; min-block-size: 560px; overflow: hidden; }
+  .svc-gl { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
+  .svc-top { position: absolute; inset-inline: var(--gutter); inset-block-start: calc(var(--header-h) + 20px); display: flex; align-items: baseline; gap: 18px; pointer-events: none; }
+  .svc-top h2 { margin: 0; font-size: clamp(27px, 3.4vw, 48px); letter-spacing: -.035em; line-height: 1.05; }
+  .svc-count { font-size: 14px; color: var(--cs-muted); letter-spacing: .04em; }
+  .svc-count b { color: var(--cs-indigo); }
+  .panel {
+    position: absolute; inset-inline-start: var(--gutter); inset-block-end: clamp(48px, 10vh, 110px);
+    inline-size: min(420px, calc(100% - 2 * var(--gutter)));
+  }
+  .card {
+    position: absolute; inset: auto 0 0 0; padding: 26px 26px 22px; border-radius: 18px;
+    background: rgb(255 255 255 / .78); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgb(21 30 137 / .1); box-shadow: 0 24px 50px -30px rgb(17 23 39 / .45);
+  }
+  .card .n { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .06em; color: #fff; background: var(--cs-indigo); border-radius: 999px; padding: 4px 9px; margin-block-end: 14px; }
+  .card h3 { margin: 0 0 10px; font-size: clamp(22px, 2.2vw, 32px); line-height: 1.1; letter-spacing: -.03em; }
+  .card p { margin: 0 0 18px; color: var(--cs-muted); }
+  .tags { position: absolute; inset: 0; pointer-events: none; }
+  .tag {
+    position: absolute; inset: 0 auto auto 0; translate: -50% 0; margin-block-start: 22px;
+    font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--cs-ink); padding: 5px 10px; border-radius: 999px;
+    background: rgb(255 255 255 / .9); border: 1px solid rgb(21 30 137 / .12); transition: background .25s, color .25s; will-change: transform;
+  }
+  .tag.hub { background: var(--cs-indigo); color: #fff; font-family: var(--font-brand); font-weight: 800; letter-spacing: .04em; font-size: 12px; translate: -50% -50%; margin: 0; }
+  .tag.on { background: var(--cs-indigo); color: #fff; }
+  .svc-gl.hot { cursor: pointer; }
+  @media (max-width: 760px), (max-aspect-ratio: 1/1) {
+    .panel { inset-block-end: 70px; }
+    .card { padding: 20px; }
+    .tag { font-size: 12px; }
+  }
+  .is-static .svc-pin { block-size: auto; overflow: visible; padding: calc(var(--header-h) + 20px) var(--gutter) 60px; }
+  .is-static .svc-gl, .is-static .tags, .is-static .svc-count { display: none; }
+  .is-static .svc-top { position: static; margin-block-end: 24px; }
+  .is-static .panel { position: static; inline-size: auto; display: grid; gap: 16px; }
+  .is-static .card { position: static; }
+</style>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="#" aria-label="Connected Systems home"><img src="assets/logo.png" alt="" width="357" height="188"><span>CONNECTED<br>SYSTEMS</span></a>
+  <nav class="nav" aria-label="Primary"><a href="#">About</a><a href="#">Services</a><a href="#">How we work</a><a href="#">Careers</a></nav>
+  <div class="header-end">
+    <a class="lang" href="#" lang="ar" hreflang="ar">عربي</a>
+    <a class="btn btn--sm" href="#">Discuss a project<span class="arrow" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none"><path d="M3 9h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 18 18" fill="none"><path d="M3 9h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
+  </div>
+</header>
+
+<main>
+  <div class="stub"><div><strong>Hero D ends here</strong>…on five services around one core.</div></div>
+  <section class="svc" aria-labelledby="svc-title">
+    <div class="svc-pin">
+      <canvas class="svc-gl" aria-hidden="true"></canvas>
+      <div class="tags" aria-hidden="true"></div>
+      <div class="svc-top"><h2 id="svc-title">Services</h2><span class="svc-count" aria-hidden="true"><b>01</b> / 05</span></div>
+      <div class="panel"></div>
+    </div>
+  </section>
+  <div class="stub after"><div><strong>Next section</strong>From order to system</div></div>
+</main>
+<nav class="lab-switch" data-set="services" aria-label="Services variations"></nav>
+
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.3.4/dist/lenis.min.js"></script>
+<script src="shared.js"></script>
+<script src="services-data.js"></script>
+<script>
+  const arrow = '<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 7h9m-3.5-3.5L11 7l-3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  document.querySelector('.panel').innerHTML = SERVICES.map((s) =>
+    `<article class="card"><span class="n">${s.n}</span><h3>${s.name}</h3><p>${s.desc}</p><a class="more" href="#">Details${arrow}</a></article>`).join('');
+  document.querySelector('.tags').innerHTML = '<span class="tag hub">SYSTEMS</span>' + SERVICES.map((s) => `<span class="tag">${s.short}</span>`).join('');
+</script>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }</script>
+<script type="module">
+import * as THREE from 'three';
+const root = document.documentElement;
+const pin = document.querySelector('.svc-pin');
+const canvas = document.querySelector('.svc-gl');
+const stacked = () => matchMedia('(max-width: 760px), (max-aspect-ratio: 1/1)').matches;
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true }); } catch (e) { renderer = null; }
+if (CS.reduce || !renderer) root.classList.add('is-static');
+else init();
+
+function init() {
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const dpr = renderer.getPixelRatio();
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+
+  // the hero's network: one core, five services on a ring (same layout as hero D's last stage)
+  const hub = new THREE.Vector3(0, 0, 0);
+  const nodes = [0, 1, 2, 3, 4].map((i) => { const a = Math.PI / 2 + i * (Math.PI * 2 / 5); return new THREE.Vector3(Math.cos(a) * 3.3, Math.sin(a) * 2.4, Math.sin(i * 1.7) * 0.9); });
+  const all = [hub, ...nodes];
+
+  // clusters of dots, one per node
+  const PER = innerWidth < 760 ? 380 : 650;
+  const pos = new Float32Array(all.length * PER * 3), aNode = new Float32Array(all.length * PER), aR = new Float32Array(all.length * PER);
+  all.forEach((c, k) => {
+    const rad = k === 0 ? 0.62 : 0.46;
+    for (let j = 0; j < PER; j++) {
+      const i = k * PER + j, r = rad * Math.cbrt(Math.random()), th = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1);
+      pos.set([c.x + r * Math.sin(ph) * Math.cos(th), c.y + r * Math.cos(ph), c.z + r * Math.sin(ph) * Math.sin(th)], i * 3);
+      aNode[i] = k; aR[i] = Math.random();
+    }
+  });
+  const cg = new THREE.BufferGeometry();
+  cg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  cg.setAttribute('aNode', new THREE.BufferAttribute(aNode, 1));
+  cg.setAttribute('aR', new THREE.BufferAttribute(aR, 1));
+  const CU = { uLit: { value: new Array(6).fill(0) }, uTime: { value: 0 }, uDpr: { value: dpr }, uCenters: { value: all } };
+  scene.add(new THREE.Points(cg, new THREE.ShaderMaterial({
+    uniforms: CU, transparent: true, depthWrite: false,
+    vertexShader: /* glsl */`
+      attribute float aNode; attribute float aR; uniform float uLit[6]; uniform float uTime, uDpr; uniform vec3 uCenters[6];
+      varying float vLit; varying float vR;
+      void main(){
+        int k = int(aNode + .5); float lit = uLit[k]; vec3 c = uCenters[k];
+        vec3 p = c + (position - c) * (1. + lit * .35 + sin(uTime * 2. + aR * 20.) * .03);
+        vec4 mv = modelViewMatrix * vec4(p, 1.);
+        gl_Position = projectionMatrix * mv;
+        gl_PointSize = (2.8 + aR * 1.8) * (1. + lit * .5) * uDpr * (6. / -mv.z);
+        vLit = lit; vR = aR;
+      }`,
+    fragmentShader: /* glsl */`
+      varying float vLit; varying float vR;
+      void main(){
+        float d = length(gl_PointCoord - .5); if (d > .5) discard;
+        vec3 col = mix(vec3(.082,.118,.537), vec3(.337,.812,.949), step(.93, vR) * (.4 + vLit * .6));
+        gl_FragColor = vec4(col, smoothstep(.5, .3, d) * (.78 + vLit * .22));
+      }`,
+  })));
+
+  // edges: core → each service, and the ring between services
+  const edges = []; nodes.forEach((n, i) => edges.push([0, i + 1])); nodes.forEach((n, i) => edges.push([i + 1, ((i + 1) % 5) + 1]));
+  const ep = new Float32Array(edges.length * 6), eE = new Float32Array(edges.length * 2);
+  edges.forEach(([a, b], i) => { ep.set([...all[a].toArray(), ...all[b].toArray()], i * 6); eE[i * 2] = eE[i * 2 + 1] = i; });
+  const eg = new THREE.BufferGeometry();
+  eg.setAttribute('position', new THREE.BufferAttribute(ep, 3)); eg.setAttribute('aE', new THREE.BufferAttribute(eE, 1));
+  const EU = { uE: { value: new Array(edges.length).fill(0) } };
+  scene.add(new THREE.LineSegments(eg, new THREE.ShaderMaterial({
+    uniforms: EU, transparent: true, depthWrite: false,
+    vertexShader: `attribute float aE; uniform float uE[10]; varying float vL; void main(){ vL = uE[int(aE + .5)]; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+    fragmentShader: `varying float vL; void main(){ gl_FragColor = vec4(mix(vec3(.082,.118,.537), vec3(.2,.55,.85), vL), .22 + vL * .7); }`,
+  })));
+
+  // pulses: small ones always moving on every edge, and the signal that carries you between services
+  const PN = 30, pp = new Float32Array((PN + 1) * 3), pSize = new Float32Array(PN + 1);
+  const pulses = Array.from({ length: PN }, () => ({ e: (Math.random() * edges.length) | 0, t: Math.random(), v: 0.12 + Math.random() * 0.2 }));
+  pSize.fill(5); pSize[PN] = 16;
+  const pg = new THREE.BufferGeometry();
+  pg.setAttribute('position', new THREE.BufferAttribute(pp, 3)); pg.setAttribute('aSize', new THREE.BufferAttribute(pSize, 1));
+  const PU = { uDpr: { value: dpr }, uMain: { value: 0 } };
+  scene.add(new THREE.Points(pg, new THREE.ShaderMaterial({
+    uniforms: PU, transparent: true, depthWrite: false, depthTest: false,
+    vertexShader: `attribute float aSize; uniform float uDpr, uMain; varying float vMain;
+      void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * mv;
+        vMain = step(10., aSize); gl_PointSize = aSize * uDpr * (6. / -mv.z) * (vMain > .5 ? uMain : 1.); }`,
+    fragmentShader: `varying float vMain; void main(){ float d = length(gl_PointCoord - .5); if (d > .5) discard;
+        vec3 col = mix(vec3(.337,.812,.949), vec3(1.), smoothstep(.25, 0., d) * .8);
+        gl_FragColor = vec4(col, smoothstep(.5, .15, d) * (vMain > .5 ? 1. : .8)); }`,
+  })));
+
+  // ---------- camera keyframes: overview → 01 … 05 → overview ----------
+  const overview = () => ({ pos: new THREE.Vector3(0, -0.6, stacked() ? 15 : 11.5), look: new THREE.Vector3(stacked() ? 0 : -0.9, stacked() ? -1.2 : 0, 0) });
+  const visit = (n) => {
+    // the node sits right of the card on desktop, above it on phones
+    const off = stacked() ? new THREE.Vector3(0, -0.5, 0) : new THREE.Vector3(-1.45, -0.15, 0);
+    return { pos: n.clone().add(new THREE.Vector3(n.x * 0.12, n.y * 0.12 - 0.4, stacked() ? 5.4 : 4.4)), look: n.clone().add(off) };
+  };
+  let K = [];
+  const buildKeys = () => { K = [overview(), ...nodes.map(visit), overview()]; };
+
+  let W = 1, H = 1;
+  function layout() {
+    W = pin.clientWidth; H = pin.clientHeight;
+    renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix();
+    buildKeys();
+  }
+  layout();
+  root.classList.add('is-live');
+
+  // ---------- scroll ----------
+  const S = { t: 0 };
+  const cards = gsap.utils.toArray('.card'), tags = gsap.utils.toArray('.tag');
+  gsap.set(cards, { autoAlpha: 0, y: 16 });
+  gsap.timeline({ defaults: { ease: 'none' },
+    scrollTrigger: { trigger: pin, start: 'top top', end: () => '+=' + innerHeight * 5, pin: true, scrub: 1, invalidateOnRefresh: true } })
+    .to(S, { t: 6, duration: 6 });
+
+  // pointer: hover a service node to light it, click to travel there
+  const mouse = { x: 0, y: 0, sx: 0, sy: 0 }; let hot = -1;
+  const v = new THREE.Vector3();
+  const screenOf = (p) => { v.copy(p).project(camera); return [(v.x * 0.5 + 0.5) * W, (-v.y * 0.5 + 0.5) * H]; };
+  if (CS.finePointer) {
+    pin.addEventListener('pointermove', (e) => {
+      const r = pin.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      mouse.x = x / W - 0.5; mouse.y = y / H - 0.5;
+      hot = -1; nodes.forEach((n, i) => { const [sx, sy] = screenOf(n); if (Math.hypot(sx - x, sy - y) < 56) hot = i; });
+      canvas.classList.toggle('hot', hot >= 0);
+    });
+    pin.addEventListener('pointerleave', () => { hot = -1; mouse.x = mouse.y = 0; });
+    canvas.addEventListener('click', () => {
+      if (hot < 0) return;
+      const st = ScrollTrigger.getAll().find((s) => s.pin === pin), y = st.start + (st.end - st.start) * ((hot + 1) / 6);
+      CS.lenis ? CS.lenis.scrollTo(y, { duration: 1.4 }) : scrollTo({ top: y, behavior: 'smooth' });
+    });
+  }
+
+  const ease = (f) => { const g = gsap.utils.clamp(0, 1, (f - 0.18) / 0.64); return g * g * (3 - 2 * g); }; // hold at each stop
+  const P = new THREE.Vector3(), L = new THREE.Vector3(), count = document.querySelector('.svc-count b');
+  let shown = -2;
+  gsap.ticker.add((time, dt) => {
+    const t = gsap.utils.clamp(0, 5.9999, S.t), seg = Math.floor(t), f = ease(t - seg);
+    const a = K[seg], b = K[seg + 1];
+    P.lerpVectors(a.pos, b.pos, f); L.lerpVectors(a.look, b.look, f);
+    P.z += Math.sin(f * Math.PI) * (seg === 0 || seg === 5 ? 0 : 2.6); // pull back a little between neighbours
+    mouse.sx += (mouse.x - mouse.sx) * 0.06; mouse.sy += (mouse.y - mouse.sy) * 0.06;
+    camera.position.set(P.x + mouse.sx * 0.8, P.y - mouse.sy * 0.6, P.z); camera.lookAt(L);
+
+    // which service is in front of us (-1 at the overviews)
+    const active = f < 0.5 ? seg - 1 : seg; const cur = active >= 0 && active < 5 ? active : -1;
+    CU.uTime.value = time;
+    const lit = CU.uLit.value; for (let k = 0; k < 6; k++) lit[k] += (((k === cur + 1 && cur >= 0) || k - 1 === hot ? 1 : seg === 5 && f > 0.5 ? 0.5 : 0) - lit[k]) * 0.08;
+    const E = EU.uE.value; for (let e = 0; e < 10; e++) {
+      let goal = seg === 5 && f > 0.5 ? 0.7 : 0;
+      if (cur >= 0 && e === cur) goal = 1;                                 // core → this service
+      if (seg >= 1 && seg <= 4 && e === 5 + (seg - 1) && f > 0.05 && f < 0.95) goal = 1; // the ring edge we travel
+      E[e] += (goal - E[e]) * 0.1;
+    }
+    // ambient pulses + the travelling signal
+    const arr = pg.attributes.position.array;
+    pulses.forEach((p, i) => { p.t += p.v * dt / 1000; if (p.t > 1) { p.t = 0; p.e = (Math.random() * edges.length) | 0; }
+      const [ea, eb] = edges[p.e]; v.lerpVectors(all[ea], all[eb], p.t); arr.set(v.toArray(), i * 3); });
+    if (seg >= 1 && seg <= 4) { v.lerpVectors(nodes[seg - 1], nodes[seg], f); PU.uMain.value = Math.sin(f * Math.PI); }
+    else { v.copy(hub); PU.uMain.value = 0; }
+    arr.set(v.toArray(), PN * 3); pg.attributes.position.needsUpdate = true;
+
+    // card + counter
+    if (cur !== shown) {
+      if (shown >= 0) gsap.to(cards[shown], { autoAlpha: 0, y: -16, duration: 0.3, overwrite: true });
+      if (cur >= 0) { gsap.to(cards[cur], { autoAlpha: 1, y: 0, duration: 0.4, delay: 0.1, overwrite: true }); count.textContent = SERVICES[cur].n; }
+      shown = cur;
+    }
+    if (cur < 0) count.textContent = seg >= 5 ? '05' : '01';
+    // labels on every node
+    tags.forEach((el, i) => {
+      const [x, y] = screenOf(all[i]); el.style.transform = `translate(${x}px, ${y}px)`;
+      el.classList.toggle('on', i > 0 && (i - 1 === cur || i - 1 === hot));
+      el.style.opacity = v.copy(all[i]).project(camera).z < 1 ? 1 : 0;
+    });
+    renderer.render(scene, camera);
+  });
+  const relayout = () => { layout(); ScrollTrigger.refresh(); };
+  addEventListener('resize', relayout);
+  document.fonts.ready.then(relayout);
+}
+</script>
+<script src="lab-switch.js"></script>
+</body>
+</html>

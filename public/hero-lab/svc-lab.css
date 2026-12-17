@@ -1,0 +1,10 @@
+/* Shared frame for the Services variations: a stand-in for where the hero ends, and the section after */
+.stub { position: relative; z-index: 2; min-block-size: 70svh; display: grid; place-items: center; text-align: center; padding: 120px var(--gutter) 60px; color: var(--cs-muted); }
+.stub strong { display: block; color: var(--cs-ink); font-size: clamp(22px, 2.4vw, 32px); letter-spacing: -.03em; margin-block-end: 6px; }
+.stub.after { min-block-size: 60svh; background: var(--cs-cloud-deep); }
+.svc-num { font-variant-numeric: tabular-nums; }
+.more { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; color: var(--cs-indigo);
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1.5px no-repeat; padding-block: 4px; transition: background-size .35s var(--ease-out); }
+.more:hover { background-size: 100% 1.5px; }
+.more svg { inline-size: 14px; block-size: 14px; transition: translate .3s var(--ease-out); }
+.more:hover svg { translate: 3px 0; }

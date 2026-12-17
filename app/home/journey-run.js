@@ -1,0 +1,291 @@
+// Home journey (from public/hero-lab/g-journey.html, where it is tuned): hero → the photo turns to dots → the dots
+// draw the logo → the logo flies into the header → the rest build the services network → the camera tours it →
+// every dot draws the mark once more and it settles into the footer's logo. One scene, one scroll.
+// startJourney(root) resolves to a stop() function that undoes everything (listeners, tweens, pins, WebGL).
+import * as THREE from 'three';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { SplitText } from 'gsap/SplitText';
+import Lenis from 'lenis';
+import { createJourney } from './journey-dots';
+import { SERVICES } from './services';
+
+gsap.registerPlugin(ScrollTrigger, SplitText);
+
+// ---- LENS: the dots step aside from the cursor inside a small circle (chosen in the lab) ----
+// r    circle size, as a share of the hero D lens
+// dot  dot size inside the lens (1 = the hero D lens)
+const LENS = { r: 0.33, dot: 1 };
+const STACKED = '(max-width: 600px), (max-aspect-ratio: 1/1)';
+
+export async function startJourney(root) {
+  const doc = document.documentElement;
+  const offs = [], tickers = [];
+  const on = (t, type, fn, o) => { t.addEventListener(type, fn, o); offs.push(() => t.removeEventListener(type, fn, o)); };
+  let E = null, ctx = null, lenis = null, dead = false;
+  const stop = () => {
+    dead = true;
+    offs.forEach((f) => f()); tickers.forEach((f) => gsap.ticker.remove(f));
+    if (ctx) ctx.revert();
+    if (lenis) { lenis.destroy(); window.__csLenis = null; gsap.ticker.lagSmoothing(500, 33); }
+    if (E) E.dispose();
+    doc.classList.remove('jy-live', 'jy-static');
+  };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { doc.classList.add('jy-static'); return stop; }
+
+  const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const stacked = () => matchMedia(STACKED).matches;
+  const canvas = root.querySelector('.jy-gl'), pin = root.querySelector('.jy-pin');
+  const brand = document.querySelector('.site-header .brand'), brandImg = brand.querySelector('img');
+  const ft = document.querySelector('.ft'), ftMark = document.querySelector('.ft-mark');
+  try {
+    E = await createJourney({
+      canvas, stacked, photoSrc: '/assets/hero-original.jpg', markSrc: '/assets/mark.png',
+      dotScale: 0.6, lensScale: 0.45, gridCols: [190, 340], lensDot: 0.55,
+      stackTop: () => root.querySelector('.jy-cta').getBoundingClientRect().bottom + 28,
+    });
+  } catch (e) { console.error(e); doc.classList.add('jy-static'); return stop; } // no WebGL: the plain photo hero
+
+  lenis = new Lenis({ lerp: 0.11, smoothWheel: true }); window.__csLenis = lenis;
+  lenis.on('scroll', ScrollTrigger.update);
+  const lr = (t) => lenis.raf(t * 1000); gsap.ticker.add(lr); tickers.push(lr); gsap.ticker.lagSmoothing(0);
+
+  const { PU, U, camera } = E;
+  ctx = gsap.context(() => {
+    const setLens = () => { PU.uLensMode.value = -1; PU.uHole.value = 0.86;
+      U.uPush.value = 0.18 * LENS.r; U.uLift.value = 0.6 * LENS.r; U.uLensDot.value = LENS.dot;
+      PU.uR.value = Math.min(E.L.Hw * 0.16, E.L.Ww * 0.2) * LENS.r; };
+    const setRR = () => (U.uRepelR.value = 0.5 * U.uTS.value);
+    setLens(); setRR(); on(window, 'resize', setLens); on(window, 'resize', setRR);
+    doc.classList.add('jy-live');
+
+    // ---------- where the logo lands: the header's logo slot, in world units at z = 0 ----------
+    function aimLogo() {
+      const r = brandImg.getBoundingClientRect(), L = E.L;
+      U.uLogoTo.value.set(((r.left + r.width / 2) / L.W - 0.5) * L.Ww, (0.5 - (r.top + r.height / 2) / L.H) * L.Hw, 0);
+      U.uLogoS.value = (r.width / L.W * L.Ww) / (E.LOGO_W * U.uTS.value);
+    }
+    const W3 = (p) => p.clone().multiplyScalar(U.uTS.value);
+    const base = { pos: new THREE.Vector3(0, 0, 10), look: new THREE.Vector3(0, 0, 0) };
+    let K = [];
+    function buildKeys() {
+      const ts = U.uTS.value, st = stacked();
+      const visit = (n) => {
+        const w = W3(n), off = st ? new THREE.Vector3(0, -0.85 * ts, 0) : new THREE.Vector3(-1.45 * ts, -0.15 * ts, 0);
+        return { pos: w.clone().add(new THREE.Vector3(w.x * 0.12, w.y * 0.12 - (st ? 0.85 : 0.4) * ts, (st ? 6.4 : 4.4) * ts)), look: w.clone().add(off) };
+      };
+      const far = st ? { pos: new THREE.Vector3(0, -0.6 * ts, 10 * Math.max(1, 9.6 * ts / E.L.Ww)), look: new THREE.Vector3(0, -0.6 * ts, 0) } : base;
+      K = [far, ...E.nodes.map(visit), far];
+    }
+    const relayout = () => { E.layout(); setLens(); setRR(); aimLogo(); buildKeys(); ScrollTrigger.refresh(); };
+    on(window, 'resize', relayout);
+    document.fonts.ready.then(() => !dead && relayout());
+    aimLogo(); buildKeys();
+
+    // the names, drawn in dots beside each node (outward from the core; on phones, under the node)
+    const SIDES = ['top', 'left', 'left', 'right', 'right'];
+    const DT = (() => {
+      const group = new THREE.Group(); E.scene.add(group);
+      const mats = [];
+      const vs = `attribute vec3 aFrom; attribute float aD; uniform float uShow, uLit, uDpr, uRepel, uRR; uniform vec2 uMouse; varying float vA;
+        void main(){ float k = smoothstep(aD, aD + .45, uShow); vec4 w = modelMatrix * vec4(mix(aFrom, position, k), 1.);
+          float r = (1. - smoothstep(0., uRR, distance(w.xy, uMouse))) * uRepel; w.xy += normalize(w.xy - uMouse + 1e-4) * r * .28 * (.4 + aD);
+          vec4 mv = viewMatrix * w; gl_Position = projectionMatrix * mv; gl_PointSize = (1.35 + uLit * .4) * uDpr * (10. / -mv.z); vA = k; }`;
+      const fs = `uniform float uLit, uVis; varying float vA; void main(){ float d = length(gl_PointCoord - .5); if (d > .5) discard;
+          vec3 c = mix(vec3(.082,.118,.537), vec3(.18,.62,.82), uLit); gl_FragColor = vec4(c, smoothstep(.5, .2, d) * vA * .95 * uVis); }`;
+      const clear = () => { group.children.forEach((p) => { p.geometry.dispose(); p.material.dispose(); }); group.clear(); mats.length = 0; };
+      function build() {
+        if (dead) return;
+        clear();
+        const st = stacked();
+        SERVICES.forEach((s, i) => {
+          const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }), F = 72, LH = F * 1.15;
+          const font = `600 ${F}px ${getComputedStyle(document.body).fontFamily}`;
+          let side = st ? (i === 0 ? 'top' : 'bottom') : SIDES[i];
+          x.font = font;
+          const tw = Math.max(...s.lines.map((l) => x.measureText(l).width)) * (st ? 0.0029 : 0.0019);
+          const persp = 10 / (10 - E.nodes[i].z * U.uTS.value); // nodes nearer the camera spread wider on screen
+          const half = E.L.Ww / 2 / U.uTS.value / persp - 0.2, nx = E.nodes[i].x;
+          if ((side === 'left' && nx - 0.45 - tw < -half) || (side === 'right' && nx + 0.45 + tw > half)) side = 'bottom'; // no room beside it
+          const w = Math.ceil(Math.max(...s.lines.map((l) => x.measureText(l).width))) + 8;
+          c.width = w; c.height = Math.ceil(LH * s.lines.length + F * 0.3);
+          x.font = font; x.textBaseline = 'middle'; x.fillStyle = '#000';
+          x.textAlign = side === 'left' ? 'right' : side === 'right' ? 'left' : 'center';
+          const ax = side === 'left' ? w - 4 : side === 'right' ? 4 : w / 2;
+          s.lines.forEach((l, k) => x.fillText(l, ax, F * 0.15 + LH * (k + 0.5)));
+          const px = x.getImageData(0, 0, c.width, c.height).data, U2 = st ? 0.0029 : 0.0019, pos = [], from = [], dl = [];
+          const n = E.nodes[i], Wd = c.width * U2, Hd = c.height * U2, gap = 0.45;
+          const ox = side === 'right' ? n.x + gap : side === 'left' ? n.x - gap - Wd : n.x - Wd / 2;
+          const oy = side === 'top' ? n.y + gap + Hd / 2 : side === 'bottom' ? n.y - gap - Hd / 2 : n.y;
+          for (let yy = 0; yy < c.height; yy += 2) for (let xx = 0; xx < c.width; xx += 2) {
+            if (px[(yy * c.width + xx) * 4 + 3] < 120) continue;
+            pos.push(ox + xx * U2, oy + (c.height / 2 - yy) * U2, n.z);
+            from.push(n.x + (Math.random() - 0.5) * 0.5, n.y + (Math.random() - 0.5) * 0.5, n.z); dl.push(Math.random() * 0.5);
+          }
+          const g = new THREE.BufferGeometry();
+          g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aFrom', new THREE.Float32BufferAttribute(from, 3)); g.setAttribute('aD', new THREE.Float32BufferAttribute(dl, 1));
+          const m = new THREE.ShaderMaterial({ uniforms: { uShow: { value: 0 }, uVis: { value: 0 }, uLit: { value: 0 }, uDpr: { value: E.renderer.getPixelRatio() }, uMouse: PU.uMouse, uRepel: U.uRepel, uRR: U.uRepelR }, vertexShader: vs, fragmentShader: fs, transparent: true, depthTest: false, depthWrite: false });
+          const pts = new THREE.Points(g, m); pts.renderOrder = 3; group.add(pts); mats.push(m);
+        });
+      }
+      document.fonts.ready.then(build); on(window, 'resize', build); offs.push(clear);
+      return { frame(net, cur, hot) {
+        group.scale.setScalar(U.uTS.value);
+        mats.forEach((m, i) => { m.uniforms.uVis.value = net; m.uniforms.uShow.value += ((net > 0.95 ? 1 : 0) - m.uniforms.uShow.value) * 0.06; m.uniforms.uLit.value += ((i === cur || i === hot ? 1 : 0) - m.uniforms.uLit.value) * 0.1; });
+      } };
+    })();
+
+    // pulses on the network: small ones always moving, and the signal that carries you between services
+    const PN = 30, pp = new Float32Array((PN + 1) * 3), pSize = new Float32Array(PN + 1).fill(5); pSize[PN] = 16;
+    const pulses = Array.from({ length: PN }, () => ({ e: (Math.random() * 10) | 0, t: Math.random(), v: 0.12 + Math.random() * 0.2 }));
+    const pg = new THREE.BufferGeometry();
+    pg.setAttribute('position', new THREE.BufferAttribute(pp, 3)); pg.setAttribute('aSize', new THREE.BufferAttribute(pSize, 1));
+    pg.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
+    const PL = { uDpr: { value: E.renderer.getPixelRatio() }, uMain: { value: 0 }, uShow: { value: 0 } };
+    const pulseMat = new THREE.ShaderMaterial({
+      uniforms: PL, transparent: true, depthWrite: false, depthTest: false,
+      vertexShader: `attribute float aSize; uniform float uDpr, uMain; varying float vMain;
+        void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * mv;
+          vMain = step(10., aSize); gl_PointSize = aSize * uDpr * (6. / -mv.z) * (vMain > .5 ? uMain : 1.); }`,
+      fragmentShader: `uniform float uShow; varying float vMain; void main(){ float d = length(gl_PointCoord - .5); if (d > .5) discard;
+          vec3 col = mix(vec3(.337,.812,.949), vec3(1.), smoothstep(.25, 0., d) * .8);
+          gl_FragColor = vec4(col, smoothstep(.5, .15, d) * uShow * (vMain > .5 ? 1. : .8)); }`,
+    });
+    const pulsePts = new THREE.Points(pg, pulseMat);
+    pulsePts.renderOrder = 2; E.scene.add(pulsePts);
+    offs.push(() => { pg.dispose(); pulseMat.dispose(); });
+
+    // ---------- pointer: lens on the photo; everywhere else the dots give way; on the network, hover lights a service, click flies there ----------
+    let hot = -1;
+    const S = { tour: 0 };
+    const v = new THREE.Vector3();
+    const screenOf = (p) => { v.copy(p).project(camera); return [(v.x * 0.5 + 0.5) * E.L.W, (-v.y * 0.5 + 0.5) * E.L.H]; };
+    const netOn = () => U.uMorph.value > 1.85;
+    const photo = () => PU.uAlpha.value > 0.5;
+    const repelTo = (val, d = 0.4) => gsap.to(U.uRepel, { value: val, duration: d, overwrite: true });
+    if (!finePointer) on(window, 'pointerdown', (e) => { if (photo()) return; E.pointerTo(e.clientX, e.clientY);
+      gsap.timeline().to(U.uRepel, { value: 1, duration: 0.25, overwrite: true }).to(U.uRepel, { value: 0, duration: 1.2 }, 0.6); });
+    if (finePointer) {
+      on(window, 'pointermove', (e) => {
+        E.pointerTo(e.clientX, e.clientY);
+        if (photo()) { gsap.to(PU.uHover, { value: 1, duration: 0.5, overwrite: true }); repelTo(0); hot = -1; }
+        else {
+          gsap.to(PU.uHover, { value: 0, duration: 0.3, overwrite: true }); repelTo(1);
+          hot = -1; if (netOn() && U.uEnd.value < 0.5) E.nodes.forEach((n, i) => { const [sx, sy] = screenOf(W3(n)); if (Math.hypot(sx - e.clientX, sy - e.clientY) < 56) hot = i; });
+        }
+        canvas.classList.toggle('hot', hot >= 0);
+      });
+      on(document, 'pointerleave', () => { hot = -1; gsap.to(PU.uHover, { value: 0, duration: 0.6, overwrite: true }); repelTo(0, 0.8); });
+      canvas.style.pointerEvents = 'auto';
+      on(canvas, 'click', () => {
+        if (hot < 0) return;
+        const s = st.scrollTrigger, y = s.start + (s.end - s.start) * ((TOUR + (hot + 1)) / st.duration());
+        lenis.scrollTo(y, { duration: 1.4 });
+      });
+    }
+
+    // ---------- intro ----------
+    const split = new SplitText(root.querySelector('h1'), { type: 'lines', linesClass: 'line', mask: 'lines' });
+    const intro = gsap.timeline({ defaults: { ease: 'expo.out' } })
+      .to(PU.uReveal, { value: 1, duration: 1.6, ease: 'power3.inOut' }, 0)
+      .from(split.lines, { yPercent: 110, duration: 1.1, stagger: 0.09 }, 0.3)
+      .from('.jy-sub, .jy-cta > *', { y: 12, autoAlpha: 0, duration: 0.9, stagger: 0.08 }, 0.6);
+    if (!finePointer) intro.add(() => { // touch: the lens travels across the building once
+      const r = E.buildingRect(), o = { x: r.l, y: (r.t + r.b) / 2 };
+      gsap.timeline().to(PU.uHover, { value: 1, duration: 0.4 })
+        .to(o, { x: r.r, duration: 2.4, ease: 'sine.inOut', onUpdate: () => E.pointerTo(o.x, o.y + Math.sin(o.x / 60) * 20) }, 0)
+        .to(PU.uHover, { value: 0, duration: 0.6 }, '-=0.4');
+    }, 1.8);
+
+    // ---------- the one scroll ----------
+    const TOUR = 4.4; // timeline time where the services tour starts
+    const st = gsap.timeline({ defaults: { ease: 'none' },
+      scrollTrigger: { trigger: pin, start: 'top top', end: () => '+=' + innerHeight * 11, pin: true, scrub: 1, invalidateOnRefresh: true } });
+    st.to('.jy-copy', { y: -50, autoAlpha: 0, filter: 'blur(6px)', duration: 0.5, ease: 'power2.in' }, 0)
+      .to('.jy-wash', { autoAlpha: 0, duration: 0.4 }, 0)
+      .to(U.uDots, { value: 1, duration: 0.5 }, 0.15)                                  // photo → dots
+      .to(PU.uAlpha, { value: 0, duration: 0.6, ease: 'power1.in' }, 0.35)
+      .to(PU.uHover, { value: 0, duration: 0.3 }, 0.3)
+      .fromTo('.jy-caption .c1', { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.3 }, 0.6)
+      .to('.jy-caption .c1', { autoAlpha: 0, y: -24, duration: 0.25 }, 1.15)
+      .to(U.uMorph, { value: 1, duration: 1.1, ease: 'power1.inOut' }, 1.0)              // dots → the logo
+      .to(U.uLogoT, { value: 1, duration: 0.9, ease: 'power2.inOut' }, 2.6)             // the logo → the header
+      .to(brand, { autoAlpha: 1, duration: 0.15 }, 3.38)
+      .to(U.uLogoFade, { value: 1, duration: 0.15 }, 3.45)
+      .to(U.uMorph, { value: 2, duration: 1.2, ease: 'power1.inOut' }, 2.7)              // the rest → the network
+      .fromTo('.jy-top', { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.3, immediateRender: false }, 3.7)
+      .to(S, { tour: 6, duration: 6 }, TOUR)                                             // the services tour
+      .to(['.jy-top', '.jy-panel'], { autoAlpha: 0, duration: 0.3 }, TOUR + 6.05)
+      .to(U.uEnd, { value: 1, duration: 1.2, ease: 'power1.inOut' }, TOUR + 6.15)        // every dot draws the mark once more
+      .to({}, { duration: 0.5 }, TOUR + 7.35);
+
+    // ---------- the footer: the mark comes down and settles into the footer's logo ----------
+    if (ft && ftMark) gsap.timeline({ scrollTrigger: { trigger: ft, start: 'top bottom', end: 'bottom bottom', scrub: 0.6 } })
+      .to(U.uEndT, { value: 1, duration: 1, ease: 'power2.inOut' }, 0)
+      .to(U.uEndFade, { value: 1, duration: 0.12 }, 0.98)
+      .to(ftMark, { opacity: 1, duration: 0.12 }, 0.96);
+    function aimEnd() {
+      if (!ftMark) return;
+      const r = ftMark.getBoundingClientRect(), L = E.L;
+      U.uEndTo.value.set(((r.left + r.width / 2) / L.W - 0.5) * L.Ww, (0.5 - (r.top + r.height / 2) / L.H) * L.Hw, 0);
+      U.uEndS.value = (r.width / L.W * L.Ww) / (E.LOGO_W * U.uTS.value);
+    }
+    ScrollTrigger.refresh();
+
+    // ---------- every frame ----------
+    const cards = gsap.utils.toArray('.jy-card'), count = root.querySelector('.jy-count b');
+    const ease = (f) => { const g = gsap.utils.clamp(0, 1, (f - 0.18) / 0.64); return g * g * (3 - 2 * g); };
+    const P = new THREE.Vector3(), Lk = new THREE.Vector3();
+    let shown = -2;
+    const tick = (time, dt) => {
+      // past the footer the scene is gone: skip the frame
+      if (U.uEndFade.value > 0.999) { canvas.style.visibility = 'hidden'; return; }
+      canvas.style.visibility = '';
+      const t = gsap.utils.clamp(0, 5.9999, S.tour), seg = Math.floor(t), f = ease(t - seg);
+      if (S.tour > 0.0001) {
+        const a = K[seg], b = K[seg + 1];
+        P.lerpVectors(a.pos, b.pos, f); Lk.lerpVectors(a.look, b.look, f);
+        P.z += Math.sin(f * Math.PI) * (seg === 0 || seg === 5 ? 0 : 2.6 * U.uTS.value);
+        const e = U.uEnd.value; P.lerp(base.pos, e); Lk.lerp(base.look, e);
+      } else {
+        const k = U.uLogoFade.value; P.lerpVectors(base.pos, K[0].pos, k); Lk.lerpVectors(base.look, K[0].look, k);
+      }
+      camera.position.copy(P); camera.lookAt(Lk);
+
+      const net = gsap.utils.clamp(0, 1, (U.uMorph.value - 1.7) / 0.3) * (1 - U.uEnd.value);
+      const cur = S.tour > 0.0001 ? (() => { const a = f < 0.5 ? seg - 1 : seg; return a >= 0 && a < 5 ? a : -1; })() : -1;
+      const end = seg === 5 && f > 0.5;
+      aimEnd(); DT.frame(net, cur, hot);
+      const N = U.uLitN.value, Ed = U.uLitE.value;
+      for (let k = 0; k < 6; k++) {
+        const goal = (cur >= 0 && k === cur + 1) || k - 1 === hot ? 1 : end ? 0.5 : 0;
+        N[k] += (goal - N[k]) * 0.08;
+      }
+      for (let e = 0; e < 10; e++) {
+        let goal = end ? 0.7 : 0;
+        if (cur >= 0 && e === cur) goal = 1;
+        if (seg >= 1 && seg <= 4 && e === 5 + (seg - 1) && f > 0.05 && f < 0.95) goal = 1;
+        Ed[e] += (goal - Ed[e]) * 0.1;
+      }
+      const arr = pg.attributes.position.array, ts = U.uTS.value;
+      pulses.forEach((p, i) => { p.t += p.v * dt / 1000; if (p.t > 1) { p.t = 0; p.e = (Math.random() * 10) | 0; }
+        const [ea, eb] = E.edges[p.e]; v.lerpVectors(E.all[ea], E.all[eb], p.t).multiplyScalar(ts); arr.set([v.x, v.y, v.z], i * 3); });
+      if (seg >= 1 && seg <= 4 && S.tour > 0) { v.lerpVectors(E.nodes[seg - 1], E.nodes[seg], f).multiplyScalar(ts); PL.uMain.value = Math.sin(f * Math.PI); }
+      else { v.copy(E.hub).multiplyScalar(ts); PL.uMain.value = 0; }
+      arr.set([v.x, v.y, v.z], PN * 3); pg.attributes.position.needsUpdate = true;
+      PL.uShow.value = net;
+
+      if (cur !== shown) { // the card and the counter follow the tour
+        if (shown >= 0) gsap.to(cards[shown], { autoAlpha: 0, y: -16, duration: 0.3, overwrite: true });
+        if (cur >= 0) { gsap.fromTo(cards[cur], { y: 16 }, { autoAlpha: 1, y: 0, duration: 0.4, delay: 0.1, overwrite: true }); count.textContent = SERVICES[cur].n; }
+        shown = cur;
+      }
+      if (cur < 0) count.textContent = seg >= 5 ? '05' : '01';
+      E.points.rotation.y = 0;
+      E.frame(time);
+    };
+    gsap.ticker.add(tick); tickers.push(tick);
+  }, root);
+
+  return stop;
+}

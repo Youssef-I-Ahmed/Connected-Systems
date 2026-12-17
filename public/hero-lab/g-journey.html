@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>G · Journey · Connected Systems</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@600;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<link rel="stylesheet" href="lab-hero.css">
+<link rel="stylesheet" href="svc-lab.css">
+<style>
+  /* G · Journey: hero → the photo turns to dots → the dots draw the logo → the logo flies into the header
+     → the rest of the dots build the services network → the camera tours it (S2). One scene, one scroll. */
+  .hero-pin { min-block-size: 560px; }
+  .hero-copy .sub { margin: 0 0 28px; font-weight: 700; font-size: clamp(17px, 1.7vw, 24px); line-height: 1.15; letter-spacing: -.01em; color: var(--cs-indigo); }
+  .site-header .nav a { font-size: 12.5px; letter-spacing: .04em; padding-inline: 11px; }
+  .site-header .brand { visibility: hidden; opacity: 0; } /* empty until the logo lands; GSAP takes over */
+  .svc-top { position: absolute; z-index: 3; inset-inline: var(--gutter); inset-block-start: calc(var(--header-h) + 20px);
+    display: flex; align-items: baseline; gap: 18px; pointer-events: none; opacity: 0; visibility: hidden; }
+  .svc-top h2 { margin: 0; font-size: clamp(27px, 3.4vw, 48px); letter-spacing: -.035em; line-height: 1.05; }
+  .svc-count { font-size: 14px; color: var(--cs-muted); letter-spacing: .04em; }
+  .svc-count b { color: var(--cs-indigo); }
+  .panel { position: absolute; z-index: 3; inset-inline-start: var(--gutter); inset-block-end: clamp(48px, 10vh, 110px); inline-size: min(420px, calc(100% - 2 * var(--gutter))); }
+  .card {
+    position: absolute; inset: auto 0 0 0; padding: 26px 26px 22px; border-radius: 18px; opacity: 0; visibility: hidden;
+    background: rgb(255 255 255 / .8); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgb(21 30 137 / .1); box-shadow: 0 24px 50px -30px rgb(17 23 39 / .45);
+  }
+  .card .n { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .06em; color: #fff; background: var(--cs-indigo); border-radius: 999px; padding: 4px 9px; margin-block-end: 14px; }
+  .card h3 { margin: 0 0 10px; font-size: clamp(22px, 2.2vw, 32px); line-height: 1.1; letter-spacing: -.03em; }
+  .card p { margin: 0 0 18px; color: var(--cs-muted); }
+  .ntags { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+  .ntag { position: absolute; inset: 0 auto auto 0; opacity: 0; white-space: nowrap; color: var(--cs-ink); will-change: transform; transition: color .25s; }
+  .ntag .in { display: block; translate: var(--tx, 0) var(--ty, 0); }
+  .ntag[data-side="right"] { --tx: 22px; --ty: -50%; }
+  .ntag[data-side="left"] { --tx: calc(-100% - 22px); --ty: -50%; text-align: end; }
+  .ntag[data-side="top"] { --tx: -50%; --ty: calc(-100% - 26px); text-align: center; }
+  .ntag[data-side="bottom"] { --tx: -50%; --ty: 26px; text-align: center; }
+  .ntag.hub { display: none; } /* the core is the mark itself, drawn in dots */
+  /* A · Beside: a quiet number and the name, set next to the node */
+  .lb-a .ntag b { display: block; font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--cs-indigo); margin-block-end: 2px; }
+  .lb-a .ntag span { font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
+  .lb-a .ntag.on span { color: var(--cs-indigo); }
+  .lb-a .ntag.on b { color: #2aa9d6; }
+  /* C · Callout: a hairline from the node to a small-caps label, like a note on a drawing */
+  .lb-c .ntag .in { display: flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+  .lb-c .ntag b { color: var(--cs-indigo); font-weight: 700; }
+  .lb-c .ntag .in::before { content: ""; inline-size: 26px; block-size: 1px; background: currentColor; opacity: .45; order: -1; }
+  .lb-c .ntag[data-side="right"] { --tx: 10px; }
+  .lb-c .ntag[data-side="left"] { --tx: calc(-100% - 10px); }
+  .lb-c .ntag[data-side="left"] .in { flex-direction: row-reverse; }
+  .lb-c .ntag[data-side="top"], .lb-c .ntag[data-side="bottom"] { --tx: -50%; }
+  .lb-c .ntag[data-side="top"] .in { flex-direction: column-reverse; --ty: calc(-100% - 10px); }
+  .lb-c .ntag[data-side="bottom"] .in { flex-direction: column; --ty: 10px; }
+  .lb-c .ntag[data-side="top"] .in::before, .lb-c .ntag[data-side="bottom"] .in::before { inline-size: 1px; block-size: 22px; }
+  .lb-c .ntag.on { color: var(--cs-indigo); }
+  .lb-c .ntag.on .in::before { opacity: 1; background: var(--cs-signal); }
+  /* B · Dots: the names are drawn in dots in the scene; the DOM labels stay for reading out only */
+  .lb-b .ntag { visibility: hidden; }
+  .lb-pick { position: fixed; z-index: 60; inset-block-start: calc(var(--header-h, 64px) + 10px); inset-inline-end: var(--gutter); display: flex; gap: 4px; align-items: center;
+    padding: 4px; border-radius: 999px; background: rgb(17 23 39 / .86); color: #fff; font-size: 12px; }
+  @media (max-width: 600px), (max-aspect-ratio: 1/1) { .lb-pick { inset-block-start: auto; inset-block-end: 64px; inset-inline-end: 50%; translate: 50% 0; } }
+  .lb-pick { flex-wrap: wrap; justify-content: center; max-inline-size: calc(100vw - 24px); border-radius: 18px; }
+  .lb-sz { display: flex; align-items: center; gap: 6px; padding-inline: 8px 4px; }
+  .lb-sz input { inline-size: 74px; accent-color: #56CFF2; }
+  .lb-sz output { min-inline-size: 30px; font-variant-numeric: tabular-nums; }
+  .lb-pick span { padding-inline: 8px 4px; opacity: .7; }
+  .lb-pick button { all: unset; cursor: pointer; padding: 6px 10px; border-radius: 999px; }
+  .lb-pick button[aria-pressed="true"] { background: #fff; color: var(--cs-ink); }
+  .hero-gl.hot { cursor: pointer; }
+  @media (max-width: 600px), (max-aspect-ratio: 1/1) {
+    .panel { inset-block-end: 70px; }
+    .card { padding: 20px; }
+  }
+  .is-static .site-header .brand { visibility: visible; opacity: 1; }
+  .is-static .svc-top, .is-static .ntags { display: none; }
+  .is-static .panel { position: static; inline-size: auto; display: grid; gap: 16px; padding: 40px var(--gutter); }
+  .is-static .card { position: static; opacity: 1; visibility: visible; }
+  .is-static .lb-pick { display: none; }
+
+  /* ---------- footer (after Connected Group's) ---------- */
+  .ft { position: relative; z-index: 2; overflow: hidden; padding: clamp(72px, 10vw, 120px) var(--gutter) 0; }
+  .ft-in { max-inline-size: var(--max); margin-inline: auto; border-block-start: 1px solid var(--cs-indigo-tint); padding-block-start: clamp(40px, 5vw, 64px); }
+  .ft-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 48px 64px; }
+  .ft-brand { display: flex; align-items: center; gap: 16px; font-family: var(--font-brand); font-weight: 800; font-size: clamp(26px, 3.2vw, 41px); letter-spacing: -.03em; line-height: 1; color: var(--cs-ink); }
+  .ft-mark { inline-size: clamp(64px, 7vw, 92px); block-size: auto; }
+  .is-live .ft-mark { opacity: 0; }
+  .ft-tag { margin: 18px 0 0; font-size: clamp(14px, 1.2vw, 16.5px); font-weight: 500; letter-spacing: .04em; color: rgb(17 23 39 / .55); }
+  .ft-group { display: inline-flex; align-items: center; gap: 6px; margin-block-start: 14px; font-size: 14px; font-weight: 600; color: var(--cs-indigo); }
+  .ft-group svg { inline-size: 12px; transition: translate .3s var(--ease-out); }
+  .ft-group:hover svg { translate: 3px -3px; }
+  .ft-social { display: flex; gap: 10px; margin-block-start: 26px; }
+  .ft-social a { inline-size: 40px; block-size: 40px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--cs-indigo-tint); color: var(--cs-ink); transition: background .25s, color .25s, border-color .25s; }
+  .ft-social a:hover { background: var(--cs-indigo); color: #fff; border-color: var(--cs-indigo); }
+  .ft-social svg { inline-size: 17px; block-size: 17px; }
+  .ft-cols { display: flex; gap: clamp(32px, 5vw, 72px); }
+  .ft-cols h3 { margin: 0 0 14px; font-size: 13px; font-weight: 700; color: var(--cs-ink); }
+  .ft-cols ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+  .ft-cols a { font-size: 13.5px; color: var(--cs-muted); transition: color .2s; }
+  .ft-cols a:hover { color: var(--cs-indigo); }
+  .ft-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-block-start: clamp(40px, 5vw, 64px); padding-block-start: 22px; border-block-start: 1px solid var(--cs-indigo-tint); font-size: 13px; color: var(--cs-muted); }
+  .ft-top-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--cs-indigo-tint); color: var(--cs-ink); font-size: 13px; background: none; cursor: pointer; font: inherit; transition: border-color .2s, color .2s; }
+  .ft-top-btn:hover { border-color: var(--cs-indigo); color: var(--cs-indigo); }
+  .ft-word { position: relative; margin: clamp(16px, 2vw, 28px) calc(-1 * var(--gutter)) 0; block-size: .8em; overflow: hidden; font-family: var(--font-brand); font-weight: 800;
+    font-size: clamp(24px, 8.2vw, 150px); letter-spacing: -.04em; line-height: .9; color: var(--cs-cloud-deep); white-space: nowrap; text-align: center; user-select: none; }
+  .ft-word.is-dots { color: transparent; }
+  .ft-word-cv { position: absolute; inset: 0; display: block; }
+  body:has(.lab-switch) .ft { padding-block-end: 76px; }
+  @media (max-width: 600px), (max-aspect-ratio: 1/1) { body:has(.lab-switch) .ft { padding-block-end: 124px; } } /* lab only: keep the wordmark clear of the variation switcher */
+  @media (max-width: 760px) {
+    .ft-top { grid-template-columns: 1fr; }
+    .ft-bar { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="#" aria-label="Connected Systems home"><img src="assets/logo.png" alt="Connected Systems" width="357" height="188"></a>
+  <nav class="nav" aria-label="Primary"><a href="#" aria-current="page">HOME</a><a href="#">ABOUT</a><a href="#">SUBSIDIARIES</a><a href="#">SERVICES</a><a href="#">WHY US</a><a href="#">CAREERS</a><a href="#">CONNECT</a></nav>
+  <div class="header-end"></div>
+</header>
+
+<canvas class="hero-gl" aria-hidden="true"></canvas>
+<main>
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-pin">
+      <img class="static-photo" src="assets/hero.jpg" width="2048" height="1152"
+           alt="Architectural visualisation of the Connected Systems ∞ mark as a building in a city">
+      <div class="wash" aria-hidden="true"></div>
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <h1 id="hero-title">CONNECTIONS THAT<br> REVOLUTIONISE.</h1>
+          <p class="sub">MAKING TECHNOLOGY<br> MAKE SENSE!</p>
+          <div class="cta-row">
+            <a class="btn" href="#">Get Started<span class="arrow" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none"><path d="M3 9h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 18 18" fill="none"><path d="M3 9h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
+          </div>
+        </div>
+      </div>
+      <div class="caption" aria-hidden="true"><p class="c1">Look closer. <em>It was always made of connections.</em></p></div>
+
+      <div class="ntags" aria-hidden="true"></div>
+      <div class="svc-top"><h2 id="svc-title">SERVICES</h2><span class="svc-count" aria-hidden="true"><b>01</b> / 05</span></div>
+      <div class="panel" aria-labelledby="svc-title"></div>
+    </div>
+  </section>
+</main>
+<footer class="ft">
+  <div class="ft-in">
+    <div class="ft-top">
+      <div>
+        <div class="ft-brand"><img class="ft-mark" src="assets/logo.png" alt="" width="357" height="188"><span>CONNECTED SYSTEMS</span></div>
+        <p class="ft-tag">CONNECTIONS THAT REVOLUTIONISE.</p>
+                <div class="ft-social">
+          <a href="#" aria-label="Instagram"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8"/><circle cx="17.3" cy="6.7" r="1.1" fill="currentColor"/></svg></a>
+          <a href="#" aria-label="LinkedIn"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM3 9.75h4v11H3v-11Zm6.5 0h3.8v1.5h.05c.53-1 1.83-2.05 3.77-2.05 4.03 0 4.78 2.65 4.78 6.1v5.45h-4v-4.83c0-1.15-.02-2.63-1.6-2.63-1.6 0-1.85 1.25-1.85 2.55v4.91h-4v-11Z"/></svg></a>
+        </div>
+      </div>
+      <nav class="ft-cols" aria-label="Footer">
+        <div><h3>Companies</h3><ul class="ft-co"></ul></div>
+        <div><h3>Support</h3><ul><li><a href="#">Connect</a></li></ul></div>
+      </nav>
+    </div>
+    <div class="ft-bar"><span>© 2026 Connected Systems. All rights reserved.</span><button class="ft-top-btn" type="button">Back to top<svg viewBox="0 0 12 12" width="12" fill="none" aria-hidden="true"><path d="M6 10V2M2.5 5.5 6 2l3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+  </div>
+  <p class="ft-word" aria-hidden="true" data-text="CONNECTED SYSTEMS">CONNECTED SYSTEMS</p>
+</footer>
+<div class="lb-pick" role="group" aria-label="Options (lab only)"><span>Lens</span><label class="lb-sz">Size <input type="range" min="0.15" max="0.7" step="0.01" data-lz="r"><output></output></label><label class="lb-sz">Dot <input type="range" min="0.15" max="1" step="0.05" data-lz="dot"><output></output></label><span>Footer</span><button type="button" data-k="word" data-v="1">1</button><button type="button" data-k="word" data-v="2">2</button><button type="button" data-k="word" data-v="3">3</button>
+  <label class="lb-sz">Spacing <input type="range" min="3" max="12" step="1" data-sz="step"><output></output></label>
+  <label class="lb-sz">Dot <input type="range" min="0.2" max="0.6" step="0.02" data-sz="dot"><output></output></label>
+  <label class="lb-sz">Opacity <input type="range" min="0.1" max="1" step="0.05" data-sz="alpha"><output></output></label></div>
+<nav class="lab-switch" aria-label="Variations"></nav>
+
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.3.4/dist/lenis.min.js"></script>
+<script src="shared.js"></script>
+<script src="services-data.js?v=3"></script>
+<script src="journey-dots.js?v=5"></script>
+<script src="footer-word.js?v=8"></script>
+<script>
+  const arrow = '<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 7h9m-3.5-3.5L11 7l-3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  document.querySelector('.panel').innerHTML = SERVICES.map((s) =>
+    `<article class="card"><span class="n">${s.n}</span><h3>${s.name}</h3><p>${s.desc}</p><a class="more" href="#">Learn more${arrow}</a></article>`).join('');
+  document.querySelector('.ntags').innerHTML = '<span class="ntag hub">SYSTEMS</span>' + SERVICES.map((s) => `<span class="ntag"><span class="in"><b>${s.n}</b> <span>${s.short}</span></span></span>`).join('');
+  document.querySelector('.ft-co').innerHTML = ['Group', 'Capital', 'Ventures', 'Identity', 'Knowledge', 'Potential', 'Conversions', 'Flow', 'Systems'].map((x) => `<li><a href="#">Connected ${x}</a></li>`).join('');
+  document.querySelector('.ft-top-btn').addEventListener('click', () => (CS.lenis ? CS.lenis.scrollTo(0, { duration: 2 }) : scrollTo({ top: 0, behavior: 'smooth' })));
+  // labels: B · the names drawn in dots (chosen). Lab only: pick a lens and a footer wordmark, remembered in the address bar
+  document.documentElement.classList.add('lb-b');
+  const opt = new URLSearchParams(location.search); window.LAB = { word: opt.get('word') || '3' };
+  const syncPick = () => { document.querySelectorAll('.lb-pick button').forEach((b) => b.setAttribute('aria-pressed', LAB[b.dataset.k] === b.dataset.v));
+    { const q = new URLSearchParams(location.search); q.set('word', LAB.word); history.replaceState(null, '', '?' + q); } dispatchEvent(new Event('labopt')); };
+  document.querySelectorAll('.lb-pick button').forEach((b) => b.addEventListener('click', () => { LAB[b.dataset.k] = b.dataset.v; syncPick(); }));
+  syncPick();
+  if (!CS.reduce) FooterWord.init(document.querySelector('.ft-word'), () => LAB.word);
+  // lab: footer dot size sliders (spacing in px, dot radius as a share of the spacing), remembered in the address bar
+  if (opt.get('step')) FooterWord.SIZE.step[0] = +opt.get('step');
+  if (opt.get('dot')) FooterWord.SIZE.dot = +opt.get('dot');
+  if (opt.get('alpha')) FooterWord.SIZE.alpha = +opt.get('alpha');
+  document.querySelectorAll('[data-sz]').forEach((inp) => {
+    const k = inp.dataset.sz, out = inp.nextElementSibling;
+    const show = () => (out.textContent = k === 'step' ? FooterWord.SIZE.step[0] + 'px' : FooterWord.SIZE[k].toFixed(2));
+    inp.value = k === 'step' ? FooterWord.SIZE.step[0] : FooterWord.SIZE[k]; show();
+    inp.addEventListener('input', () => {
+      if (k === 'step') { const v = +inp.value; FooterWord.set({ step: [v, Math.max(3, Math.round(v * 0.8))] }); } else FooterWord.set({ [k]: +inp.value });
+      show(); const q = new URLSearchParams(location.search); q.set(k, inp.value); history.replaceState(null, '', '?' + q);
+    });
+  });
+</script>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }</script>
+<script type="module">
+import * as THREE from 'three';
+window.THREE = THREE;
+const root = document.documentElement;
+const pin = document.querySelector('.hero-pin');
+const canvas = document.querySelector('.hero-gl');
+const brand = document.querySelector('.site-header .brand'), brandImg = brand.querySelector('img');
+const stacked = () => matchMedia('(max-width: 600px), (max-aspect-ratio: 1/1)').matches;
+
+if (CS.reduce) root.classList.add('is-static');
+else JourneyDots.create({ canvas, stacked, dotScale: 0.6, lensScale: 0.45, gridCols: [190, 340], lensDot: 0.55,
+  stackTop: () => document.querySelector('.cta-row').getBoundingClientRect().bottom + 28 }).then(run).catch((e) => { console.error(e); root.classList.add('is-static'); });
+
+function run(E) {
+  const { PU, U, camera } = E; window.E = E;
+  // ---- LENS: the original one (dots step aside from the cursor), set small ----
+  // LENS.r    circle size, as a share of the default (1 = the hero D lens)
+  // LENS.dot  dot size inside the lens (1 = the hero D lens)
+  window.LENS = { r: +(opt.get('lr') || 0.4), dot: +(opt.get('ld') || 0.35) };
+  const setLens = () => { PU.uLensMode.value = -1; PU.uHole.value = 0.86;
+    U.uPush.value = 0.18 * LENS.r; U.uLift.value = 0.6 * LENS.r; E.U.uLensDot.value = LENS.dot;
+    PU.uR.value = Math.min(E.L.Hw * 0.16, E.L.Ww * 0.2) * LENS.r; };
+  document.querySelectorAll('[data-lz]').forEach((inp) => {
+    const k = inp.dataset.lz, out = inp.nextElementSibling, show = () => (out.textContent = LENS[k].toFixed(2));
+    inp.value = LENS[k]; show();
+    inp.addEventListener('input', () => { LENS[k] = +inp.value; setLens(); show();
+      const q = new URLSearchParams(location.search); q.set(k === 'r' ? 'lr' : 'ld', inp.value); history.replaceState(null, '', '?' + q); });
+  });
+  setLens(); addEventListener('labopt', setLens); addEventListener('resize', setLens);
+  const setRR = () => (U.uRepelR.value = 0.5 * U.uTS.value); setRR(); addEventListener('resize', setRR);
+  root.classList.add('is-live');
+
+  // ---------- where the logo lands: the header's logo slot, in world units at z = 0 ----------
+  function aimLogo() {
+    const r = brandImg.getBoundingClientRect(), L = E.L;
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    U.uLogoTo.value.set((x / L.W - 0.5) * L.Ww, (0.5 - y / L.H) * L.Hw, 0);
+    U.uLogoS.value = (r.width / L.W * L.Ww) / (E.LOGO_W * U.uTS.value);
+  }
+  const relayout = () => { E.layout(); aimLogo(); buildKeys(); ScrollTrigger.refresh(); };
+  addEventListener('resize', relayout);
+  document.fonts.ready.then(relayout);
+
+  // ---------- the services network, in world units ----------
+  const W3 = (p) => p.clone().multiplyScalar(U.uTS.value);
+  const base = { pos: new THREE.Vector3(0, 0, 10), look: new THREE.Vector3(0, 0, 0) };
+  let K = [];
+  function buildKeys() {
+    const ts = U.uTS.value, st = stacked();
+    const visit = (n) => {
+      const w = W3(n), off = st ? new THREE.Vector3(0, -0.85 * ts, 0) : new THREE.Vector3(-1.45 * ts, -0.15 * ts, 0);
+      return { pos: w.clone().add(new THREE.Vector3(w.x * 0.12, w.y * 0.12 - (st ? 0.85 : 0.4) * ts, (st ? 6.4 : 4.4) * ts)), look: w.clone().add(off) };
+    };
+    const far = st ? { pos: new THREE.Vector3(0, -0.6 * ts, 10 * Math.max(1, 9.6 * ts / E.L.Ww)), look: new THREE.Vector3(0, -0.6 * ts, 0) } : base;
+    K = [far, ...E.nodes.map(visit), far];
+  }
+  aimLogo(); buildKeys();
+
+  // which side of its node each label sits on: outward from the core; on phones, under the node
+  const SIDES = ['top', 'left', 'left', 'right', 'right'];
+  const setSides = () => document.querySelectorAll('.ntag:not(.hub)').forEach((el, i) => (el.dataset.side = stacked() ? (i === 0 ? 'top' : 'bottom') : SIDES[i]));
+  setSides(); addEventListener('resize', setSides);
+
+  // B · the names drawn in dots, beside each node, in the scene itself
+  const DT = (() => {
+    const group = new THREE.Group(); E.scene.add(group);
+    const mats = [];
+    const vs = `attribute vec3 aFrom; attribute float aD; uniform float uShow, uLit, uDpr, uRepel, uRR; uniform vec2 uMouse; varying float vA;
+      void main(){ float k = smoothstep(aD, aD + .45, uShow); vec4 w = modelMatrix * vec4(mix(aFrom, position, k), 1.);
+        float r = (1. - smoothstep(0., uRR, distance(w.xy, uMouse))) * uRepel; w.xy += normalize(w.xy - uMouse + 1e-4) * r * .28 * (.4 + aD);
+        vec4 mv = viewMatrix * w; gl_Position = projectionMatrix * mv; gl_PointSize = (1.35 + uLit * .4) * uDpr * (10. / -mv.z); vA = k; }`;
+    const fs = `uniform float uLit, uVis; varying float vA; void main(){ float d = length(gl_PointCoord - .5); if (d > .5) discard;
+        vec3 c = mix(vec3(.082,.118,.537), vec3(.18,.62,.82), uLit); gl_FragColor = vec4(c, smoothstep(.5, .2, d) * vA * .95 * uVis); }`;
+    function build() {
+      group.clear(); mats.length = 0;
+      const st = stacked();
+      SERVICES.forEach((s, i) => {
+        const c = document.createElement('canvas'), x = c.getContext('2d'), F = 72;
+        const LH = F * 1.15; let side0 = st ? (i === 0 ? 'top' : 'bottom') : SIDES[i];
+        { // no room beside the node on this screen: put the name under it
+          x.font = `600 ${F}px Inter, sans-serif`; const tw = Math.max(...s.lines.map((l) => x.measureText(l).width)) * (st ? 0.0029 : 0.0019);
+          const persp = 10 / (10 - E.nodes[i].z * U.uTS.value); // nodes nearer the camera spread wider on screen
+          const half = E.L.Ww / 2 / U.uTS.value / persp - 0.2, nx = E.nodes[i].x;
+          if ((side0 === 'left' && nx - 0.45 - tw < -half) || (side0 === 'right' && nx + 0.45 + tw > half)) side0 = 'bottom';
+        }
+        x.font = `600 ${F}px Inter, sans-serif`; const w = Math.ceil(Math.max(...s.lines.map((l) => x.measureText(l).width))) + 8;
+        c.width = w; c.height = Math.ceil(LH * s.lines.length + F * 0.3); x.font = `600 ${F}px Inter, sans-serif`; x.textBaseline = 'middle'; x.fillStyle = '#000';
+        x.textAlign = side0 === 'left' ? 'right' : side0 === 'right' ? 'left' : 'center';
+        const ax = side0 === 'left' ? w - 4 : side0 === 'right' ? 4 : w / 2;
+        s.lines.forEach((l, k) => x.fillText(l, ax, F * 0.15 + LH * (k + 0.5)));
+        const px = x.getImageData(0, 0, c.width, c.height).data, U2 = st ? 0.0029 : 0.0019, pos = [], from = [], dl = [];
+        const side = side0, n = E.nodes[i];
+        const W = c.width * U2, H = c.height * U2, gap = 0.45;
+        const ox = side === 'right' ? n.x + gap : side === 'left' ? n.x - gap - W : n.x - W / 2;
+        const oy = side === 'top' ? n.y + gap + H / 2 : side === 'bottom' ? n.y - gap - H / 2 : n.y;
+        for (let yy = 0; yy < c.height; yy += 2) for (let xx = 0; xx < c.width; xx += 2) {
+          if (px[(yy * c.width + xx) * 4 + 3] < 120) continue;
+          pos.push(ox + xx * U2, oy + (c.height / 2 - yy) * U2, n.z);
+          from.push(n.x + (Math.random() - 0.5) * 0.5, n.y + (Math.random() - 0.5) * 0.5, n.z); dl.push(Math.random() * 0.5);
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aFrom', new THREE.Float32BufferAttribute(from, 3)); g.setAttribute('aD', new THREE.Float32BufferAttribute(dl, 1));
+        const m = new THREE.ShaderMaterial({ uniforms: { uShow: { value: 0 }, uVis: { value: 0 }, uLit: { value: 0 }, uDpr: { value: E.renderer.getPixelRatio() }, uMouse: E.PU.uMouse, uRepel: U.uRepel, uRR: U.uRepelR }, vertexShader: vs, fragmentShader: fs, transparent: true, depthTest: false, depthWrite: false });
+        const pts = new THREE.Points(g, m); pts.renderOrder = 3; group.add(pts); mats.push(m);
+      });
+    }
+    document.fonts.ready.then(build); addEventListener('resize', build);
+    return { frame(net, cur, hot) {
+      group.scale.setScalar(U.uTS.value);
+      const on = root.classList.contains('lb-b') ? 1 : 0;
+      mats.forEach((m, i) => { m.uniforms.uVis.value = net * on; m.uniforms.uShow.value += ((net > 0.95 ? on : 0) - m.uniforms.uShow.value) * 0.06; m.uniforms.uLit.value += ((i === cur || i === hot ? 1 : 0) - m.uniforms.uLit.value) * 0.1; });
+    } };
+  })();
+
+  // pulses on the network: small ones always moving, and the signal that carries you between services
+  const PN = 30, pp = new Float32Array((PN + 1) * 3), pSize = new Float32Array(PN + 1).fill(5); pSize[PN] = 16;
+  const pulses = Array.from({ length: PN }, () => ({ e: (Math.random() * 10) | 0, t: Math.random(), v: 0.12 + Math.random() * 0.2 }));
+  const pg = new THREE.BufferGeometry();
+  pg.setAttribute('position', new THREE.BufferAttribute(pp, 3)); pg.setAttribute('aSize', new THREE.BufferAttribute(pSize, 1));
+  pg.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
+  const PL = { uDpr: { value: E.renderer.getPixelRatio() }, uMain: { value: 0 }, uShow: { value: 0 } };
+  const pulsePts = new THREE.Points(pg, new THREE.ShaderMaterial({
+    uniforms: PL, transparent: true, depthWrite: false, depthTest: false,
+    vertexShader: `attribute float aSize; uniform float uDpr, uMain; varying float vMain;
+      void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * mv;
+        vMain = step(10., aSize); gl_PointSize = aSize * uDpr * (6. / -mv.z) * (vMain > .5 ? uMain : 1.); }`,
+    fragmentShader: `uniform float uShow; varying float vMain; void main(){ float d = length(gl_PointCoord - .5); if (d > .5) discard;
+        vec3 col = mix(vec3(.337,.812,.949), vec3(1.), smoothstep(.25, 0., d) * .8);
+        gl_FragColor = vec4(col, smoothstep(.5, .15, d) * uShow * (vMain > .5 ? 1. : .8)); }`,
+  }));
+  pulsePts.renderOrder = 2;
+  E.scene.add(pulsePts);
+
+  // ---------- pointer: lens on the photo; on the network, hover a service to light it and click to fly there ----------
+  let hot = -1;
+  const S = { tour: 0 };
+  const v = new THREE.Vector3();
+  const screenOf = (p) => { v.copy(p).project(camera); return [(v.x * 0.5 + 0.5) * E.L.W, (-v.y * 0.5 + 0.5) * E.L.H]; };
+  const netOn = () => U.uMorph.value > 1.85;
+  const photo = () => PU.uAlpha.value > 0.5;
+  const repelTo = (v, d = 0.4) => gsap.to(U.uRepel, { value: v, duration: d, overwrite: true });
+  if (!CS.finePointer) addEventListener('pointerdown', (e) => { if (photo()) return; E.pointerTo(e.clientX, e.clientY);
+    gsap.timeline().to(U.uRepel, { value: 1, duration: 0.25, overwrite: true }).to(U.uRepel, { value: 0, duration: 1.2 }, 0.6); });
+  if (CS.finePointer) {
+    addEventListener('pointermove', (e) => {
+      E.pointerTo(e.clientX, e.clientY);
+      if (photo()) { gsap.to(PU.uHover, { value: 1, duration: 0.5, overwrite: true }); repelTo(0); hot = -1; }
+      else {
+        gsap.to(PU.uHover, { value: 0, duration: 0.3, overwrite: true }); repelTo(1);
+        hot = -1; if (netOn() && U.uEnd.value < 0.5) E.nodes.forEach((n, i) => { const [sx, sy] = screenOf(W3(n)); if (Math.hypot(sx - e.clientX, sy - e.clientY) < 56) hot = i; });
+      }
+      canvas.classList.toggle('hot', hot >= 0);
+    });
+    document.addEventListener('pointerleave', () => { hot = -1; gsap.to(PU.uHover, { value: 0, duration: 0.6, overwrite: true }); repelTo(0, 0.8); });
+    canvas.style.pointerEvents = 'auto';
+    canvas.addEventListener('click', () => {
+      if (hot < 0) return;
+      const s = st.scrollTrigger, y = s.start + (s.end - s.start) * ((TOUR + (hot + 1)) / st.duration());
+      CS.lenis ? CS.lenis.scrollTo(y, { duration: 1.4 }) : scrollTo({ top: y, behavior: 'smooth' });
+    });
+  }
+  // the canvas sits under the page; let clicks through except on the network
+  const hero = document.querySelector('.hero'); hero.style.pointerEvents = 'none';
+  hero.querySelectorAll('.hero-copy, .card').forEach((el) => (el.style.pointerEvents = 'auto'));
+
+  // ---------- intro ----------
+  const split = new SplitText('#hero-title', { type: 'lines', linesClass: 'line', mask: 'lines' });
+  const intro = gsap.timeline({ defaults: { ease: 'expo.out' } })
+    .to(PU.uReveal, { value: 1, duration: 1.6, ease: 'power3.inOut' }, 0)
+    .from(split.lines, { yPercent: 110, duration: 1.1, stagger: 0.09 }, 0.3)
+    .from('.hero-copy .sub, .cta-row > *', { y: 12, autoAlpha: 0, duration: 0.9, stagger: 0.08 }, 0.6);
+  if (!CS.finePointer) intro.add(() => {
+    const r = E.buildingRect(), o = { x: r.l, y: (r.t + r.b) / 2 };
+    gsap.timeline().to(PU.uHover, { value: 1, duration: 0.4 })
+      .to(o, { x: r.r, duration: 2.4, ease: 'sine.inOut', onUpdate: () => E.pointerTo(o.x, o.y + Math.sin(o.x / 60) * 20) }, 0)
+      .to(PU.uHover, { value: 0, duration: 0.6 }, '-=0.4');
+  }, 1.8);
+
+  // ---------- the one scroll ----------
+  const TOUR = 4.4; // timeline time where the services tour starts
+  const st = gsap.timeline({ defaults: { ease: 'none' },
+    scrollTrigger: { trigger: pin, start: 'top top', end: () => '+=' + innerHeight * 11, pin: true, scrub: 1, invalidateOnRefresh: true } });
+  st.to('.hero-copy', { y: -50, autoAlpha: 0, filter: 'blur(6px)', duration: 0.5, ease: 'power2.in' }, 0)
+    .to('.wash', { autoAlpha: 0, duration: 0.4 }, 0)
+    .to(U.uDots, { value: 1, duration: 0.5 }, 0.15)                                  // photo → dots
+    .to(PU.uAlpha, { value: 0, duration: 0.6, ease: 'power1.in' }, 0.35)
+    .to(PU.uHover, { value: 0, duration: 0.3 }, 0.3)
+    .fromTo('.c1', { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.3 }, 0.6)
+    .to('.c1', { autoAlpha: 0, y: -24, duration: 0.25 }, 1.15)
+    .to(U.uMorph, { value: 1, duration: 1.1, ease: 'power1.inOut' }, 1.0)              // dots → the logo
+    .to(U.uLogoT, { value: 1, duration: 0.9, ease: 'power2.inOut' }, 2.6)             // the logo → the header
+    .to(brand, { autoAlpha: 1, duration: 0.15 }, 3.38)
+    .to(U.uLogoFade, { value: 1, duration: 0.15 }, 3.45)
+    .to(U.uMorph, { value: 2, duration: 1.2, ease: 'power1.inOut' }, 2.7)              // the rest → the network
+    .fromTo('.svc-top', { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.3, immediateRender: false }, 3.7)
+    .to(S, { tour: 6, duration: 6 }, TOUR)                                             // the services tour
+    .to(['.svc-top', '.panel'], { autoAlpha: 0, duration: 0.3 }, TOUR + 6.05)
+    .to(U.uEnd, { value: 1, duration: 1.2, ease: 'power1.inOut' }, TOUR + 6.15)        // the close: every dot draws the mark once more
+    .to({}, { duration: 0.5 }, TOUR + 7.35);
+
+  // ---------- the footer: the mark comes down and settles into the footer's logo ----------
+  const ftMark = document.querySelector('.ft-mark');
+  gsap.timeline({ scrollTrigger: { trigger: '.ft', start: 'top bottom', end: 'bottom bottom', scrub: 0.6 } })
+    .to(U.uEndT, { value: 1, duration: 1, ease: 'power2.inOut' }, 0)
+    .to(U.uEndFade, { value: 1, duration: 0.12 }, 0.98)
+    .to(ftMark, { opacity: 1, duration: 0.12 }, 0.96);
+  function aimEnd() {
+    const r = ftMark.getBoundingClientRect(), L = E.L;
+    U.uEndTo.value.set(((r.left + r.width / 2) / L.W - 0.5) * L.Ww, (0.5 - (r.top + r.height / 2) / L.H) * L.Hw, 0);
+    U.uEndS.value = (r.width / L.W * L.Ww) / (E.LOGO_W * U.uTS.value);
+  }
+
+  // ---------- every frame ----------
+  const cards = gsap.utils.toArray('.card'), tags = gsap.utils.toArray('.ntag'), count = document.querySelector('.svc-count b');
+  const ease = (f) => { const g = gsap.utils.clamp(0, 1, (f - 0.18) / 0.64); return g * g * (3 - 2 * g); };
+  const P = new THREE.Vector3(), Lk = new THREE.Vector3();
+  let shown = -2;
+  gsap.ticker.add((time, dt) => {
+    const t = gsap.utils.clamp(0, 5.9999, S.tour), seg = Math.floor(t), f = ease(t - seg);
+    if (S.tour > 0.0001) {
+      const a = K[seg], b = K[seg + 1];
+      P.lerpVectors(a.pos, b.pos, f); Lk.lerpVectors(a.look, b.look, f);
+      P.z += Math.sin(f * Math.PI) * (seg === 0 || seg === 5 ? 0 : 2.6 * U.uTS.value);
+      const e = U.uEnd.value; P.lerp(base.pos, e); Lk.lerp(base.look, e);
+      camera.position.copy(P); camera.lookAt(Lk);
+    } else {
+      const k = U.uLogoFade.value; P.lerpVectors(base.pos, K[0].pos, k); Lk.lerpVectors(base.look, K[0].look, k);
+      camera.position.copy(P); camera.lookAt(Lk);
+    }
+
+    const net = gsap.utils.clamp(0, 1, (U.uMorph.value - 1.7) / 0.3) * (1 - U.uEnd.value);
+    const cur = S.tour > 0.0001 ? (() => { const a = f < 0.5 ? seg - 1 : seg; return a >= 0 && a < 5 ? a : -1; })() : -1;
+    const end = seg === 5 && f > 0.5;
+    aimEnd(); DT.frame(net, cur, hot);
+    const N = U.uLitN.value, Ed = U.uLitE.value;
+    for (let k = 0; k < 6; k++) {
+      const goal = (cur >= 0 && k === cur + 1) || k - 1 === hot ? 1 : end ? 0.5 : 0;
+      N[k] += (goal - N[k]) * 0.08;
+    }
+    for (let e = 0; e < 10; e++) {
+      let goal = end ? 0.7 : 0;
+      if (cur >= 0 && e === cur) goal = 1;
+      if (seg >= 1 && seg <= 4 && e === 5 + (seg - 1) && f > 0.05 && f < 0.95) goal = 1;
+      Ed[e] += (goal - Ed[e]) * 0.1;
+    }
+    // pulses
+    const arr = pg.attributes.position.array, ts = U.uTS.value;
+    pulses.forEach((p, i) => { p.t += p.v * dt / 1000; if (p.t > 1) { p.t = 0; p.e = (Math.random() * 10) | 0; }
+      const [ea, eb] = E.edges[p.e]; v.lerpVectors(E.all[ea], E.all[eb], p.t).multiplyScalar(ts); arr.set([v.x, v.y, v.z], i * 3); });
+    if (seg >= 1 && seg <= 4 && S.tour > 0) { v.lerpVectors(E.nodes[seg - 1], E.nodes[seg], f).multiplyScalar(ts); PL.uMain.value = Math.sin(f * Math.PI); }
+    else { v.copy(E.hub).multiplyScalar(ts); PL.uMain.value = 0; }
+    arr.set([v.x, v.y, v.z], PN * 3); pg.attributes.position.needsUpdate = true;
+    PL.uShow.value = net;
+
+    // card + counter
+    if (cur !== shown) {
+      if (shown >= 0) gsap.to(cards[shown], { autoAlpha: 0, y: -16, duration: 0.3, overwrite: true });
+      if (cur >= 0) { gsap.fromTo(cards[cur], { y: 16 }, { autoAlpha: 1, y: 0, duration: 0.4, delay: 0.1, overwrite: true }); count.textContent = SERVICES[cur].n; }
+      shown = cur;
+    }
+    if (cur < 0) count.textContent = seg >= 5 ? '05' : '01';
+    // labels on the network once it has formed
+    tags.forEach((el, i) => {
+      const w = W3(E.all[i]); let [x, y] = screenOf(w);
+      if (i > 0) { // keep the whole label on screen, whichever side of its node it sits
+        const w = el.firstElementChild.offsetWidth + 40;
+        let sd = stacked() ? (i === 1 ? 'top' : 'bottom') : SIDES[i - 1];
+        if ((sd === 'left' && x < w) || (sd === 'right' && x > E.L.W - w)) sd = 'bottom'; // no room beside it: under it
+        if (el.dataset.side !== sd) el.dataset.side = sd;
+        if (sd === 'top' || sd === 'bottom') x = gsap.utils.clamp(w / 2, E.L.W - w / 2, x);
+      }
+      el.style.transform = `translate(${x}px, ${y}px)`;
+      el.classList.toggle('on', i > 0 && (i - 1 === cur || i - 1 === hot));
+      el.style.opacity = net * (v.copy(w).project(camera).z < 1 ? 1 : 0);
+    });
+    E.points.rotation.y = 0;
+    E.frame(time);
+  });
+}
+</script>
+<script src="lab-switch.js"></script>
+</body>
+</html>

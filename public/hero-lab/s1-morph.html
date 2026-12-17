@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Services S1 · Morph · Connected Systems</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@600;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<link rel="stylesheet" href="svc-lab.css">
+<style>
+  /* S1 · Morph: one cloud of dots redraws itself as each service's icon while the copy changes beside it */
+  .svc { position: relative; z-index: 2; }
+  .svc-pin { position: relative; block-size: 100svh; min-block-size: 560px; overflow: hidden; }
+  .svc-gl { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; pointer-events: none; }
+  .svc-grid {
+    position: relative; block-size: 100%; max-inline-size: calc(var(--max) + 2 * var(--gutter)); margin-inline: auto;
+    padding: calc(var(--header-h) + 24px) var(--gutter) 40px;
+    display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; grid-template-rows: auto 1fr auto;
+  }
+  .svc-top { grid-column: 1 / span 5; display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+  .svc-top h2 { margin: 0; font-size: clamp(27px, 3.4vw, 48px); letter-spacing: -.035em; line-height: 1.05; }
+  .svc-count { font-size: 14px; color: var(--cs-muted); letter-spacing: .04em; }
+  .svc-count b { color: var(--cs-indigo); }
+  .slides { grid-column: 1 / span 5; grid-row: 2; position: relative; align-self: center; min-block-size: 300px; }
+  .slide { position: absolute; inset: 0 0 auto 0; }
+  .slide .big { font-size: clamp(64px, 9vw, 132px); font-weight: 800; line-height: .9; letter-spacing: -.05em;
+    color: transparent; -webkit-text-stroke: 1.5px var(--cs-indigo-tint); margin: 0 0 14px; }
+  .slide h3 { margin: 0 0 14px; font-size: clamp(24px, 2.6vw, 38px); line-height: 1.08; letter-spacing: -.03em; max-inline-size: 16ch; }
+  .slide p { margin: 0 0 22px; color: var(--cs-muted); max-inline-size: 36ch; }
+  .slide img { display: none; }
+  .steps { grid-column: 1 / -1; grid-row: 3; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+  .steps button {
+    inline-size: 100%; text-align: start; font: inherit; font-size: 13px; font-weight: 600; color: var(--cs-muted);
+    background: none; border: 0; border-block-start: 2px solid var(--cs-indigo-tint); padding: 12px 0 4px; cursor: pointer; position: relative;
+    transition: color .25s;
+  }
+  .steps button::before { content: ""; position: absolute; inset-block-start: -2px; inset-inline-start: 0; block-size: 2px; inline-size: calc(var(--p, 0) * 100%); background: var(--cs-indigo); }
+  .steps button[aria-current="step"] { color: var(--cs-ink); }
+  .steps button:hover { color: var(--cs-indigo); }
+  .steps span { display: block; font-size: 11px; letter-spacing: .06em; color: var(--cs-indigo); margin-block-end: 2px; }
+  .hint { position: absolute; inset-inline-end: var(--gutter); inset-block-start: calc(var(--header-h) + 30px); margin: 0; font-size: 13px; color: var(--cs-muted); }
+
+  @media (max-width: 760px), (max-aspect-ratio: 1/1) {
+    .svc-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 38% 1fr auto; padding-block-start: calc(var(--header-h) + 8px); }
+    .svc-top, .slides, .steps { grid-column: 1; }
+    .slides { grid-row: 3; align-self: start; min-block-size: 0; }
+    .steps { grid-row: 4; gap: 6px; }
+    .steps button { font-size: 0; padding-block-start: 10px; }
+    .steps span { font-size: 11px; }
+    .slide .big { font-size: 56px; margin-block-end: 6px; }
+    .slide h3 { font-size: 24px; margin-block-end: 8px; }
+    .slide p { margin-block-end: 12px; font-size: 15px; }
+    .hint { display: none; }
+  }
+  @media (max-height: 480px) and (orientation: landscape) {
+    .svc-pin { min-block-size: 340px; }
+    .slide .big { display: none; }
+  }
+  /* reduced motion / no WebGL: a plain list with the icons */
+  .is-static .svc-pin { block-size: auto; overflow: visible; }
+  .is-static .svc-gl, .is-static .steps, .is-static .svc-count, .is-static .hint { display: none; }
+  .is-static .svc-grid { display: block; }
+  .is-static .slides { min-block-size: 0; }
+  .is-static .slide { position: static; display: grid; grid-template-columns: 72px minmax(0, 1fr); column-gap: 20px; padding-block: 28px; border-block-end: 1px solid var(--cs-indigo-tint); }
+  .is-static .slide img { display: block; inline-size: 56px; block-size: 56px; grid-row: 1 / span 4; }
+  .is-static .slide .big { font-size: 14px; -webkit-text-stroke: 0; color: var(--cs-indigo); margin: 0 0 4px; }
+</style>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="#" aria-label="Connected Systems home"><img src="assets/logo.png" alt="" width="357" height="188"><span>CONNECTED<br>SYSTEMS</span></a>
+  <nav class="nav" aria-label="Primary"><a href="#">About</a><a href="#">Services</a><a href="#">How we work</a><a href="#">Careers</a></nav>
+  <div class="header-end">
+    <a class="lang" href="#" lang="ar" hreflang="ar">عربي</a>
+    <a class="btn btn--sm" href="#">Discuss a project<span class="arrow" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none"><path d="M3 9h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 18 18" fill="none"><path d="M3 9h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
+  </div>
+</header>
+
+<main>
+  <div class="stub"><div><strong>Hero D ends here</strong>The dots scatter as you scroll on.</div></div>
+
+  <section class="svc" aria-labelledby="svc-title">
+    <div class="svc-pin">
+      <canvas class="svc-gl" aria-hidden="true"></canvas>
+      <div class="svc-grid">
+        <div class="svc-top"><h2 id="svc-title">Services</h2><span class="svc-count" aria-hidden="true"><b>01</b> / 05</span></div>
+        <div class="slides"></div>
+        <ol class="steps" aria-label="Jump to a service"></ol>
+      </div>
+      <p class="hint" aria-hidden="true">Move over the dots</p>
+    </div>
+  </section>
+
+  <div class="stub after"><div><strong>Next section</strong>From order to system</div></div>
+</main>
+<nav class="lab-switch" data-set="services" aria-label="Services variations"></nav>
+
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.3.4/dist/lenis.min.js"></script>
+<script src="shared.js"></script>
+<script src="services-data.js"></script>
+<script>
+  // content first, so it is there without JS motion too
+  const arrow = '<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 7h9m-3.5-3.5L11 7l-3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  document.querySelector('.slides').innerHTML = SERVICES.map((s) =>
+    `<article class="slide"><img src="${s.icon}" alt="" width="56" height="56"><p class="big svc-num" aria-hidden="true">${s.n}</p><h3>${s.name}</h3><p>${s.desc}</p><a class="more" href="#">Details${arrow}</a></article>`).join('');
+  document.querySelector('.steps').innerHTML = SERVICES.map((s, i) =>
+    `<li><button type="button" data-i="${i}"><span>${s.n}</span>${s.short}</button></li>`).join('');
+</script>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }</script>
+<script type="module">
+import * as THREE from 'three';
+const root = document.documentElement;
+const pin = document.querySelector('.svc-pin');
+const canvas = document.querySelector('.svc-gl');
+const stacked = () => matchMedia('(max-width: 760px), (max-aspect-ratio: 1/1)').matches;
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false }); } catch (e) { renderer = null; }
+if (CS.reduce || !renderer) root.classList.add('is-static');
+else IconDots.load(innerWidth < 760 ? 3200 : 6000).then(init).catch(() => root.classList.add('is-static'));
+
+function init(icons) {
+  const N = icons[0].length / 2;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
+  camera.position.z = 10;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+  icons.forEach((pts, k) => geo.setAttribute('t' + k, new THREE.BufferAttribute(pts, 2)));
+  const aR = new Float32Array(N * 4), aS = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    aR.set([Math.random(), Math.random(), Math.random(), Math.random()], i * 4);
+    const th = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1), r = 1.4 + Math.random() * 1.6;
+    aS.set([r * Math.sin(ph) * Math.cos(th), r * Math.cos(ph), r * Math.sin(ph) * Math.sin(th)], i * 3);
+  }
+  geo.setAttribute('aR', new THREE.BufferAttribute(aR, 4));
+  geo.setAttribute('aS', new THREE.BufferAttribute(aS, 3));
+  const U = {
+    uStep: { value: 0 }, uIn: { value: 0 }, uCenter: { value: new THREE.Vector2() }, uScale: { value: 1 },
+    uMouse: { value: new THREE.Vector2(99, 99) }, uHover: { value: 0 }, uTime: { value: 0 }, uPx: { value: 3 },
+    uDpr: { value: renderer.getPixelRatio() }, uYaw: { value: 0 },
+  };
+  const points = new THREE.Points(geo, new THREE.ShaderMaterial({
+    uniforms: U, transparent: true, depthTest: false, depthWrite: false,
+    vertexShader: /* glsl */`
+      attribute vec2 t0; attribute vec2 t1; attribute vec2 t2; attribute vec2 t3; attribute vec2 t4;
+      attribute vec4 aR; attribute vec3 aS;
+      uniform float uStep, uIn, uScale, uHover, uTime, uPx, uDpr, uYaw; uniform vec2 uCenter, uMouse;
+      varying float vCyan; varying float vA;
+      vec2 pick(float i){ return i < .5 ? t0 : i < 1.5 ? t1 : i < 2.5 ? t2 : i < 3.5 ? t3 : t4; }
+      void main(){
+        float k = clamp(uStep, 0., 4.), i0 = floor(min(k, 3.999)), f = k - i0;
+        float d = aR.x * .5, m = smoothstep(d, d + .5, f);
+        vec2 p2 = mix(pick(i0), pick(i0 + 1.), m);
+        float fly = sin(m * 3.14159);
+        vec3 p = vec3(p2 * uScale, (aR.y - .5) * .18 * uScale);
+        p += vec3(sin(aR.z * 40. + uTime), cos(aR.w * 40. + uTime * 1.2), sin(aR.y * 30. + uTime * .8)) * fly * .35 * uScale;
+        p += vec3(sin(uTime * .7 + aR.z * 6.28), cos(uTime * .6 + aR.w * 6.28), 0.) * .006 * uScale;
+        float cy = cos(uYaw), sy = sin(uYaw); p.xz = mat2(cy, -sy, sy, cy) * p.xz;
+        p.xy += uCenter;
+        // arrival: from a loose cloud (where the hero's dots scattered to) into the first icon
+        float a = smoothstep(d, d + .5, uIn);
+        p = mix(vec3(uCenter, 0.) + aS * uScale * 1.6, p, a);
+        // the cursor parts the dots
+        vec2 dv = p.xy - uMouse; float dist = length(dv), R = uScale * .38;
+        float push = (1. - smoothstep(0., R, dist)) * uHover;
+        p.xy += normalize(dv + 1e-4) * push * R * .55 * (.5 + aR.y);
+        p.z += push * aR.z * .8;
+        vec4 mv = modelViewMatrix * vec4(p, 1.);
+        gl_Position = projectionMatrix * mv;
+        gl_PointSize = uPx * (.75 + aR.z * .6) * (1. + fly * .4) * uDpr * (10. / -mv.z);
+        vCyan = step(.94, aR.w) + push * .6; vA = .35 + .65 * a;
+      }`,
+    fragmentShader: /* glsl */`
+      varying float vCyan; varying float vA;
+      void main(){
+        float d = length(gl_PointCoord - .5); if (d > .5) discard;
+        vec3 col = mix(vec3(.082, .118, .537), vec3(.337, .812, .949), clamp(vCyan, 0., 1.));
+        gl_FragColor = vec4(col, smoothstep(.5, .32, d) * vA);
+      }`,
+  }));
+  scene.add(points);
+
+  // ---------- layout: the icon sits in the right 7 columns, or the band under the heading on phones ----------
+  let W = 1, H = 1, Hw = 1, Ww = 1;
+  const toWorld = (x, y) => [(x / W - 0.5) * Ww, (0.5 - y / H) * Hw];
+  function layout() {
+    W = pin.clientWidth; H = pin.clientHeight;
+    renderer.setSize(W, H, false);
+    camera.aspect = W / H; camera.updateProjectionMatrix();
+    Hw = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)); Ww = Hw * camera.aspect;
+    const grid = pin.querySelector('.svc-grid').getBoundingClientRect(), top = pin.getBoundingClientRect().top;
+    let cx, cy, size;
+    if (stacked()) {
+      const head = pin.querySelector('.svc-top').getBoundingClientRect(), slides = pin.querySelector('.slides').getBoundingClientRect();
+      const t = head.bottom - top + 12, b = slides.top - top - 12;
+      cx = W / 2; cy = (t + b) / 2; size = Math.min(W * 0.62, (b - t) * 0.92);
+    } else {
+      const left = grid.left + grid.width * (6 / 12);
+      cx = (left + grid.right) / 2; cy = H * 0.47; size = Math.min(grid.right - left, H * 0.62);
+    }
+    const [wx, wy] = toWorld(cx, cy);
+    U.uCenter.value.set(wx, wy); U.uScale.value = (size / H) * Hw / 2;
+    U.uPx.value = Math.max(2.2, size / 150) * (stacked() ? 1.1 : 1);
+  }
+  layout();
+  root.classList.add('is-live');
+
+  // ---------- pointer ----------
+  const mouseT = new THREE.Vector2(99, 99);
+  if (CS.finePointer) {
+    pin.addEventListener('pointermove', (e) => {
+      const r = pin.getBoundingClientRect(), [x, y] = toWorld(e.clientX - r.left, e.clientY - r.top);
+      mouseT.set(x, y); gsap.to(U.uHover, { value: 1, duration: 0.4, overwrite: true });
+      gsap.to('.hint', { autoAlpha: 0, duration: 0.4 });
+    });
+    pin.addEventListener('pointerleave', () => gsap.to(U.uHover, { value: 0, duration: 0.6, overwrite: true }));
+  }
+
+  // ---------- scroll: arrive, then 01 → 05 ----------
+  const slides = gsap.utils.toArray('.slide'), btns = gsap.utils.toArray('.steps button');
+  gsap.set(slides, { autoAlpha: 0 }); gsap.set(slides[0], { autoAlpha: 1 });
+  const HOLD = 0.45, MOVE = 1, at = (i) => 1 + i * (MOVE + HOLD); // timeline time where service i is fully drawn
+  const st = gsap.timeline({ defaults: { ease: 'none' },
+    scrollTrigger: { trigger: pin, start: 'top top', end: () => '+=' + innerHeight * 4.4, pin: true, scrub: 0.8, invalidateOnRefresh: true } });
+  st.to(U.uIn, { value: 1, duration: 1, ease: 'power2.out' }, 0)
+    .from(['.svc-top', slides[0]], { y: 16, autoAlpha: 0, duration: 0.5, stagger: 0.1 }, 0.3);
+  for (let i = 1; i < 5; i++) {
+    const t = at(i - 1) + HOLD;
+    st.to(U.uStep, { value: i, duration: MOVE, ease: 'power1.inOut' }, t)
+      .to(slides[i - 1], { autoAlpha: 0, y: -16, duration: 0.3 }, t + 0.2)
+      .fromTo(slides[i], { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: 0.3, immediateRender: false }, t + 0.5);
+  }
+  st.to({}, { duration: HOLD }, at(4));
+
+  // step buttons jump the scroll to that service
+  btns.forEach((b, i) => b.addEventListener('click', () => {
+    const s = st.scrollTrigger, y = s.start + (s.end - s.start) * (at(i) / st.duration());
+    CS.lenis ? CS.lenis.scrollTo(y, { duration: 1.2 }) : scrollTo({ top: y, behavior: 'smooth' });
+  }));
+
+  const count = document.querySelector('.svc-count b');
+  let last = -1;
+  gsap.ticker.add((time) => {
+    U.uTime.value = time;
+    U.uMouse.value.lerp(mouseT, 0.15);
+    U.uYaw.value = Math.sin(time * 0.3) * 0.12 + (U.uStep.value % 1) * 0.5;
+    const s = U.uStep.value, cur = Math.round(s);
+    btns.forEach((b, i) => b.style.setProperty('--p', gsap.utils.clamp(0, 1, s - i + 1)));
+    if (cur !== last) {
+      last = cur; count.textContent = SERVICES[cur].n;
+      btns.forEach((b, i) => (i === cur ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current')));
+    }
+    renderer.render(scene, camera);
+  });
+  const relayout = () => { layout(); ScrollTrigger.refresh(); };
+  addEventListener('resize', relayout);
+  document.fonts.ready.then(relayout);
+}
+</script>
+<script src="lab-switch.js"></script>
+</body>
+</html>

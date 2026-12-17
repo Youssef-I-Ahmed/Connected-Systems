@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hero D · Made of dots · Connected Systems</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@600;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<link rel="stylesheet" href="lab-hero.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="#" aria-label="Connected Systems home"><img src="assets/logo.png" alt="" width="357" height="188"><span>CONNECTED<br>SYSTEMS</span></a>
+  <nav class="nav" aria-label="Primary"><a href="#">About</a><a href="#">Services</a><a href="#">How we work</a><a href="#">Careers</a></nav>
+  <div class="header-end">
+    <a class="lang" href="#" lang="ar" hreflang="ar">عربي</a>
+    <a class="btn btn--sm" href="#">Discuss a project<span class="arrow" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none"><path d="M3 9h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 18 18" fill="none"><path d="M3 9h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
+  </div>
+</header>
+
+<canvas class="hero-gl" aria-hidden="true"></canvas>
+<main>
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-pin">
+      <img class="static-photo" src="assets/hero.jpg" width="2048" height="1152"
+           alt="Architectural visualisation of the Connected Systems ∞ mark as a building in a city">
+      <div class="wash" aria-hidden="true"></div>
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <h1 id="hero-title">Connections that<br> revolutionise.</h1>
+          <p>Connected Systems builds websites, apps and integrated software as the technology company within Connected Group.</p>
+          <div class="cta-row">
+            <a class="btn" href="#">Discuss a project<span class="arrow" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none"><path d="M3 9h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 18 18" fill="none"><path d="M3 9h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
+            <a class="group-link" href="https://connectedgroup-amber.vercel.app/">Part of Connected Group<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 7h9m-3.5-3.5L11 7l-3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          </div>
+        </div>
+        <div class="photo-slot" aria-hidden="true"></div>
+      </div>
+      <p class="hint" aria-hidden="true">Move over the building</p>
+
+      <div class="caption" aria-hidden="true">
+        <p class="c1">Look closer. <em>It was always made of connections.</em></p>
+        <p class="c2">Five services. <em>One connected core.</em></p>
+      </div>
+      <div class="labels" aria-hidden="true">
+        <div class="tag hub">SYSTEMS</div>
+        <div class="tag">Websites</div>
+        <div class="tag">E-commerce</div>
+        <div class="tag">Mobile apps</div>
+        <div class="tag">Custom software</div>
+        <div class="tag">Integration</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="next" aria-labelledby="svc">
+    <h2 id="svc">Services</h2>
+    <p>Next section, built separately. Shown here so the hero's hand-off into the page can be judged.</p>
+    <ol>
+      <li><strong>Website design &amp; development</strong><span>Business websites with clear journeys, responsive layouts and content people can find.</span></li>
+      <li><strong>E-commerce solutions</strong><span>Storefronts that connect product discovery, checkout and order management.</span></li>
+      <li><strong>Mobile application development</strong><span>Mobile apps built around the tasks customers and teams use most.</span></li>
+    </ol>
+  </section>
+</main>
+
+<nav class="lab-switch" aria-label="Hero variations"></nav>
+
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.3.4/dist/lenis.min.js"></script>
+<script src="shared.js"></script>
+<script src="photo-dots.js"></script>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }</script>
+<script type="module">
+import * as THREE from 'three';
+window.THREE = THREE;
+const root = document.documentElement;
+const pin = document.querySelector('.hero-pin');
+const stacked = () => matchMedia('(max-width: 600px), (max-aspect-ratio: 1/1)').matches;
+
+if (CS.reduce) root.classList.add('is-static');
+else PhotoDots.create({ canvas: document.querySelector('.hero-gl'), stacked, stackTop: () => document.querySelector('.cta-row').getBoundingClientRect().bottom + 28 }).then(run).catch(() => root.classList.add('is-static'));
+
+function run(E) {
+  const { PU, U } = E;
+  root.classList.add('is-live');
+  const relayout = () => { E.layout(); ScrollTrigger.refresh(); };
+  addEventListener('resize', relayout);
+  document.fonts.ready.then(relayout);
+
+  // pointer lens: the photo opens onto its dots
+  if (CS.finePointer) {
+    addEventListener('pointermove', (e) => { E.pointerTo(e.clientX, e.clientY); gsap.to(PU.uHover, { value: 1, duration: 0.5, overwrite: true }); gsap.to('.hint', { autoAlpha: 0, duration: 0.4 }); });
+    document.addEventListener('pointerleave', () => gsap.to(PU.uHover, { value: 0, duration: 0.6, overwrite: true }));
+  }
+
+  // intro
+  const split = new SplitText('#hero-title', { type: 'lines', linesClass: 'line', mask: 'lines' });
+  const intro = gsap.timeline({ defaults: { ease: 'expo.out' } })
+    .to(PU.uReveal, { value: 1, duration: 1.6, ease: 'power3.inOut' }, 0)
+    .from(split.lines, { yPercent: 110, duration: 1.1, stagger: 0.09 }, 0.3)
+    .from('.hero-copy p, .cta-row > *', { y: 12, autoAlpha: 0, duration: 0.9, stagger: 0.08 }, 0.6)
+    .from('.hint', { autoAlpha: 0, y: 8, duration: 0.8 }, 1.4);
+  // touch: the lens travels across the building once, so the idea is seen without a cursor
+  if (!CS.finePointer) intro.add(() => {
+    const r = E.buildingRect(), o = { x: r.l, y: (r.t + r.b) / 2 };
+    gsap.timeline()
+      .to(PU.uHover, { value: 1, duration: 0.4 })
+      .to(o, { x: r.r, duration: 2.4, ease: 'sine.inOut', onUpdate: () => E.pointerTo(o.x, o.y + Math.sin(o.x / 60) * 20) }, 0)
+      .to(PU.uHover, { value: 0, duration: 0.6 }, '-=0.4');
+  }, 1.8);
+
+  // scroll story: photo → dots → ∞ → network
+  const S = { labels: 0, yaw: 0, out: 0 };
+  const st = gsap.timeline({ defaults: { ease: 'none' },
+    scrollTrigger: { trigger: pin, start: 'top top', end: () => '+=' + innerHeight * 3.6, pin: true, scrub: 1, invalidateOnRefresh: true } });
+  st.to('.hero-copy', { y: -50, autoAlpha: 0, filter: 'blur(6px)', duration: 0.5, ease: 'power2.in' }, 0)
+    .to(['.wash', '.hint'], { autoAlpha: 0, duration: 0.4 }, 0)
+    .to(U.uDots, { value: 1, duration: 0.5 }, 0.15)
+    .to(PU.uAlpha, { value: 0, duration: 0.6, ease: 'power1.in' }, 0.35)
+    .to(PU.uHover, { value: 0, duration: 0.3 }, 0.3)
+    .fromTo('.c1', { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.3 }, 0.6)
+    .to('.c1', { autoAlpha: 0, y: -24, duration: 0.25 }, 1.15)
+    .to(U.uMorph, { value: 1, duration: 1.1, ease: 'power1.inOut' }, 1.0)
+    .to(U.uMorph, { value: 2, duration: 1.1, ease: 'power1.inOut' }, 2.2)
+    .to(S, { labels: 1, duration: 0.6 }, 3.0)
+    .fromTo('.c2', { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.3 }, 3.05)
+    .to(S, { yaw: 1, duration: 3.6 }, 0)
+    .to({}, { duration: 0.3 }, 3.4);
+  gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: '.next', start: 'top bottom', end: 'top 30%', scrub: 0.8 } })
+    .to(S, { out: 1, duration: 0.3 }, 0).to('.caption', { autoAlpha: 0, duration: 0.3 }, 0)
+    .to(U.uScatter, { value: 1, duration: 1, ease: 'power2.in' }, 0);
+
+  const tags = gsap.utils.toArray('.tag'), anchors = [E.hub, ...E.nodes];
+  gsap.ticker.add((time) => {
+    E.points.rotation.y = U.uMorph.value > 0.5 ? (S.yaw - 0.5) * (U.uMorph.value < 1.5 ? 0.12 : 0.4) * Math.min(1, U.uMorph.value - 0.5) + Math.sin(time * 0.15) * 0.03 : 0;
+    tags.forEach((el, i) => {
+      const k = gsap.utils.clamp(0, 1, S.labels * 6 - i) * (1 - S.out), a = anchors[i], s = U.uTS.value;
+      const v = new THREE.Vector3(a.x * s, a.y * s, a.z * s).applyMatrix4(E.points.matrixWorld);
+      const [x, y] = E.toScreen(v.x, v.y, v.z);
+      el.style.transform = `translate(${x}px, ${y + (1 - k) * 10}px)`; el.style.opacity = k;
+    });
+    E.frame(time);
+  });
+}
+</script>
+<script src="lab-switch.js"></script>
+</body>
+</html>
