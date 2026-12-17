@@ -171,7 +171,7 @@ export async function createJourney({ canvas, stacked, stackTop, photoSrc, markS
     // journey
     uLogoT: { value: 0 }, uLogoFrom: { value: new THREE.Vector3(0, 0.1, 0) }, uLogoTo: { value: new THREE.Vector3() }, uLogoS: { value: 0.1 },
     uLogoFade: { value: 0 }, uField: { value: 0.32 }, uDotScale: { value: dotScale },
-    uLensMode: PU.uLensMode, uTrail: PU.uTrail, uFlow: PU.uFlow, uPeel: { value: 1.15 }, uRepel: { value: 0 }, uRepelR: { value: 0.7 },
+    uLensMode: PU.uLensMode, uTrail: PU.uTrail, uFlow: PU.uFlow, uPeel: { value: 1.15 }, uRepel: { value: 0 }, uRepelR: { value: 0.7 }, uRepelK: { value: 0.26 },
     uEnd: { value: 0 }, uEndT: { value: 0 }, uEndTo: { value: new THREE.Vector3() }, uEndS: { value: 0.1 }, uEndFade: { value: 0 }, uLensDot: { value: lensDot },
     uLitN: { value: new Array(6).fill(0) }, uLitE: { value: new Array(10).fill(0) },
   };
@@ -180,7 +180,7 @@ export async function createJourney({ canvas, stacked, stackTop, photoSrc, markS
     vertexShader: /* glsl */`
       attribute vec2 aUV; attribute vec3 aColor; attribute vec4 aRand; attribute vec3 aB; attribute vec3 aBC; attribute vec3 aC; attribute vec3 aS; attribute float aG; attribute float aK; attribute vec3 aL;
       uniform vec2 uPlaneSize, uPlaneCenter, uMouse; uniform vec3 uBox, uBoxC, uLogoFrom, uLogoTo;
-      uniform sampler2D uTrail, uFlow; uniform float uLensMode, uRepel, uRepelR, uPeel;
+      uniform sampler2D uTrail, uFlow; uniform float uLensMode, uRepel, uRepelR, uRepelK, uPeel;
       uniform float uLogoT, uLogoS, uLogoFade, uField, uDotScale, uEnd, uEndT, uEndS, uEndFade, uLensDot; uniform vec3 uEndTo; uniform float uLitN[6]; uniform float uLitE[10];
       uniform float uClip, uR, uHover, uDots, uLensDots, uPush, uLift, uMorph, uAssemble, uScatter, uSpin, uTime, uPx, uDpr, uTint, uTS;
       varying vec3 vCol; varying float vVis;
@@ -240,7 +240,7 @@ export async function createJourney({ canvas, stacked, stackTop, photoSrc, markS
         // every dotted stage answers the cursor: dots near it give way and drift back
         float rp = (1. - smoothstep(0., uRepelR, distance(p.xy, uMouse))) * uRepel * max(max(m1, uDots), lens); // on the photo only inside the lens; once it is dots, all of them
         vec2 rd = normalize(p.xy - uMouse + 1e-4);
-        p.xy += rd * rp * .26 * (.5 + aRand.y); p.z += rp * (aRand.z - .5) * .6;
+        p.xy += rd * rp * uRepelK * (.5 + aRand.y); // uRepelK: how far they are pushed = the size of the empty middle p.z += rp * (aRand.z - .5) * .6;
 
         p.y += uScatter * (aRand.y - .3) * 6.; p.z += uScatter * aRand.z * 4.;
         vec4 mv = modelViewMatrix * vec4(p, 1.);

@@ -24,6 +24,10 @@ gsap.registerPlugin(ScrollTrigger, SplitText);
 // To tune all of these live, open the home page with ?tune in the address (app/home/tune-panel.js).
 const LENS = { r: 0.046, heal: 0.028, smear: 0.08, fade: 0.4, push: 0.305, lift: 0, dot: 1.75, density: 4 }; // tuned with ?tune
 const STACKED = '(max-width: 600px), (max-aspect-ratio: 1/1)';
+// ---- HOLE: the circle the cursor opens in the dots (logo, network, end) ----
+// r     its size: how far from the cursor the dots react (world units, × the scene scale). Was 0.38.
+// push  how far they are pushed out = how big the empty middle is. Was 0.26.
+const HOLE = { r: 0.6, push: 0.12 };
 // ---- AUTO: on screens without hover the hover plays by itself ----
 // every  seconds between passes · trace: seconds one pass over the ∞ takes
 const AUTO = { every: 8, trace: 3 };
@@ -82,7 +86,7 @@ export async function startJourney(root) {
       U.uPush.value = LENS.push; U.uLift.value = LENS.lift; U.uLensDot.value = LENS.dot; U.uPeel.value = LENS.density;
       E.T.trailR = LENS.r; E.T.heal = LENS.heal;
       PU.uR.value = Math.min(E.L.Hw * 0.16, E.L.Ww * 0.2) * 0.45; };
-    const setRR = () => (U.uRepelR.value = 0.38 * U.uTS.value); // the hole the cursor opens in the dots
+    const setRR = () => { U.uRepelR.value = HOLE.r * U.uTS.value; U.uRepelK.value = HOLE.push; }; // the hole the cursor opens in the dots
     setLens(); setRR(); on(window, 'resize', setLens); on(window, 'resize', setRR);
     if (new URLSearchParams(location.search).has('tune')) offs.push(mountTunePanel(LENS, setLens));
     doc.classList.add('jy-live');
@@ -115,9 +119,9 @@ export async function startJourney(root) {
     const DT = (() => {
       const group = new THREE.Group(); E.scene.add(group);
       const mats = [];
-      const vs = `attribute vec3 aFrom; attribute float aD; uniform float uShow, uLit, uDpr, uRepel, uRR; uniform vec2 uMouse; varying float vA;
+      const vs = `attribute vec3 aFrom; attribute float aD; uniform float uShow, uLit, uDpr, uRepel, uRR, uRK; uniform vec2 uMouse; varying float vA;
         void main(){ float k = smoothstep(aD, aD + .45, uShow); vec4 w = modelMatrix * vec4(mix(aFrom, position, k), 1.);
-          float r = (1. - smoothstep(0., uRR, distance(w.xy, uMouse))) * uRepel; w.xy += normalize(w.xy - uMouse + 1e-4) * r * .28 * (.4 + aD);
+          float r = (1. - smoothstep(0., uRR, distance(w.xy, uMouse))) * uRepel; w.xy += normalize(w.xy - uMouse + 1e-4) * r * uRK * 1.08 * (.4 + aD);
           vec4 mv = viewMatrix * w; gl_Position = projectionMatrix * mv; gl_PointSize = (1.35 + uLit * .4) * uDpr * (10. / -mv.z); vA = k; }`;
       const fs = `uniform float uLit, uVis; varying float vA; void main(){ float d = length(gl_PointCoord - .5); if (d > .5) discard;
           vec3 c = mix(vec3(.082,.118,.537), vec3(.18,.62,.82), uLit); gl_FragColor = vec4(c, smoothstep(.5, .2, d) * vA * .95 * uVis); }`;
@@ -154,7 +158,7 @@ export async function startJourney(root) {
           }
           const g = new THREE.BufferGeometry();
           g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aFrom', new THREE.Float32BufferAttribute(from, 3)); g.setAttribute('aD', new THREE.Float32BufferAttribute(dl, 1));
-          const m = new THREE.ShaderMaterial({ uniforms: { uShow: { value: 0 }, uVis: { value: 0 }, uLit: { value: 0 }, uDpr: { value: E.renderer.getPixelRatio() }, uMouse: PU.uMouse, uRepel: U.uRepel, uRR: U.uRepelR }, vertexShader: vs, fragmentShader: fs, transparent: true, depthTest: false, depthWrite: false });
+          const m = new THREE.ShaderMaterial({ uniforms: { uShow: { value: 0 }, uVis: { value: 0 }, uLit: { value: 0 }, uDpr: { value: E.renderer.getPixelRatio() }, uMouse: PU.uMouse, uRepel: U.uRepel, uRR: U.uRepelR, uRK: U.uRepelK }, vertexShader: vs, fragmentShader: fs, transparent: true, depthTest: false, depthWrite: false });
           const pts = new THREE.Points(g, m); pts.renderOrder = 3; group.add(pts); mats.push(m);
         });
       }
