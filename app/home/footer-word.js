@@ -11,7 +11,7 @@
 // FooterWord.SIZE.alpha  opacity of the dots at rest (0–1). Dots the cursor touches rise to full opacity.
 // Change them here, or live: FooterWord.set({ step: [6, 4], dot: 0.4, alpha: 0.8 })
 export const FooterWord = {
-  SIZE: { step: [3, 3], dot: 0.6, alpha: 1 }, // chosen in the lab: 3px apart, dots 0.6 of that, full opacity
+  SIZE: { step: [3, 3], dot: 0.4, alpha: 1 }, // 3px apart, dots 0.4 of that (was 0.6, where they overlapped), full opacity
   set(o) { Object.assign(this.SIZE, o); this._rebuild && this._rebuild(); },
   init(el, getMode) {
     const SIZE = this.SIZE;
