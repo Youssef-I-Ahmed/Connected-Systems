@@ -34,7 +34,7 @@ body{-webkit-font-smoothing:antialiased;overflow-x:clip}
 .ft{position:relative;z-index:2;overflow:hidden;padding:clamp(72px,10vw,120px) var(--gutter) 0;color:var(--cs-ink)}
 .ft-in{max-width:var(--max);margin-inline:auto;border-top:1px solid var(--cs-indigo-tint);padding-top:clamp(48px,4.4vw,72px)}
 .ft-top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:48px 64px;padding-inline:clamp(0px,3.4vw,50px)}
-.ft-brand{display:flex;align-items:center;gap:clamp(14px,1.5vw,24px);font-family:var(--font-brand);font-weight:800;font-size:clamp(28px,3.4vw,60px);letter-spacing:-.03em;line-height:1}
+.ft-brand{display:flex;align-items:center;gap:clamp(14px,1.5vw,24px);font-family:var(--font-brand);font-weight:800;font-size:clamp(30px,3.4vw,40px);letter-spacing:-.03em;line-height:2}
 .ft-mark{width:clamp(64px,6vw,112px);height:auto;display:block;flex:none}
 .ft-tag{margin:clamp(18px,2vw,30px) 0 0;font-size:clamp(15px,1.3vw,24px);font-weight:400;letter-spacing:.06em;line-height:1.2;color:rgb(17 23 39/.62)}
 .ft-group{display:inline-flex;align-items:center;gap:6px;margin-top:clamp(14px,1.2vw,20px);font-size:clamp(14px,1vw,16px);font-weight:600;color:var(--cs-indigo)}
@@ -51,6 +51,8 @@ body{-webkit-font-smoothing:antialiased;overflow-x:clip}
 .ft-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:clamp(28px,2.6vw,40px);padding-top:clamp(18px,1.4vw,22px);border-top:1px solid var(--cs-indigo-tint);font-size:clamp(13px,.9vw,16px);color:var(--cs-muted)}
 .ft-top-btn{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;border:1px solid var(--cs-indigo-tint);color:var(--cs-ink);background:none;cursor:pointer;font:inherit;font-size:inherit;transition:border-color .2s,color .2s}
 .ft-top-btn:hover{border-color:var(--cs-indigo);color:var(--cs-indigo)}
-.ft-word{position:relative;margin:clamp(14px,2vw,32px) 0 0;height:.8em;overflow:hidden;font-family:var(--font-brand);font-weight:800;font-size:clamp(20px,calc((100vw - 2 * var(--gutter)) / 11.2),110px);letter-spacing:-.04em;line-height:.9;color:var(--cs-cloud-deep);white-space:nowrap;text-align:center;user-select:none}
+/* the big dotted wordmark. In the inspector: font-size = size, margin = space above / below, height = how much of the letters shows
+   (the dots are drawn when the page loads or resizes: after changing these, resize the window once to redraw) */
+.ft-word{position:relative;margin:clamp(6px,1vw,16px) clamp(-40px,-2vw,0px) clamp(20px,2.4vw,40px);height:.8em;overflow:hidden;font-family:var(--font-brand);font-weight:800;font-size:clamp(22px,calc((100vw - 2 * var(--gutter)) / 11),116px);letter-spacing:-.04em;line-height:.9;color:var(--cs-cloud-deep);white-space:nowrap;text-align:center;user-select:none}
 .ft-word.is-dots{color:transparent}.ft-word-cv{position:absolute;inset:0;display:block}
 @media(max-width:760px){.ft-top{grid-template-columns:1fr;padding-inline:0}.ft-bar{flex-wrap:wrap}}

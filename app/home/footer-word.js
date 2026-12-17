@@ -29,9 +29,9 @@ export const FooterWord = {
       const cs = getComputedStyle(el), off = document.createElement('canvas'); off.width = W; off.height = H;
       const o = off.getContext('2d', { willReadFrequently: true });
       o.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; o.letterSpacing = cs.letterSpacing; o.textAlign = 'center'; o.textBaseline = 'alphabetic';
-      // one line, centred, sitting on the bottom edge and cut a little, like Connected Group's
+      // one line, centred, sitting on the bottom edge with the letters whole, like Connected Group's
       const fs = parseFloat(cs.fontSize);
-      o.fillText(el.dataset.text, W / 2, H + fs * 0.06);
+      o.fillText(el.dataset.text, W / 2, H - fs * 0.02);
       const px = o.getImageData(0, 0, W, H).data;
       step = W < 700 ? SIZE.step[1] : SIZE.step[0]; P = [];
       for (let y = step / 2; y < H; y += step) for (let x = step / 2; x < W; x += step) {
