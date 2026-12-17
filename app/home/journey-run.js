@@ -9,17 +9,20 @@ import { SplitText } from 'gsap/SplitText';
 import Lenis from 'lenis';
 import { createJourney } from './journey-dots';
 import { SERVICES } from './services';
+import { mountTunePanel } from './tune-panel';
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 
-// ---- LENS: the trail. Where the cursor passes, the photo opens into its dots, and the trail heals slowly ----
-// on hover the photo comes apart into its dots, which fly off and come back as the trail heals
-// dot   dot size inside the trail (1 = the hero D lens)
-// push  how far the dots fly apart · lift: how far they come towards you
-// r     the trail's radius, as a share of the photo's width
-const LENS = { dot: 1, push: 0.045, lift: 0.35, r: 0.03 };
-// the small empty hole the cursor opens in the dots inside the hero lens (world units; the network's hole is 0.38)
-const HERO_HOLE = 0.2;
+// ---- LENS: peel (after Active Theory's hover). Where the cursor passes, the photo smears along its motion like a liquid
+// and its own dots peel off and fly the way the cursor went; then everything settles back.
+// r      the trail's radius, as a share of the photo's width
+// smear  how far the photo smears along the motion (share of the photo)
+// fade   how much of the photo gives way where it peels (0 = none, 1 = all)
+// push   how far the dots fly · lift: how far they come towards you · dot: their size
+// density  how many of the photo's dots peel off (1 = about half where the trail is strong, 3 = nearly all)
+// heal     how fast the trail heals (share per frame)
+// To tune all of these live, open the home page with ?tune in the address (app/home/tune-panel.js).
+const LENS = { r: 0.046, heal: 0.028, smear: 0.08, fade: 0.4, push: 0.305, lift: 0, dot: 1.75, density: 4 }; // tuned with ?tune
 const STACKED = '(max-width: 600px), (max-aspect-ratio: 1/1)';
 
 export async function startJourney(root) {
@@ -56,11 +59,13 @@ export async function startJourney(root) {
 
   const { PU, U, camera } = E;
   ctx = gsap.context(() => {
-    const setLens = () => { PU.uLensMode.value = 3; PU.uHole.value = 0.86; // 3 = trail
-      U.uPush.value = LENS.push; U.uLift.value = LENS.lift; U.uLensDot.value = LENS.dot;
+    const setLens = () => { PU.uLensMode.value = 3; PU.uHole.value = LENS.fade; PU.uSmear.value = LENS.smear; // 3 = peel
+      U.uPush.value = LENS.push; U.uLift.value = LENS.lift; U.uLensDot.value = LENS.dot; U.uPeel.value = LENS.density;
+      E.T.trailR = LENS.r; E.T.heal = LENS.heal;
       PU.uR.value = Math.min(E.L.Hw * 0.16, E.L.Ww * 0.2) * 0.45; };
     const setRR = () => (U.uRepelR.value = 0.38 * U.uTS.value); // the hole the cursor opens in the dots
     setLens(); setRR(); on(window, 'resize', setLens); on(window, 'resize', setRR);
+    if (new URLSearchParams(location.search).has('tune')) offs.push(mountTunePanel(LENS, setLens));
     doc.classList.add('jy-live');
 
     // ---------- where the logo lands: the header's logo slot, in world units at z = 0 ----------
@@ -172,7 +177,7 @@ export async function startJourney(root) {
     if (finePointer) {
       on(window, 'pointermove', (e) => {
         E.pointerTo(e.clientX, e.clientY);
-        if (photo()) { gsap.to(PU.uHover, { value: 1, duration: 0.5, overwrite: true }); U.uRepelR.value = HERO_HOLE * U.uTS.value; repelTo(1); hot = -1; }
+        if (photo()) { gsap.to(PU.uHover, { value: 1, duration: 0.5, overwrite: true }); repelTo(0); hot = -1; }
         else {
           gsap.to(PU.uHover, { value: 0, duration: 0.3, overwrite: true }); setRR(); repelTo(1);
           hot = -1; if (netOn() && U.uEnd.value < 0.5) E.nodes.forEach((n, i) => { const [sx, sy] = screenOf(W3(n)); if (Math.hypot(sx - e.clientX, sy - e.clientY) < 56) hot = i; });

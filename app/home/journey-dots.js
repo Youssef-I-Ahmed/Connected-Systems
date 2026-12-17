@@ -29,29 +29,40 @@ export async function createJourney({ canvas, stacked, stackTop, photoSrc, markS
   const trailCv = document.createElement('canvas'); trailCv.width = 256; trailCv.height = Math.round(256 * img.naturalHeight / img.naturalWidth);
   const trailCx = trailCv.getContext('2d'); trailCx.fillStyle = '#000'; trailCx.fillRect(0, 0, trailCv.width, trailCv.height);
   const trailTex = new THREE.CanvasTexture(trailCv); trailTex.minFilter = THREE.LinearFilter; trailTex.generateMipmaps = false;
+  // and the cursor's velocity, in the same space: red = across, green = up, 128 = still (the photo smears and the dots fly along it)
+  const flowCv = document.createElement('canvas'); flowCv.width = trailCv.width; flowCv.height = trailCv.height;
+  const flowCx = flowCv.getContext('2d'); flowCx.fillStyle = 'rgb(128,128,0)'; flowCx.fillRect(0, 0, flowCv.width, flowCv.height);
+  const flowTex = new THREE.CanvasTexture(flowCv); flowTex.minFilter = THREE.LinearFilter; flowTex.generateMipmaps = false;
+  let prevU = null, prevV = null;
+  const TR = { trailR, heal: 0.035 }; // live: the trail's radius (share of the photo's width) and how fast it heals per frame
 
   // ---------- photo plane ----------
   const PU = {
     uTex: { value: tex }, uAlpha: { value: 1 }, uMouse: { value: new THREE.Vector2(99, 99) },
     uR: { value: 0.75 }, uHover: { value: 0 }, uHole: { value: 0.86 }, uReveal: { value: 0 },
-    uRing: { value: 1 }, uTime: { value: 0 }, uClip: { value: 1e3 }, uLensMode: { value: 0 }, uTrail: { value: trailTex },
+    uRing: { value: 1 }, uTime: { value: 0 }, uClip: { value: 1e3 }, uLensMode: { value: 0 }, uTrail: { value: trailTex }, uFlow: { value: flowTex }, uSmear: { value: 0.05 },
   };
   const plane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
     uniforms: PU, transparent: true, depthTest: false, depthWrite: false,
     vertexShader: `varying vec2 vUv; varying vec2 vW;
       void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xy; gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */`
-      uniform sampler2D uTex, uTrail; uniform vec2 uMouse; uniform float uAlpha, uR, uHover, uHole, uReveal, uRing, uTime, uClip, uLensMode;
+      uniform sampler2D uTex, uTrail, uFlow; uniform vec2 uMouse; uniform float uAlpha, uR, uHover, uHole, uReveal, uRing, uTime, uClip, uLensMode, uSmear;
       varying vec2 vUv; varying vec2 vW;
       float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
       float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
         return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
       void main(){
         if (vW.y > uClip) discard;
-        vec3 col = texture2D(uTex, vUv).rgb;
-        float d = distance(vW, uMouse);
         float trail = uLensMode > 2.5 ? 1. : 0.;
-        float lens = mix((1. - smoothstep(uR * .8, uR, d)) * uHover, smoothstep(.05, .5, texture2D(uTrail, vUv).r), trail);
+        float tl = smoothstep(.05, .5, texture2D(uTrail, vUv).r) * trail;
+        // the photo smears along the cursor's path, like a liquid, and pulls apart a little at the edges
+        vec2 fl = (texture2D(uFlow, vUv).rg - .5) * 2. * tl; // only on the cursor's own path, not the whole photo
+        vec2 suv = vUv - fl * uSmear * (.6 + .8 * noise(vUv * 40.));
+        vec3 col = texture2D(uTex, suv).rgb;
+        col = mix(col, (texture2D(uTex, suv - fl * uSmear).rgb + texture2D(uTex, suv + fl * uSmear * .5).rgb) * .5, tl * .35);
+        float d = distance(vW, uMouse);
+        float lens = mix((1. - smoothstep(uR * .8, uR, d)) * uHover, tl * (.55 + .45 * noise(vUv * 60.)), trail);
         float ring = (smoothstep(uR * .97, uR, d) - smoothstep(uR, uR * 1.03, d)) * uHover * uRing * (1. - trail);
         float edge = vUv.y - (1.25 - uReveal * 1.3) + noise(vUv * 8.) * .12;
         float rv = smoothstep(-.04, .04, edge);
@@ -159,7 +170,7 @@ export async function createJourney({ canvas, stacked, stackTop, photoSrc, markS
     // journey
     uLogoT: { value: 0 }, uLogoFrom: { value: new THREE.Vector3(0, 0.1, 0) }, uLogoTo: { value: new THREE.Vector3() }, uLogoS: { value: 0.1 },
     uLogoFade: { value: 0 }, uField: { value: 0.32 }, uDotScale: { value: dotScale },
-    uLensMode: PU.uLensMode, uTrail: PU.uTrail, uRepel: { value: 0 }, uRepelR: { value: 0.7 },
+    uLensMode: PU.uLensMode, uTrail: PU.uTrail, uFlow: PU.uFlow, uPeel: { value: 1.15 }, uRepel: { value: 0 }, uRepelR: { value: 0.7 },
     uEnd: { value: 0 }, uEndT: { value: 0 }, uEndTo: { value: new THREE.Vector3() }, uEndS: { value: 0.1 }, uEndFade: { value: 0 }, uLensDot: { value: lensDot },
     uLitN: { value: new Array(6).fill(0) }, uLitE: { value: new Array(10).fill(0) },
   };
@@ -168,7 +179,7 @@ export async function createJourney({ canvas, stacked, stackTop, photoSrc, markS
     vertexShader: /* glsl */`
       attribute vec2 aUV; attribute vec3 aColor; attribute vec4 aRand; attribute vec3 aB; attribute vec3 aBC; attribute vec3 aC; attribute vec3 aS; attribute float aG; attribute float aK; attribute vec3 aL;
       uniform vec2 uPlaneSize, uPlaneCenter, uMouse; uniform vec3 uBox, uBoxC, uLogoFrom, uLogoTo;
-      uniform sampler2D uTrail; uniform float uLensMode, uRepel, uRepelR;
+      uniform sampler2D uTrail, uFlow; uniform float uLensMode, uRepel, uRepelR, uPeel;
       uniform float uLogoT, uLogoS, uLogoFade, uField, uDotScale, uEnd, uEndT, uEndS, uEndFade, uLensDot; uniform vec3 uEndTo; uniform float uLitN[6]; uniform float uLitE[10];
       uniform float uClip, uR, uHover, uDots, uLensDots, uPush, uLift, uMorph, uAssemble, uScatter, uSpin, uTime, uPx, uDpr, uTint, uTS;
       varying vec3 vCol; varying float vVis;
@@ -215,12 +226,13 @@ export async function createJourney({ canvas, stacked, stackTop, photoSrc, markS
         } else if (uLensMode < 2.5) { // 2 · swirl: the screen turns slowly around the cursor, faster at the centre
           float a = (1. - dn) * (1. - dn) * (.55 + .25 * sin(uTime * .9)) * lens;
           vec2 q = p.xy - uMouse; p.xy = uMouse + mat2(cos(a), -sin(a), sin(a), cos(a)) * q;
-        } else { // 3 · trail, disassembling: where the cursor passes the photo comes apart, each dot flying off on its own path,
-                 // and as the trail heals they fly back into place
-          vec3 fd = normalize(vec3(aRand.x - .5, aRand.y - .5, aRand.z * .9 + .1) + 1e-4);
-          float fly = lens * lens * (.3 + aRand.w * .9);
-          p += fd * fly * uPush * 3. + vec3(dir * fly * uPush, fly * uLift * aRand.z);
-          p.xy += vec2(sin(uTime * .9 + aRand.x * 30.), cos(uTime * .8 + aRand.y * 30.)) * .025 * lens;
+        } else { // 3 · peel: where the cursor passes, the photo's own dots peel off and fly along its motion, then settle back
+          vec2 fv = (texture2D(uFlow, aUV + .5).rg - .5) * 2.;
+          float k = lens * (.35 + aRand.w);
+          vec2 side = vec2(-fv.y, fv.x) * (aRand.z - .5) * 1.6;                       // a spray, not a line
+          p.xy += (fv + side) * k * uPush * 4. + (aRand.xy - .5) * k * uPush * 1.5;
+          p.z += k * uLift * (aRand.z - .2);
+          p.xy += vec2(sin(uTime * .9 + aRand.x * 30.), cos(uTime * .8 + aRand.y * 30.)) * .02 * lens;
         }
         p.xy += dir * lens * uPush * (.4 + aRand.y) * (1. - trail);
         p.z += lens * uLift * aRand.z * (1. - trail);
@@ -249,7 +261,8 @@ export async function createJourney({ canvas, stacked, stackTop, photoSrc, markS
         brand = mix(brand, vec3(.337,.812,.949), lit * .55);
         brand = mix(brand, aG > .5 ? aBC : vec3(.082,.118,.537), e1 * .85);
         vCol = mix(aColor, brand, max(m1, 1. - as) * uTint);
-        vVis = clamp(max(uDots, lens * uLensDots), 0., 1.) * (1. - uScatter);
+        float peel = uLensMode > 2.5 ? step(aRand.w, lens * uPeel) : 1.;            // peel: a random share of the dots, more where the trail is strong
+        vVis = clamp(max(uDots, lens * uLensDots * peel), 0., 1.) * (1. - uScatter);
         vVis *= max(step(base.y, uClip), max(m1, 1. - as));
         vVis *= aG > .5 ? 1. - uLogoFade : mix(1., uField, m1 * (1. - m2)) * (.75 + .25 * m2 + lit * .25);
         vVis = mix(vVis, 1., e1) * (1. - uEndFade);
@@ -314,14 +327,26 @@ export async function createJourney({ canvas, stacked, stackTop, photoSrc, markS
   }
   function paintTrail() {
     const W = trailCv.width, H = trailCv.height;
-    trailCx.globalCompositeOperation = 'source-over'; trailCx.fillStyle = 'rgba(0,0,0,.035)'; trailCx.fillRect(0, 0, W, H); // heals slowly
+    trailCx.globalCompositeOperation = 'source-over'; trailCx.fillStyle = `rgba(0,0,0,${TR.heal})`; trailCx.fillRect(0, 0, W, H); // heals slowly
+    flowCx.globalCompositeOperation = 'source-over'; flowCx.fillStyle = 'rgba(128,128,0,.08)'; flowCx.fillRect(0, 0, W, H); // settles slowly
     if (PU.uHover.value > 0.5) {
       const u = (mouseT.x - U.uPlaneCenter.value.x) / U.uPlaneSize.value.x + 0.5, v = 0.5 - (mouseT.y - U.uPlaneCenter.value.y) / U.uPlaneSize.value.y;
-      const r = W * trailR, g = trailCx.createRadialGradient(u * W, v * H, 0, u * W, v * H, r);
+      if (prevU !== null) {
+        const du = u - prevU, dv = v - prevV, sp = Math.hypot(du, dv);
+        if (sp > 1e-4) {
+          const k = Math.min(1, sp / 0.02) / sp, fx = 128 + du * k * 120, fy = 128 - dv * k * 120; // canvas y runs down, the photo's up
+          const fr = W * TR.trailR, fg = flowCx.createRadialGradient(u * W, v * H, 0, u * W, v * H, fr);
+          fg.addColorStop(0, `rgba(${fx | 0},${fy | 0},0,.55)`); fg.addColorStop(1, `rgba(${fx | 0},${fy | 0},0,0)`);
+          flowCx.fillStyle = fg; flowCx.beginPath(); flowCx.arc(u * W, v * H, fr, 0, 7); flowCx.fill();
+        }
+      }
+      prevU = u; prevV = v;
+      const r = W * TR.trailR, g = trailCx.createRadialGradient(u * W, v * H, 0, u * W, v * H, r);
       g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)');
       trailCx.globalCompositeOperation = 'lighter'; trailCx.fillStyle = g; trailCx.beginPath(); trailCx.arc(u * W, v * H, r, 0, 7); trailCx.fill();
     }
-    trailTex.needsUpdate = true;
+    else prevU = prevV = null;
+    trailTex.needsUpdate = true; flowTex.needsUpdate = true;
   }
   function frame(time) {
     if (PU.uLensMode.value > 2.5 && PU.uAlpha.value > 0.01) paintTrail();
@@ -330,9 +355,9 @@ export async function createJourney({ canvas, stacked, stackTop, photoSrc, markS
     renderer.render(scene, camera);
   }
   function dispose() {
-    geo.dispose(); points.material.dispose(); plane.geometry.dispose(); plane.material.dispose(); tex.dispose(); trailTex.dispose();
+    geo.dispose(); points.material.dispose(); plane.geometry.dispose(); plane.material.dispose(); tex.dispose(); trailTex.dispose(); flowTex.dispose();
     renderer.dispose();
   }
-  return { renderer, scene, camera, PU, U, L, layout, pointerTo, mouseT, frame, toScreen, buildingRect, hub, nodes, all, edges, points, plane, LOGO_W, LOGO_H, dispose };
+  return { renderer, scene, camera, PU, U, L, layout, pointerTo, mouseT, frame, toScreen, buildingRect, hub, nodes, all, edges, points, plane, LOGO_W, LOGO_H, T: TR, dispose };
 }
 
