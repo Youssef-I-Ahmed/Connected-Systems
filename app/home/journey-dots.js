@@ -237,7 +237,7 @@ export async function createJourney({ canvas, stacked, stackTop, photoSrc, markS
         p.xy += dir * lens * uPush * (.4 + aRand.y) * (1. - trail);
         p.z += lens * uLift * aRand.z * (1. - trail);
         // every dotted stage answers the cursor: dots near it give way and drift back
-        float rp = (1. - smoothstep(0., uRepelR, distance(p.xy, uMouse))) * uRepel * max(max(m1, 0.), lens); // on the photo: only inside the lens
+        float rp = (1. - smoothstep(0., uRepelR, distance(p.xy, uMouse))) * uRepel * max(max(m1, uDots), lens); // on the photo only inside the lens; once it is dots, all of them
         vec2 rd = normalize(p.xy - uMouse + 1e-4);
         p.xy += rd * rp * .26 * (.5 + aRand.y); p.z += rp * (aRand.z - .5) * .6;
 
@@ -329,20 +329,21 @@ export async function createJourney({ canvas, stacked, stackTop, photoSrc, markS
     const W = trailCv.width, H = trailCv.height;
     trailCx.globalCompositeOperation = 'source-over'; trailCx.fillStyle = `rgba(0,0,0,${TR.heal})`; trailCx.fillRect(0, 0, W, H); // heals slowly
     flowCx.globalCompositeOperation = 'source-over'; flowCx.fillStyle = 'rgba(128,128,0,.08)'; flowCx.fillRect(0, 0, W, H); // settles slowly
-    if (PU.uHover.value > 0.5) {
+    const h = PU.uHover.value; // fades in and out with the scroll, so the trail hands over smoothly
+    if (h > 0.02) {
       const u = (mouseT.x - U.uPlaneCenter.value.x) / U.uPlaneSize.value.x + 0.5, v = 0.5 - (mouseT.y - U.uPlaneCenter.value.y) / U.uPlaneSize.value.y;
       if (prevU !== null) {
         const du = u - prevU, dv = v - prevV, sp = Math.hypot(du, dv);
         if (sp > 1e-4) {
           const k = Math.min(1, sp / 0.02) / sp, fx = 128 + du * k * 120, fy = 128 - dv * k * 120; // canvas y runs down, the photo's up
           const fr = W * TR.trailR, fg = flowCx.createRadialGradient(u * W, v * H, 0, u * W, v * H, fr);
-          fg.addColorStop(0, `rgba(${fx | 0},${fy | 0},0,.55)`); fg.addColorStop(1, `rgba(${fx | 0},${fy | 0},0,0)`);
+          fg.addColorStop(0, `rgba(${fx | 0},${fy | 0},0,${.55 * h})`); fg.addColorStop(1, `rgba(${fx | 0},${fy | 0},0,0)`);
           flowCx.fillStyle = fg; flowCx.beginPath(); flowCx.arc(u * W, v * H, fr, 0, 7); flowCx.fill();
         }
       }
       prevU = u; prevV = v;
       const r = W * TR.trailR, g = trailCx.createRadialGradient(u * W, v * H, 0, u * W, v * H, r);
-      g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      g.addColorStop(0, `rgba(255,255,255,${.9 * h})`); g.addColorStop(1, 'rgba(255,255,255,0)');
       trailCx.globalCompositeOperation = 'lighter'; trailCx.fillStyle = g; trailCx.beginPath(); trailCx.arc(u * W, v * H, r, 0, 7); trailCx.fill();
     }
     else prevU = prevV = null;

@@ -46,7 +46,7 @@ body{-webkit-font-smoothing:antialiased;overflow-x:clip}
 .ft-cols>div:first-child{min-width:clamp(170px,13vw,220px)}
 /* footer lists: Inter, 14.9u (1280 ≈ 14.6px, 1440 ≈ 16.5px, 1920 ≈ 19.8px, phones ≈ 8.6px). Gap 7u, space under the heading 15u. */
 .ft-cols{--ft-fs:clamp(8.6px,1.146vw,19.8px)}
-.ft-cols h3{margin:0 0 1em;font-family:var(--font-en);font-size:var(--ft-fs);font-weight:600;line-height:1.45;letter-spacing:-.005em;color:#000}
+.ft-cols h3{margin:0 0 1em;font-family:var(--font-en);font-size:var(--ft-fs);font-weight:800;line-height:1.45;letter-spacing:-.005em;color:#000}
 .ft-cols ul{list-style:none;margin:0;padding:0;display:grid;gap:.47em;font-size:var(--ft-fs)}
 .ft-cols a{--c:var(--cs-indigo);display:inline-flex;flex-direction:column;font-family:var(--font-en);font-size:var(--ft-fs);font-weight:500;line-height:1.45;letter-spacing:-.005em;color:rgba(0,0,0,.55);transition:color .2s}
 /* the bold width is reserved, so the words don't shift when they turn bold */

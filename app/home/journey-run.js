@@ -170,21 +170,22 @@ export async function startJourney(root) {
     const v = new THREE.Vector3();
     const screenOf = (p) => { v.copy(p).project(camera); return [(v.x * 0.5 + 0.5) * E.L.W, (-v.y * 0.5 + 0.5) * E.L.H]; };
     const netOn = () => U.uMorph.value > 1.85;
-    const photo = () => PU.uAlpha.value > 0.5;
-    const repelTo = (val, d = 0.4) => gsap.to(U.uRepel, { value: val, duration: d, overwrite: true });
-    if (!finePointer) on(window, 'pointerdown', (e) => { if (photo()) return; E.pointerTo(e.clientX, e.clientY);
-      gsap.timeline().to(U.uRepel, { value: 1, duration: 0.25, overwrite: true }).to(U.uRepel, { value: 0, duration: 1.2 }, 0.6); });
+    // The pointer only says how present it is (HP). Each frame, the scroll decides how much of that goes to the hero's
+    // peel hover and how much to the dots' repel hole, so the two hand over smoothly instead of switching at a point.
+    const HP = { hover: 0, repel: 0 };
+    // the peel belongs to the photo: it is gone by the time the photo has turned to dots, and the hole takes over
+    const heroK = () => { const x = gsap.utils.clamp(0, 1, (U.uDots.value - 0.05) / 0.55); return 1 - x * x * (3 - 2 * x); };
+    const presence = (val, d = 0.4) => gsap.to(HP, { hover: val, repel: val, duration: d, overwrite: true });
+    if (!finePointer) on(window, 'pointerdown', (e) => { if (heroK() > 0.5) return; E.pointerTo(e.clientX, e.clientY);
+      gsap.timeline().to(HP, { repel: 1, duration: 0.25, overwrite: true }).to(HP, { repel: 0, duration: 1.2 }, 0.6); });
     if (finePointer) {
       on(window, 'pointermove', (e) => {
         E.pointerTo(e.clientX, e.clientY);
-        if (photo()) { gsap.to(PU.uHover, { value: 1, duration: 0.5, overwrite: true }); repelTo(0); hot = -1; }
-        else {
-          gsap.to(PU.uHover, { value: 0, duration: 0.3, overwrite: true }); setRR(); repelTo(1);
-          hot = -1; if (netOn() && U.uEnd.value < 0.5) E.nodes.forEach((n, i) => { const [sx, sy] = screenOf(W3(n)); if (Math.hypot(sx - e.clientX, sy - e.clientY) < 56) hot = i; });
-        }
+        presence(1);
+        hot = -1; if (netOn() && U.uEnd.value < 0.5) E.nodes.forEach((n, i) => { const [sx, sy] = screenOf(W3(n)); if (Math.hypot(sx - e.clientX, sy - e.clientY) < 56) hot = i; });
         canvas.classList.toggle('hot', hot >= 0);
       });
-      on(document, 'pointerleave', () => { hot = -1; gsap.to(PU.uHover, { value: 0, duration: 0.6, overwrite: true }); repelTo(0, 0.8); });
+      on(document, 'pointerleave', () => { hot = -1; presence(0, 0.8); });
       canvas.style.pointerEvents = 'auto';
       on(canvas, 'click', () => {
         if (hot < 0) return;
@@ -201,9 +202,9 @@ export async function startJourney(root) {
       .from('.jy-sub, .jy-cta > *', { y: 12, autoAlpha: 0, duration: 0.9, stagger: 0.08 }, 0.6);
     if (!finePointer) intro.add(() => { // touch: the lens travels across the building once
       const r = E.buildingRect(), o = { x: r.l, y: (r.t + r.b) / 2 };
-      gsap.timeline().to(PU.uHover, { value: 1, duration: 0.4 })
+      gsap.timeline().to(HP, { hover: 1, duration: 0.4 })
         .to(o, { x: r.r, duration: 2.4, ease: 'sine.inOut', onUpdate: () => E.pointerTo(o.x, o.y + Math.sin(o.x / 60) * 20) }, 0)
-        .to(PU.uHover, { value: 0, duration: 0.6 }, '-=0.4');
+        .to(HP, { hover: 0, duration: 0.6 }, '-=0.4');
     }, 1.8);
 
     // ---------- the one scroll ----------
@@ -214,7 +215,6 @@ export async function startJourney(root) {
       .to('.jy-wash', { autoAlpha: 0, duration: 0.4 }, 0)
       .to(U.uDots, { value: 1, duration: 0.5 }, 0.15)                                  // photo → dots
       .to(PU.uAlpha, { value: 0, duration: 0.6, ease: 'power1.in' }, 0.35)
-      .to(PU.uHover, { value: 0, duration: 0.3 }, 0.3)
       .fromTo('.jy-caption .c1', { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.3 }, 0.6)
       .to('.jy-caption .c1', { autoAlpha: 0, y: -24, duration: 0.25 }, 1.15)
       .to(U.uMorph, { value: 1, duration: 1.1, ease: 'power1.inOut' }, 1.0)              // dots → the logo
@@ -250,6 +250,7 @@ export async function startJourney(root) {
       // past the footer the scene is gone: skip the frame
       if (U.uEndFade.value > 0.999) { canvas.style.visibility = 'hidden'; return; }
       canvas.style.visibility = '';
+      const hk = heroK(); PU.uHover.value = HP.hover * hk; U.uRepel.value = HP.repel * (1 - hk);
       const t = gsap.utils.clamp(0, 5.9999, S.tour), seg = Math.floor(t), f = ease(t - seg);
       if (S.tour > 0.0001) {
         const a = K[seg], b = K[seg + 1];
