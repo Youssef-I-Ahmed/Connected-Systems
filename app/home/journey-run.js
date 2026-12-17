@@ -12,10 +12,10 @@ import { SERVICES } from './services';
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 
-// ---- LENS: the dots step aside from the cursor inside a small circle (chosen in the lab) ----
-// r    circle size, as a share of the hero D lens
-// dot  dot size inside the lens (1 = the hero D lens)
-const LENS = { r: 0.33, dot: 1 };
+// ---- LENS: the trail. Where the cursor passes, the photo opens into its dots, and the trail heals slowly ----
+// dot   dot size inside the trail (1 = the hero D lens)
+// push  how far the dots spread from the cursor · lift: how far they come forward
+const LENS = { dot: 0.7, push: 0.02, lift: 0.12 };
 const STACKED = '(max-width: 600px), (max-aspect-ratio: 1/1)';
 
 export async function startJourney(root) {
@@ -52,9 +52,9 @@ export async function startJourney(root) {
 
   const { PU, U, camera } = E;
   ctx = gsap.context(() => {
-    const setLens = () => { PU.uLensMode.value = -1; PU.uHole.value = 0.86;
-      U.uPush.value = 0.18 * LENS.r; U.uLift.value = 0.6 * LENS.r; U.uLensDot.value = LENS.dot;
-      PU.uR.value = Math.min(E.L.Hw * 0.16, E.L.Ww * 0.2) * LENS.r; };
+    const setLens = () => { PU.uLensMode.value = 3; PU.uHole.value = 0.86; // 3 = trail
+      U.uPush.value = LENS.push; U.uLift.value = LENS.lift; U.uLensDot.value = LENS.dot;
+      PU.uR.value = Math.min(E.L.Hw * 0.16, E.L.Ww * 0.2) * 0.45; };
     const setRR = () => (U.uRepelR.value = 0.5 * U.uTS.value);
     setLens(); setRR(); on(window, 'resize', setLens); on(window, 'resize', setRR);
     doc.classList.add('jy-live');

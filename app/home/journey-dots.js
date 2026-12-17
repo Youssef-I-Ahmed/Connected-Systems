@@ -25,7 +25,7 @@ export async function createJourney({ canvas, stacked, stackTop, photoSrc, markS
   const tex = new THREE.Texture(img);
   tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
 
-  // the cursor's trail, painted into a small canvas over the photo's UV space (lens mode 2)
+  // the cursor's trail, painted into a small canvas over the photo's UV space (lens mode 3)
   const trailCv = document.createElement('canvas'); trailCv.width = 256; trailCv.height = Math.round(256 * img.naturalHeight / img.naturalWidth);
   const trailCx = trailCv.getContext('2d'); trailCx.fillStyle = '#000'; trailCx.fillRect(0, 0, trailCv.width, trailCv.height);
   const trailTex = new THREE.CanvasTexture(trailCv); trailTex.minFilter = THREE.LinearFilter; trailTex.generateMipmaps = false;
