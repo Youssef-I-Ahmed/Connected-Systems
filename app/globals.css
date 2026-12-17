@@ -44,10 +44,15 @@ body{-webkit-font-smoothing:antialiased;overflow-x:clip}
 .ft-social a:hover{background:var(--cs-indigo);color:#fff;border-color:var(--cs-indigo)}.ft-social svg{width:clamp(20px,1.6vw,26px);height:clamp(20px,1.6vw,26px)}
 .ft-cols{display:grid;grid-template-columns:auto auto;column-gap:clamp(36px,4.4vw,72px)}
 .ft-cols>div:first-child{min-width:clamp(170px,13vw,220px)}
-.ft-cols h3{margin:0 0 clamp(18px,1.8vw,28px);font-size:clamp(15px,1vw,18px);font-weight:600;color:var(--cs-ink);letter-spacing:0}
-.ft-cols ul{list-style:none;margin:0;padding:0;display:grid;gap:clamp(9px,.9vw,14px)}
-.ft-cols a{display:inline-block;font-size:clamp(14px,1vw,18px);line-height:1.2;color:var(--cs-muted);transition:color .2s,translate .3s var(--ease-out)}
-.ft-cols a:hover,.ft-cols a:focus-visible{color:var(--cs-indigo);translate:3px 0}
+/* footer lists: Inter, 14.9u (1280 ≈ 14.6px, 1440 ≈ 16.5px, 1920 ≈ 19.8px, phones ≈ 8.6px). Gap 7u, space under the heading 15u. */
+.ft-cols{--ft-fs:clamp(8.6px,1.146vw,19.8px)}
+.ft-cols h3{margin:0 0 1em;font-family:var(--font-en);font-size:var(--ft-fs);font-weight:600;line-height:1.45;letter-spacing:-.005em;color:#000}
+.ft-cols ul{list-style:none;margin:0;padding:0;display:grid;gap:.47em;font-size:var(--ft-fs)}
+.ft-cols a{--c:var(--cs-indigo);display:inline-flex;flex-direction:column;font-family:var(--font-en);font-size:var(--ft-fs);font-weight:500;line-height:1.45;letter-spacing:-.005em;color:rgba(0,0,0,.55);transition:color .2s}
+/* the bold width is reserved, so the words don't shift when they turn bold */
+.ft-cols a::after{content:attr(data-text);font-weight:800;height:0;overflow:hidden;visibility:hidden;pointer-events:none;user-select:none}
+.ft-cols a:hover,.ft-cols a:focus-visible{font-weight:800;color:var(--c)}
+@media(max-width:760px){.ft-cols h3{margin-bottom:.72em}}
 .ft-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:clamp(28px,2.6vw,40px);padding-top:clamp(18px,1.4vw,22px);border-top:1px solid var(--cs-indigo-tint);font-size:clamp(13px,.9vw,16px);color:var(--cs-muted)}
 .ft-top-btn{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;border:1px solid var(--cs-indigo-tint);color:var(--cs-ink);background:none;cursor:pointer;font:inherit;font-size:inherit;transition:border-color .2s,color .2s}
 .ft-top-btn:hover{border-color:var(--cs-indigo);color:var(--cs-indigo)}
