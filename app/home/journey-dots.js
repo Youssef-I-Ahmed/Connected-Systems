@@ -13,7 +13,7 @@ const loadImage = (src) => new Promise((res, rej) => { const i = new Image(); i.
 
 /** @param {{ canvas: HTMLCanvasElement, stacked: () => boolean, stackTop?: () => number, photoSrc: string, markSrc: string,
  *   dotScale?: number, lensScale?: number, logoShare?: number, gridCols?: number[], lensDot?: number }} o */
-export async function createJourney({ canvas, stacked, stackTop, photoSrc, markSrc, dotScale = 1, lensScale = 1, logoShare = 0.55, gridCols = [150, 250], lensDot = 1 }) {
+export async function createJourney({ canvas, stacked, stackTop, photoSrc, markSrc, dotScale = 1, lensScale = 1, logoShare = 0.55, gridCols = [150, 250], lensDot = 1, trailR = 0.045 }) {
   const [img, mark] = await Promise.all([loadImage(photoSrc), loadImage(markSrc)]);
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -215,9 +215,15 @@ export async function createJourney({ canvas, stacked, stackTop, photoSrc, markS
         } else if (uLensMode < 2.5) { // 2 · swirl: the screen turns slowly around the cursor, faster at the centre
           float a = (1. - dn) * (1. - dn) * (.55 + .25 * sin(uTime * .9)) * lens;
           vec2 q = p.xy - uMouse; p.xy = uMouse + mat2(cos(a), -sin(a), sin(a), cos(a)) * q;
+        } else { // 3 · trail, disassembling: where the cursor passes the photo comes apart, each dot flying off on its own path,
+                 // and as the trail heals they fly back into place
+          vec3 fd = normalize(vec3(aRand.x - .5, aRand.y - .5, aRand.z * .9 + .1) + 1e-4);
+          float fly = lens * lens * (.3 + aRand.w * .9);
+          p += fd * fly * uPush * 3. + vec3(dir * fly * uPush, fly * uLift * aRand.z);
+          p.xy += vec2(sin(uTime * .9 + aRand.x * 30.), cos(uTime * .8 + aRand.y * 30.)) * .025 * lens;
         }
-        p.xy += dir * lens * uPush * (.4 + aRand.y);
-        p.z += lens * uLift * aRand.z;
+        p.xy += dir * lens * uPush * (.4 + aRand.y) * (1. - trail);
+        p.z += lens * uLift * aRand.z * (1. - trail);
         // every dotted stage answers the cursor: dots near it give way and drift back
         float rp = (1. - smoothstep(0., uRepelR, distance(p.xy, uMouse))) * uRepel * max(max(m1, 0.), lens); // on the photo: only inside the lens
         vec2 rd = normalize(p.xy - uMouse + 1e-4);
@@ -311,7 +317,7 @@ export async function createJourney({ canvas, stacked, stackTop, photoSrc, markS
     trailCx.globalCompositeOperation = 'source-over'; trailCx.fillStyle = 'rgba(0,0,0,.035)'; trailCx.fillRect(0, 0, W, H); // heals slowly
     if (PU.uHover.value > 0.5) {
       const u = (mouseT.x - U.uPlaneCenter.value.x) / U.uPlaneSize.value.x + 0.5, v = 0.5 - (mouseT.y - U.uPlaneCenter.value.y) / U.uPlaneSize.value.y;
-      const r = W * 0.045, g = trailCx.createRadialGradient(u * W, v * H, 0, u * W, v * H, r);
+      const r = W * trailR, g = trailCx.createRadialGradient(u * W, v * H, 0, u * W, v * H, r);
       g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)');
       trailCx.globalCompositeOperation = 'lighter'; trailCx.fillStyle = g; trailCx.beginPath(); trailCx.arc(u * W, v * H, r, 0, 7); trailCx.fill();
     }

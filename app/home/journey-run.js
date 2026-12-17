@@ -13,9 +13,11 @@ import { SERVICES } from './services';
 gsap.registerPlugin(ScrollTrigger, SplitText);
 
 // ---- LENS: the trail. Where the cursor passes, the photo opens into its dots, and the trail heals slowly ----
+// on hover the photo comes apart into its dots, which fly off and come back as the trail heals
 // dot   dot size inside the trail (1 = the hero D lens)
-// push  how far the dots spread from the cursor · lift: how far they come forward
-const LENS = { dot: 0.7, push: 0.02, lift: 0.12 };
+// push  how far the dots fly apart · lift: how far they come towards you
+// r     the trail's radius, as a share of the photo's width
+const LENS = { dot: 1, push: 0.045, lift: 0.35, r: 0.03 };
 // the small empty hole the cursor opens in the dots inside the hero lens (world units; the network's hole is 0.38)
 const HERO_HOLE = 0.2;
 const STACKED = '(max-width: 600px), (max-aspect-ratio: 1/1)';
@@ -43,7 +45,7 @@ export async function startJourney(root) {
   try {
     E = await createJourney({
       canvas, stacked, photoSrc: '/assets/hero-original.jpg', markSrc: '/assets/mark.png',
-      dotScale: 0.6, lensScale: 0.45, gridCols: [230, 420], lensDot: 0.55,
+      dotScale: 0.6, lensScale: 0.45, gridCols: [230, 420], lensDot: 0.55, trailR: LENS.r,
       stackTop: () => root.querySelector('.jy-cta').getBoundingClientRect().bottom + 28,
     });
   } catch (e) { console.error(e); doc.classList.add('jy-static'); return stop; } // no WebGL: the plain photo hero
