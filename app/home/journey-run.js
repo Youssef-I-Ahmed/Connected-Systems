@@ -24,12 +24,30 @@ gsap.registerPlugin(ScrollTrigger, SplitText);
 // To tune all of these live, open the home page with ?tune in the address (app/home/tune-panel.js).
 const LENS = { r: 0.046, heal: 0.028, smear: 0.08, fade: 0.4, push: 0.305, lift: 0, dot: 1.75, density: 4 }; // tuned with ?tune
 const STACKED = '(max-width: 600px), (max-aspect-ratio: 1/1)';
+// ---- AUTO: on screens without hover the hover plays by itself ----
+// every  seconds between passes · trace: seconds one pass over the ∞ takes
+const AUTO = { every: 8, trace: 3 };
+// ---- PHOTOS: one per screen shape. building = where the ∞ sits in that photo (image uv), used to aim the scene ----
+// The queries match journey.tsx, which restarts the scene when the screen crosses one (an iPad turning, say).
+export const PHOTOS = [
+  { media: '(max-aspect-ratio: 13/20)', src: '/assets/hero-mobile.webp', building: { l: 0.276, r: 0.94, t: 0.66, b: 0.85 } },  // phones, 9:16
+  { media: '(max-aspect-ratio: 1/1)', src: '/assets/hero-tablet.webp', building: { l: 0.276, r: 0.941, t: 0.597, b: 0.836 } }, // tablets upright, 3:4
+  { media: 'all', src: '/assets/hero-original.jpg', building: { l: 0.277, r: 0.942, t: 0.245, b: 0.79 } },                       // wide screens
+];
+export const pickPhoto = () => PHOTOS.find((p) => matchMedia(p.media).matches);
 
 export async function startJourney(root) {
   const doc = document.documentElement;
   const offs = [], tickers = [];
   const on = (t, type, fn, o) => { t.addEventListener(type, fn, o); offs.push(() => t.removeEventListener(type, fn, o)); };
   let E = null, ctx = null, lenis = null, dead = false;
+  // Refresh keeps your place. The browser can't restore it by itself: it jumps before the pinned scene has its full height.
+  // So the place is saved on leaving and restored once the scene is built (only on a reload, not when coming from a link).
+  const KEY = 'cs-scroll' + location.pathname;
+  const reload = performance.getEntriesByType('navigation')[0]?.type === 'reload';
+  const saved = reload ? +sessionStorage.getItem(KEY) || 0 : 0;
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  on(window, 'pagehide', () => sessionStorage.setItem(KEY, String(Math.round(scrollY))));
   const stop = () => {
     dead = true;
     offs.forEach((f) => f()); tickers.forEach((f) => gsap.ticker.remove(f));
@@ -37,8 +55,9 @@ export async function startJourney(root) {
     if (lenis) { lenis.destroy(); window.__csLenis = null; gsap.ticker.lagSmoothing(500, 33); }
     if (E) E.dispose();
     doc.classList.remove('jy-live', 'jy-static');
+    if ('scrollRestoration' in history) history.scrollRestoration = 'auto';
   };
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { doc.classList.add('jy-static'); return stop; }
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { doc.classList.add('jy-static'); if (saved) scrollTo(0, saved); return stop; }
 
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
   const stacked = () => matchMedia(STACKED).matches;
@@ -47,7 +66,7 @@ export async function startJourney(root) {
   const ft = document.querySelector('.ft'), ftMark = document.querySelector('.ft-mark');
   try {
     E = await createJourney({
-      canvas, stacked, photoSrc: '/assets/hero-original.jpg', markSrc: '/assets/mark.png',
+      canvas, stacked, photoSrc: pickPhoto().src, building: pickPhoto().building, markSrc: '/assets/mark.png',
       dotScale: 0.6, lensScale: 0.45, gridCols: [230, 420], lensDot: 0.55, trailR: LENS.r,
       stackTop: () => root.querySelector('.jy-cta').getBoundingClientRect().bottom + 28,
     });
@@ -110,7 +129,7 @@ export async function startJourney(root) {
         SERVICES.forEach((s, i) => {
           const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }), F = 72, LH = F * 1.15;
           const font = `600 ${F}px ${getComputedStyle(document.body).fontFamily}`;
-          let side = st ? (i === 0 ? 'top' : 'bottom') : SIDES[i];
+          let side = st ? 'bottom' : SIDES[i]; // phones: always under the node (above it, the first one ran into the SERVICES heading)
           x.font = font;
           const tw = Math.max(...s.lines.map((l) => x.measureText(l).width)) * (st ? 0.0029 : 0.0019);
           const persp = 10 / (10 - E.nodes[i].z * U.uTS.value); // nodes nearer the camera spread wider on screen
@@ -122,7 +141,9 @@ export async function startJourney(root) {
           x.textAlign = side === 'left' ? 'right' : side === 'right' ? 'left' : 'center';
           const ax = side === 'left' ? w - 4 : side === 'right' ? 4 : w / 2;
           s.lines.forEach((l, k) => x.fillText(l, ax, F * 0.15 + LH * (k + 0.5)));
-          const px = x.getImageData(0, 0, c.width, c.height).data, U2 = st ? 0.0029 : 0.0019, pos = [], from = [], dl = [];
+          // stacked (phones, upright tablets): as large as fits — at most 80% of what the camera sees at the node, 6.4 away
+          const seen = 2 * 6.4 * Math.tan(THREE.MathUtils.degToRad(E.camera.fov / 2)) * (E.L.W / E.L.H);
+          const px = x.getImageData(0, 0, c.width, c.height).data, U2 = st ? Math.min(0.0029, 0.8 * seen / c.width) : 0.0019, pos = [], from = [], dl = [];
           const n = E.nodes[i], Wd = c.width * U2, Hd = c.height * U2, gap = 0.45;
           const ox = side === 'right' ? n.x + gap : side === 'left' ? n.x - gap - Wd : n.x - Wd / 2;
           const oy = side === 'top' ? n.y + gap + Hd / 2 : side === 'bottom' ? n.y - gap - Hd / 2 : n.y;
@@ -200,12 +221,23 @@ export async function startJourney(root) {
       .to(PU.uReveal, { value: 1, duration: 1.6, ease: 'power3.inOut' }, 0)
       .from(split.lines, { yPercent: 110, duration: 1.1, stagger: 0.09 }, 0.3)
       .from('.jy-sub, .jy-cta > *', { y: 12, autoAlpha: 0, duration: 0.9, stagger: 0.08 }, 0.6);
-    if (!finePointer) intro.add(() => { // touch: the lens travels across the building once
-      const r = E.buildingRect(), o = { x: r.l, y: (r.t + r.b) / 2 };
-      gsap.timeline().to(HP, { hover: 1, duration: 0.4 })
-        .to(o, { x: r.r, duration: 2.4, ease: 'sine.inOut', onUpdate: () => E.pointerTo(o.x, o.y + Math.sin(o.x / 60) * 20) }, 0)
-        .to(HP, { hover: 0, duration: 0.6 }, '-=0.4');
-    }, 1.8);
+    // touch screens (phones, tablets, anything without hover): every few seconds an unseen cursor traces the ∞ over
+    // the building, so the hover happens on its own. Only while the photo is on screen and the page is in front.
+    if (!finePointer) {
+      const trace = () => {
+        if (dead || document.hidden || heroK() < 0.5) return;
+        const r = E.buildingRect(), cx = (r.l + r.r) / 2, cy = (r.t + r.b) / 2, a = (r.r - r.l) * 0.44, b = (r.b - r.t) * 0.4 / 0.354;
+        const o = { t: 0 };
+        gsap.timeline()
+          .to(HP, { hover: 1, duration: 0.4 })
+          .to(o, { t: Math.PI * 2, duration: AUTO.trace, ease: 'sine.inOut', onUpdate: () => { // the lemniscate: the mark's own figure-eight
+            if (dead) return; const sn = Math.sin(o.t), cs = Math.cos(o.t), d = 1 + sn * sn;
+            E.pointerTo(cx + a * cs / d, cy + b * sn * cs / d); } }, 0)
+          .to(HP, { hover: 0, duration: 0.6 }, '-=0.5');
+      };
+      intro.add(trace, 1.8);
+      const iv = setInterval(trace, AUTO.every * 1000); offs.push(() => clearInterval(iv));
+    }
 
     // ---------- the one scroll ----------
     const TOUR = 4.4; // timeline time where the services tour starts
@@ -240,6 +272,7 @@ export async function startJourney(root) {
       U.uEndS.value = (r.width / L.W * L.Ww) / (E.LOGO_W * U.uTS.value);
     }
     ScrollTrigger.refresh();
+    if (saved) { intro.progress(1); lenis.resize(); scrollTo(0, saved); lenis.scrollTo(saved, { immediate: true, force: true }); ScrollTrigger.update(); } // resize: Lenis still has the height from before the pin
 
     // ---------- every frame ----------
     const cards = gsap.utils.toArray('.jy-card'), count = root.querySelector('.jy-count b');

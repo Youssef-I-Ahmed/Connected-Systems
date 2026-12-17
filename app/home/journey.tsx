@@ -11,10 +11,16 @@ const Arrow = () => <svg viewBox="0 0 18 18" fill="none" aria-hidden="true"><pat
 export function Journey() {
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    let stop: (() => void) | undefined, dead = false;
-    import('./journey-run').then(({startJourney}) => root.current && startJourney(root.current))
-      .then((s) => { if (!s) return; if (dead) s(); else stop = s; });
-    return () => { dead = true; stop?.(); };
+    let stop: (() => void) | undefined, dead = false, gen = 0;
+    const start = () => { const my = ++gen;
+      import('./journey-run').then(({startJourney}) => root.current && startJourney(root.current))
+        .then((s) => { if (!s) return; if (dead || my !== gen) s(); else stop = s; }); };
+    start();
+    // each screen shape has its own photo (PHOTOS in journey-run.js): crossing from one to another rebuilds the scene
+    const shapes = ['(max-aspect-ratio: 13/20)', '(max-aspect-ratio: 1/1)'].map((q) => matchMedia(q));
+    const reshape = () => { stop?.(); stop = undefined; start(); };
+    shapes.forEach((m) => m.addEventListener('change', reshape));
+    return () => { dead = true; shapes.forEach((m) => m.removeEventListener('change', reshape)); stop?.(); };
   }, []);
 
   return (
@@ -22,8 +28,12 @@ export function Journey() {
       <canvas className="jy-gl" aria-hidden="true"/>
       <section className="jy-hero" aria-labelledby="jy-title">
         <div className="jy-pin">
-          <img className="jy-photo" src="/assets/hero-original.jpg" width={2560} height={1440}
-               alt="Architectural visualisation of the Connected Systems ∞ mark as a building in a city"/>
+          <picture>
+            <source media="(max-aspect-ratio: 13/20)" srcSet="/assets/hero-mobile.webp" width={941} height={1672}/>
+            <source media="(max-aspect-ratio: 1/1)" srcSet="/assets/hero-tablet.webp" width={1086} height={1448}/>
+            <img className="jy-photo" src="/assets/hero-original.jpg" width={2560} height={1440}
+                 alt="Architectural visualisation of the Connected Systems ∞ mark as a building in a city"/>
+          </picture>
           <div className="jy-wash" aria-hidden="true"/>
           <div className="jy-grid">
             <div className="jy-copy">

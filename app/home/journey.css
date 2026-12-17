@@ -11,7 +11,7 @@
 .jy-grid { position: relative; block-size: 100%; max-inline-size: calc(var(--max) + 2 * var(--gutter)); margin-inline: auto;
   padding: calc(var(--header-h) + clamp(28px, 9vh, 96px)) var(--gutter) 48px;
   display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; align-content: start; }
-.jy-copy { grid-column: 1 / span 7; min-inline-size: 0; }
+.jy-copy { grid-column: 1 / span 8; min-inline-size: 0; } /* 8 of 12: "CONNECTIONS THAT" stays one line at the largest size */
 .jy-copy h1 { margin: 0 0 20px; font-size: clamp(34px, 5.2vw, 76px); line-height: 1; letter-spacing: -.04em; font-weight: 800; color: var(--cs-ink); }
 .jy-copy h1 .line { display: block; overflow: hidden; padding-block-end: .06em; }
 .jy-sub { margin: 0 0 28px; font-weight: 700; font-size: clamp(17px, 1.7vw, 24px); line-height: 1.15; letter-spacing: -.01em; color: var(--cs-indigo); }
@@ -43,6 +43,12 @@
 
 @media (max-width: 600px), (max-aspect-ratio: 1/1) {
   .jy-wash { display: none; }
+}
+/* upright screens get a tall photo that fills the screen; the copy sits on its sky, so the wash runs top-down */
+@media (max-aspect-ratio: 1/1) {
+  .jy-wash { display: block; background: linear-gradient(180deg, rgb(244 247 251 / .9) 0%, rgb(244 247 251 / .7) 30%, rgb(244 247 251 / 0) 55%); }
+}
+@media (max-width: 600px), (max-aspect-ratio: 1/1) {
   .jy-grid { grid-template-columns: minmax(0, 1fr); padding-block-start: calc(var(--header-h) + 16px); }
   .jy-copy { grid-column: 1; }
   .jy-copy h1 br { display: none; }
@@ -54,6 +60,15 @@
   .jy-pin { min-block-size: 300px; }
   .jy-grid { padding-block-start: 64px; }
   .jy-copy h1 { font-size: clamp(28px, 4.4vw, 44px); margin-block-end: 12px; }
+  /* phones held sideways: a compact card, so the SERVICES heading stays clear above it */
+  .jy-top { inset-block-start: 60px; }
+  .jy-top h2 { font-size: 24px; }
+  .jy-panel { inset-block-end: 14px; inline-size: min(380px, 46%); }
+  .jy-card { padding: 14px 16px 12px; border-radius: 14px; }
+  .jy-card .n { margin-block-end: 8px; }
+  .jy-card h3 { font-size: 18px; margin-block-end: 6px; }
+  .jy-card p { font-size: 13px; line-height: 1.4; margin-block-end: 8px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+  .jy-caption { inset-block-end: 24px; }
 }
 
 /* the header's logo waits for the dots to bring it (home only) */
@@ -67,6 +82,9 @@
 .jy-static .jy-top { position: static; opacity: 1; visibility: visible; max-inline-size: var(--max); margin: 0 auto; padding: 72px var(--gutter) 0; }
 .jy-static .jy-panel { position: static; inline-size: auto; max-inline-size: var(--max); margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; padding: 32px var(--gutter) 40px; }
 .jy-static .jy-card { position: static; opacity: 1; visibility: visible; }
-@media (max-width: 600px), (max-aspect-ratio: 1/1) {
+@media (max-aspect-ratio: 1/1) {
+  .jy-static .jy-photo { object-position: 61% 100%; } /* the tall photos fill the screen, ground kept */
+}
+@media (max-width: 600px) and (min-aspect-ratio: 1/1) {
   .jy-static .jy-photo { inset: auto 0 0 0; block-size: 45%; }
 }

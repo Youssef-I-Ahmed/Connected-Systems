@@ -4,17 +4,18 @@
 // every dot draws the mark once more and it settles into the footer's logo.
 import * as THREE from 'three';
 
-const IMG = { w: 2560, h: 1440 };
-const IMG_A = IMG.w / IMG.h;
-export const BUILDING = { l: 0.277, r: 0.942, t: 0.245, b: 0.79 }; // the ∞ building, in image uv
+// where the ∞ building sits in the desktop photo, in image uv (each photo passes its own: see PHOTOS in journey-run.js)
+const BUILDING_WIDE = { l: 0.277, r: 0.942, t: 0.245, b: 0.79 };
 
 
 const loadImage = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
 
 /** @param {{ canvas: HTMLCanvasElement, stacked: () => boolean, stackTop?: () => number, photoSrc: string, markSrc: string,
  *   dotScale?: number, lensScale?: number, logoShare?: number, gridCols?: number[], lensDot?: number }} o */
-export async function createJourney({ canvas, stacked, stackTop, photoSrc, markSrc, dotScale = 1, lensScale = 1, logoShare = 0.55, gridCols = [150, 250], lensDot = 1, trailR = 0.045 }) {
+export async function createJourney({ canvas, stacked, stackTop, photoSrc, markSrc, dotScale = 1, lensScale = 1, logoShare = 0.55, gridCols = [150, 250], lensDot = 1, trailR = 0.045, building = BUILDING_WIDE }) {
   const [img, mark] = await Promise.all([loadImage(photoSrc), loadImage(markSrc)]);
+  const IMG_A = img.naturalWidth / img.naturalHeight, BUILDING = building;
+  const tall = IMG_A < 1; // the phone and tablet photos: they fill the whole screen, the copy sits on their sky
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   const dpr = renderer.getPixelRatio();
@@ -76,7 +77,7 @@ export async function createJourney({ canvas, stacked, stackTop, photoSrc, markS
 
   // ---------- dots ----------
   const small = innerWidth < 760;
-  const cols = small ? gridCols[0] : gridCols[1], rows = Math.round(cols / IMG_A);
+  const cols = tall ? Math.round(Math.sqrt((small ? 45000 : 70000) * IMG_A)) : small ? gridCols[0] : gridCols[1], rows = Math.round(cols / IMG_A); // tall: about as many dots as the wide photo
   const N = cols * rows;
   const cv = document.createElement('canvas'); cv.width = cols; cv.height = rows;
   const cx = cv.getContext('2d', { willReadFrequently: true });
@@ -285,18 +286,23 @@ export async function createJourney({ canvas, stacked, stackTop, photoSrc, markS
     renderer.setSize(L.W, L.H, false);
     camera.aspect = L.W / L.H; camera.updateProjectionMatrix();
     L.Hw = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)); L.Ww = L.Hw * camera.aspect;
-    const st = stacked();
-    if (!st) {
+    const st = stacked(), bc = (BUILDING.l + BUILDING.r) / 2; // the building's middle, kept in view when the sides are cropped
+    const yTop = st ? (0.5 - (stackTop ? stackTop() : L.H * 0.45) / L.H) * L.Hw : 0; // stacked: just under the copy
+    if (tall) { // cover the screen, keep the ground (and the building) when the top has to go
       L.planeH = Math.max(L.Hw, L.Ww / IMG_A); L.planeW = L.planeH * IMG_A;
       const slack = (L.planeW - L.Ww) / 2;
-      L.cx = THREE.MathUtils.clamp(-(0.6 - 0.5) * L.planeW, -slack, slack); L.cy = 0;
+      L.cx = THREE.MathUtils.clamp(-(bc - 0.5) * L.planeW, -slack, slack); L.cy = -L.Hw / 2 + L.planeH / 2;
+      PU.uClip.value = 1e3;
+    } else if (!st) {
+      L.planeH = Math.max(L.Hw, L.Ww / IMG_A); L.planeW = L.planeH * IMG_A;
+      const slack = (L.planeW - L.Ww) / 2;
+      L.cx = THREE.MathUtils.clamp(-(bc - 0.5) * L.planeW, -slack, slack); L.cy = 0;
     } else {
       // copy first, the building fills what is left below it
-      const yTop = (0.5 - (stackTop ? stackTop() : L.H * 0.45) / L.H) * L.Hw;
       const regionH = yTop + L.Hw / 2;
       L.planeH = Math.max(regionH, (L.Ww * 1.3) / IMG_A); L.planeW = L.planeH * IMG_A;
       const slack = (L.planeW - L.Ww) / 2;
-      L.cx = THREE.MathUtils.clamp(-(0.6 - 0.5) * L.planeW, -slack, slack);
+      L.cx = THREE.MathUtils.clamp(-(bc - 0.5) * L.planeW, -slack, slack);
       L.cy = -L.Hw / 2 + L.planeH / 2;
       PU.uClip.value = yTop;
     }
@@ -306,7 +312,7 @@ export async function createJourney({ canvas, stacked, stackTop, photoSrc, markS
     U.uPx.value = (L.planeW / cols) * (L.H / L.Hw);
     U.uTS.value = Math.min(1, L.Ww / 7.4);
     if (!st) { U.uBox.value.set(L.Ww * 0.3, L.Hw * 0.36, 2.2); U.uBoxC.value.set(L.Ww * 0.2, -L.Hw * 0.02, 0); }
-    else { const yTop = PU.uClip.value, h = yTop + L.Hw / 2; U.uBox.value.set(L.Ww * 0.42, h * 0.4, 1.6); U.uBoxC.value.set(0, yTop - h / 2, 0); }
+    else { const h = yTop + L.Hw / 2; U.uBox.value.set(L.Ww * 0.42, h * 0.4, 1.6); U.uBoxC.value.set(0, yTop - h / 2, 0); }
     PU.uR.value = Math.min(L.Hw * 0.16, L.Ww * 0.2) * lensScale;
   }
   layout();
