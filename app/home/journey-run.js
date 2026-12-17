@@ -41,7 +41,7 @@ export async function startJourney(root) {
   try {
     E = await createJourney({
       canvas, stacked, photoSrc: '/assets/hero-original.jpg', markSrc: '/assets/mark.png',
-      dotScale: 0.6, lensScale: 0.45, gridCols: [190, 340], lensDot: 0.55,
+      dotScale: 0.6, lensScale: 0.45, gridCols: [230, 420], lensDot: 0.55,
       stackTop: () => root.querySelector('.jy-cta').getBoundingClientRect().bottom + 28,
     });
   } catch (e) { console.error(e); doc.classList.add('jy-static'); return stop; } // no WebGL: the plain photo hero
@@ -55,7 +55,7 @@ export async function startJourney(root) {
     const setLens = () => { PU.uLensMode.value = 3; PU.uHole.value = 0.86; // 3 = trail
       U.uPush.value = LENS.push; U.uLift.value = LENS.lift; U.uLensDot.value = LENS.dot;
       PU.uR.value = Math.min(E.L.Hw * 0.16, E.L.Ww * 0.2) * 0.45; };
-    const setRR = () => (U.uRepelR.value = 0.5 * U.uTS.value);
+    const setRR = () => (U.uRepelR.value = 0.38 * U.uTS.value); // the hole the cursor opens in the dots
     setLens(); setRR(); on(window, 'resize', setLens); on(window, 'resize', setRR);
     doc.classList.add('jy-live');
 
