@@ -219,7 +219,7 @@ export async function createJourney({ canvas, stacked, stackTop, photoSrc, markS
         p.xy += dir * lens * uPush * (.4 + aRand.y);
         p.z += lens * uLift * aRand.z;
         // every dotted stage answers the cursor: dots near it give way and drift back
-        float rp = (1. - smoothstep(0., uRepelR, distance(p.xy, uMouse))) * uRepel * max(m1, 0.);
+        float rp = (1. - smoothstep(0., uRepelR, distance(p.xy, uMouse))) * uRepel * max(max(m1, 0.), lens); // on the photo: only inside the lens
         vec2 rd = normalize(p.xy - uMouse + 1e-4);
         p.xy += rd * rp * .26 * (.5 + aRand.y); p.z += rp * (aRand.z - .5) * .6;
 

@@ -16,6 +16,8 @@ gsap.registerPlugin(ScrollTrigger, SplitText);
 // dot   dot size inside the trail (1 = the hero D lens)
 // push  how far the dots spread from the cursor · lift: how far they come forward
 const LENS = { dot: 0.7, push: 0.02, lift: 0.12 };
+// the small empty hole the cursor opens in the dots inside the hero lens (world units; the network's hole is 0.38)
+const HERO_HOLE = 0.2;
 const STACKED = '(max-width: 600px), (max-aspect-ratio: 1/1)';
 
 export async function startJourney(root) {
@@ -168,9 +170,9 @@ export async function startJourney(root) {
     if (finePointer) {
       on(window, 'pointermove', (e) => {
         E.pointerTo(e.clientX, e.clientY);
-        if (photo()) { gsap.to(PU.uHover, { value: 1, duration: 0.5, overwrite: true }); repelTo(0); hot = -1; }
+        if (photo()) { gsap.to(PU.uHover, { value: 1, duration: 0.5, overwrite: true }); U.uRepelR.value = HERO_HOLE * U.uTS.value; repelTo(1); hot = -1; }
         else {
-          gsap.to(PU.uHover, { value: 0, duration: 0.3, overwrite: true }); repelTo(1);
+          gsap.to(PU.uHover, { value: 0, duration: 0.3, overwrite: true }); setRR(); repelTo(1);
           hot = -1; if (netOn() && U.uEnd.value < 0.5) E.nodes.forEach((n, i) => { const [sx, sy] = screenOf(W3(n)); if (Math.hypot(sx - e.clientX, sy - e.clientY) < 56) hot = i; });
         }
         canvas.classList.toggle('hot', hot >= 0);
