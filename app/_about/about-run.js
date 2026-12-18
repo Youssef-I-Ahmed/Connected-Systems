@@ -1,0 +1,77 @@
+// About page · the ∞ in dots beside the About text; it moves aside for VISION (on blue, the dots turn white) and MISSION
+// (on white, indigo again: each dot takes the colour of the section under it), then, as on the home page, each dot flies
+// down into the footer's logo. Tuned in public/about-lab/g-lobes.html.
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import Lenis from 'lenis';
+import { Field, fieldImage } from './field';
+
+gsap.registerPlugin(ScrollTrigger);
+
+// split a paragraph into word spans, keeping the copy exactly as written
+function words(el) {
+  const t = el.textContent.trim(); el.textContent = '';
+  return t.split(/\s+/).map((w, i, a) => { const s = document.createElement('span'); s.className = 'w'; s.textContent = w; el.append(s); if (i < a.length - 1) el.append(' '); return s; });
+}
+
+export async function startAbout(root, cancelled = () => false) {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ftMark = document.querySelector('.ft .ft-mark');
+  if (reduce) return () => {};
+  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = '/assets/mark.png'; }).catch(() => null);
+  if (!img || cancelled() || !root.isConnected) return () => {};   // nothing started: the page left (or remounted) meanwhile
+
+  const lenis = new Lenis({ lerp: 0.09, smoothWheel: true }); window.__csLenis = lenis;
+  lenis.on('scroll', ScrollTrigger.update);
+  const lr = (t) => lenis.raf(t * 1000); gsap.ticker.add(lr); gsap.ticker.lagSmoothing(0);
+  ScrollTrigger.config({ ignoreMobileResize: true });
+
+  const canvas = root.querySelector('.ab-dots');
+  const narrow = () => innerWidth <= 760;
+  const F = Field(canvas, { n: narrow() ? 4200 : 7000 });
+  const sec = { v: root.querySelector('.ab-vm.v'), m: root.querySelector('.ab-vm.m') };
+
+  const ctx = gsap.context(() => {
+    // About: the mark beside the words (on phones: above them)
+    F.add('mark', fieldImage(img, () => { const w = narrow() ? innerWidth * .86 : Math.min(innerWidth * .44, 640);
+      return { x: narrow() ? innerWidth / 2 : innerWidth * .72, y: narrow() ? innerHeight * .24 : innerHeight * .52, w }; }));
+    // VISION / MISSION: the mark keeps the right, the words the left
+    F.add('side', fieldImage(img, () => { const w = narrow() ? innerWidth * .8 : Math.min(innerWidth * .4, 600);
+      return { x: narrow() ? innerWidth / 2 : innerWidth * .73, y: narrow() ? innerHeight * .3 : innerHeight * .52, w }; }));
+    // the footer's logo: follows the page as it scrolls
+    F.add('foot', fieldImage(img, () => { const r = ftMark.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width }; }), { live: true });
+    F.W.mark = 1;
+    F.S.darkEls = [sec.v];                            // each dot is white over the blue VISION, indigo everywhere else
+    F.S.flyFrom = 'side'; F.S.flyTo = 'foot';
+
+    gsap.to(F.S, { gather: 1, duration: 1.6, ease: 'power2.out', delay: .2 });
+    gsap.from(root.querySelectorAll('.ab-about h1, .ab-about .ab-eyebrow'), { y: 40, opacity: 0, stagger: .1, duration: 1.1, ease: 'expo.out', delay: .1 });
+    gsap.from(words(root.querySelector('.ab-about .ab-copy')), { opacity: 0, y: 10, stagger: .006, duration: .6, ease: 'power2.out', delay: .35 });
+
+    // VISION / MISSION: the outline fills, the sentence rises
+    root.querySelectorAll('.ab-vm').forEach((s) => {
+      gsap.timeline({ scrollTrigger: { trigger: s, start: 'top top', end: 'bottom bottom', scrub: .6 } })
+        .to(s.querySelector('.fill'), { clipPath: 'inset(0 0% 0 0)', ease: 'none', duration: 1 }, 0)
+        .from(words(s.querySelector('p')), { opacity: 0, y: 14, stagger: .03, duration: .3 }, .35);
+    });
+    // the mark moves aside as VISION comes up
+    gsap.timeline({ scrollTrigger: { trigger: sec.v, start: 'top 85%', end: 'top top', scrub: .8 } })
+      .to(F.W, { mark: 0, side: 1, duration: 1, ease: 'power1.inOut' });
+    // the footer: each dot flies down into the logo on its own beat, then the real logo takes over
+    if (ftMark) {
+      gsap.set(ftMark, { opacity: 0 });
+      gsap.timeline({ scrollTrigger: { trigger: ftMark.closest('.ft'), start: 'top bottom', end: 'bottom bottom', scrub: .6 } })
+        .to(F.S, { rigid: .35, duration: .08 }, 0)
+        .to(F.S, { fly: 1, duration: 1, ease: 'none' }, 0)
+        .to(ftMark, { opacity: 1, duration: .12 }, .9)
+        .to(F.S, { out: 1, duration: .1 }, .94);
+    }
+  }, root);
+  ScrollTrigger.refresh();
+
+  return () => {
+    ctx.revert(); F.stop(); gsap.ticker.remove(lr); lenis.destroy();
+    if (window.__csLenis === lenis) delete window.__csLenis;
+    if (ftMark) ftMark.style.opacity = '';
+  };
+}

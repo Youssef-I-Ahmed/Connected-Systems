@@ -1,0 +1,34 @@
+/* About page: the ∞ in dots beside the About text, then VISION (on blue) and MISSION (on white). See about-run.js. */
+.ab-dots { position: fixed; inset: 0; z-index: 3; inline-size: 100%; block-size: 100svh; pointer-events: none; }
+.ab-eyebrow { display: inline-flex; align-items: center; gap: 10px; margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .16em; color: var(--cs-indigo); }
+.ab-eyebrow::before { content: ""; inline-size: 22px; block-size: 2px; border-radius: 2px; background: currentColor; }
+
+.ab-about { min-block-size: 100svh; max-inline-size: var(--max); margin-inline: auto; padding: calc(var(--header-h) + 10vh) var(--gutter) 10vh;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-content: center; }
+.ab-about h1 { margin: 0 0 22px; font-size: clamp(56px, 8.5vw, 132px); line-height: .85; letter-spacing: -.055em; font-weight: 800; color: var(--cs-ink); }
+.ab-copy { margin: 28px 0 0; font-size: clamp(17px, 1.3vw, 21px); line-height: 1.6; color: var(--cs-ink); }
+
+.ab-vm { position: relative; block-size: 200vh; color: var(--cs-indigo); }
+.ab-vm-pin { position: sticky; inset-block-start: 0; block-size: 100svh; overflow: hidden; display: grid; align-content: center; padding: var(--header-h) var(--gutter) 40px; }
+.ab-vm-in { position: relative; z-index: 1; max-inline-size: var(--max); margin-inline: auto; inline-size: 100%;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; row-gap: clamp(20px, 3vw, 36px); }
+.ab-vm-in > * { grid-column: 1; }
+.ab-vm h2 { position: relative; margin: 0; justify-self: start; font-size: clamp(52px, 8.6vw, 150px); line-height: .85; letter-spacing: -.055em; font-weight: 800;
+  color: transparent; -webkit-text-stroke: 1.5px var(--cs-indigo); }
+.ab-vm h2 .fill { position: absolute; inset: 0; color: var(--cs-indigo); -webkit-text-stroke: 0; clip-path: inset(0 100% 0 0); }
+.ab-vm p { margin: 0; font-size: clamp(18px, 1.6vw, 26px); line-height: 1.4; letter-spacing: -.01em; color: var(--cs-ink); font-weight: 500; }
+.ab-num { display: block; margin-block-end: 18px; font-size: 13px; font-weight: 700; letter-spacing: .16em; color: var(--cs-muted); }
+.ab-vm.dark { background: var(--cs-indigo); color: #fff; }
+.ab-vm.dark h2 { -webkit-text-stroke-color: rgb(255 255 255 / .7); } .ab-vm.dark h2 .fill { color: #fff; }
+.ab-vm.dark p { color: #fff; } .ab-vm.dark .ab-num { color: var(--cs-signal); }
+
+@media (max-width: 760px) {
+  .ab-about { grid-template-columns: 1fr; align-content: end; padding-block-start: 46vh; }
+  .ab-vm-in { grid-template-columns: 1fr; align-items: start; }
+  .ab-vm-pin { align-content: end; padding-block-end: 90px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ab-dots { display: none; }
+  .ab-vm { block-size: auto; } .ab-vm-pin { position: relative; block-size: auto; padding-block: 120px; }
+  .ab-vm h2 .fill { clip-path: none; }
+}

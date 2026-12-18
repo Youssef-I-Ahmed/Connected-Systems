@@ -1,0 +1,103 @@
+// About page · a field of dots (ported from public/about-lab/field.js, where it is tuned) that can be any shape: the ∞ mark, the ∞ line, a word. Shapes are targets; the scroll
+// sets how much of each one the dots follow (W), so they flow from one to the next. Dots give way to the cursor.
+//   const F = Field(canvas, { n: 6000 });
+//   F.add('mark', Field.image(img, () => box)); F.add('line', Field.curve(() => box)); F.add('word', Field.text(el));
+//   F.W.mark = 1;  gsap.to(F.W, { mark: 0, line: 1 })   F.S: alpha, color, lit (per loop), size
+export function Field(canvas, { n = 6000 } = {}) {
+  const cx = canvas.getContext('2d');
+  const P = Array.from({ length: n }, () => ({ x: NaN, y: NaN, vx: 0, vy: 0, a: Math.random(), b: Math.random(), c: Math.random(), sx: Math.random() - .5, sy: Math.random() - .5 }));
+  const T = {}, W = {}, maker = {}, live = {};
+  // dim / color: the two colours a dot moves between (by its loop being lit); white: how far all dots go to white (dark sections)
+  const S = { alpha: 1, gather: 0, color: [21, 30, 137], dim: [205, 208, 239], litL: 1, litR: 1, white: 0, size: 1, scatter: 0, out: 0, darkEls: [], rigid: 0, fly: 0, flyFrom: '', flyTo: '' };
+  // fly: 0→1, the home page's flight from one shape to another: each dot leaves at its own moment and arcs over, so the
+  // shape stretches into a cloud along the way and gathers again at the other end
+  // darkEls: sections with a dark background; a dot over one of them turns white, so the colour changes with the section's edge
+  // rigid: 0 = dots spring after their target; up to 1 = they hold it, so the whole shape moves as one (no trail)
+  const mouse = { x: -1e4, y: -1e4 }, fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  let Wd = 0, Hd = 0, dpr = 1;
+  const onMove = (e) => { mouse.x = e.clientX; mouse.y = e.clientY; };
+  if (fine) addEventListener('pointermove', onMove);
+  let raf = 0, alive = true;
+  function size() {
+    dpr = Math.min(devicePixelRatio || 1, 2); Wd = innerWidth; Hd = innerHeight;
+    canvas.width = Wd * dpr; canvas.height = Hd * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    for (const k in maker) T[k] = maker[k](P);
+  }
+  let lastW = innerWidth;
+  const onResize = () => { if (fine || innerWidth !== lastW) { lastW = innerWidth; size(); } }; // a phone's address bar only changes the height
+  addEventListener('resize', onResize);
+  const add = (name, make, o = {}) => { maker[name] = make; live[name] = !!o.live; W[name] = W[name] || 0; if (Wd) T[name] = make(P); };
+  const t0 = performance.now();
+  function frame(now) {
+    if (!alive) return;
+    raf = requestAnimationFrame(frame);
+    cx.clearRect(0, 0, Wd, Hd);
+    if (S.alpha * (1 - S.out) < .01) return;
+    const t = (now - t0) / 1000, keys = Object.keys(W).filter((k) => W[k] > 0.001 && T[k]);
+    for (const k in live) if (live[k] && (W[k] > .001 || (S.fly > 0 && (k === S.flyTo || k === S.flyFrom)))) T[k] = maker[k](P); // follows the page
+    if (!keys.length) return;
+    let sum = 0; for (const k of keys) sum += W[k];
+    if (!fine) { const s = 1 + Math.sin(t * .6) ** 2, r = Math.min(Wd, 700) * .16; mouse.x = Wd * (Wd <= 760 ? .5 : .72) + Math.cos(t * .6) * r / s; mouse.y = Hd * (Wd <= 760 ? .26 : .5) + Math.sin(t * .6) * Math.cos(t * .6) * r / s; }
+    const rep = 110, R = 1.25 * S.size;
+    const dark = S.darkEls.map((el) => el.getBoundingClientRect()).filter((r) => r.bottom > 0 && r.top < Hd);
+    for (let i = 0; i < n; i++) {
+      const p = P[i]; let tx = 0, ty = 0, sh = 0, side = 0, rr = 0;
+      for (const k of keys) { const q = T[k][i]; tx += q[0] * W[k]; ty += q[1] * W[k]; sh += q[2] * W[k]; side += q[3] * W[k]; rr += (q[4] || 1) * W[k]; }
+      tx /= sum; ty /= sum; sh /= sum; side /= sum; rr /= sum;
+      if (S.fly > 0 && T[S.flyFrom] && T[S.flyTo]) {
+        const A = T[S.flyFrom][i], B = T[S.flyTo][i], d0 = p.c * .3, k = Math.min(1, Math.max(0, (S.fly - d0) / .7)), e = k * k * (3 - 2 * k);
+        const lift = Math.sin(e * Math.PI);                                   // mid-flight the dots come towards you: they spread and grow
+        tx = A[0] + (B[0] - A[0]) * e + (p.sx * 2) * lift * 90; ty = A[1] + (B[1] - A[1]) * e + (p.sy * 2) * lift * 60 - lift * 40;
+        sh = A[2] + (B[2] - A[2]) * e; side = A[3]; rr = (A[4] + (B[4] - A[4]) * e) * (1 + lift * .6);
+      }
+      const g = Math.min(1, Math.max(0, S.gather * 1.6 - p.a * .6));                  // gather in from a loose scatter
+      const sc = (1 - g) + S.scatter;
+      tx += p.sx * sc * Wd * .35; ty += p.sy * sc * Hd * .35;
+      if (isNaN(p.x)) { p.x = tx; p.y = ty; }
+      const dx = p.x - mouse.x, dy = p.y - mouse.y, d2 = dx * dx + dy * dy;
+      if (d2 < rep * rep) { const d = Math.sqrt(d2) || 1, f = (1 - d / rep) * 2.2; p.vx += dx / d * f; p.vy += dy / d * f; }
+      p.vx += (tx - p.x) * .07; p.vy += (ty - p.y) * .07; p.vx *= .78; p.vy *= .78; p.x += p.vx; p.y += p.vy;
+      if (S.rigid > 0) { p.x += (tx - p.x) * S.rigid; p.y += (ty - p.y) * S.rigid; p.vx *= 1 - S.rigid; p.vy *= 1 - S.rigid; }
+      const lit = S.litL + (S.litR - S.litL) * side;
+      const a = S.alpha * (1 - S.out) * g * (.16 + .84 * lit) * (1 - S.scatter * .7);
+      if (a < .01) continue;
+      const k = lit * (1 - sh * .5);
+      let r = S.dim[0] + (S.color[0] - S.dim[0]) * k, gg = S.dim[1] + (S.color[1] - S.dim[1]) * k, b = S.dim[2] + (S.color[2] - S.dim[2]) * k;
+      let wh = S.white; for (const d of dark) if (p.y > d.top && p.y < d.bottom) { wh = 1; break; }
+      r += (255 - r) * wh; gg += (255 - gg) * wh; b += (255 - b) * wh;
+      cx.globalAlpha = a; cx.fillStyle = `rgb(${r | 0},${gg | 0},${b | 0})`;
+      cx.beginPath(); cx.arc(p.x, p.y, R * rr * (.75 + .45 * (1 - sh)), 0, 6.283); cx.fill();
+    }
+    cx.globalAlpha = 1;
+  }
+  raf = requestAnimationFrame(() => { size(); raf = requestAnimationFrame(frame); });
+  const stop = () => { alive = false; cancelAnimationFrame(raf); removeEventListener('pointermove', onMove); removeEventListener('resize', onResize); };
+  return { add, W, S, P, size, fine, stop };
+}
+
+// the opaque pixels of an image, placed in a box {x, y, w} (centre x/y, width); each dot keeps its own pixel
+export const fieldImage = (img, box, { cols = 150 } = {}) => {
+  const h = Math.round(cols * img.height / img.width), c = document.createElement('canvas'); c.width = cols; c.height = h;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, cols, h);
+  const d = g.getImageData(0, 0, cols, h).data, L = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < cols; x++) { const k = (y * cols + x) * 4; if (d[k + 3] > 150) L.push([x / cols, y / h, (d[k] * .3 + d[k + 1] * .59 + d[k + 2] * .11) / 255]); }
+  const A = img.width / img.height;
+  return (P) => { const B = box(), bh = B.w / A, step = B.w / cols;
+    return P.map((p) => { const q = L[(p.a * L.length) | 0]; return [B.x + (q[0] - .5) * B.w + (p.b - .5) * step * .4, B.y + (q[1] - .5) * bh + (p.c - .5) * step * .4, q[2], q[0] > .5 ? 1 : 0, step / 3.2]; }); };
+};
+// the ∞ as a line: dots strung along a lemniscate in a box {x, y, w}
+export const fieldCurve = (box, { thick = 6 } = {}) => (P) => { const B = box();
+  return P.map((p) => { const t = p.a * Math.PI * 2, s = 1 + Math.sin(t) ** 2, j = (p.b - .5) * thick;
+    return [B.x + B.w / 2 * Math.cos(t) / s + j, B.y + B.w / 2 * Math.sin(t) * Math.cos(t) / s + (p.c - .5) * thick, .2, Math.cos(t) > 0 ? 1 : 0, .9]; }); };
+// the letters of an element's text, where the element sits when its section is pinned (rect() gives that box)
+export const fieldText = (el, rect = () => el.getBoundingClientRect()) => (P) => {
+  const R = rect(), cs = getComputedStyle(el), w = Math.max(1, Math.ceil(R.width)), h = Math.max(1, Math.ceil(R.height));
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true });
+  g.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; g.letterSpacing = cs.letterSpacing; g.textBaseline = 'alphabetic'; g.fillStyle = '#000';
+  const m = g.measureText(el.dataset.word || el.textContent.trim());
+  g.fillText(el.dataset.word || el.textContent.trim(), 0, (h + m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
+  const d = g.getImageData(0, 0, w, h).data, L = [], st = 3;
+  for (let y = 0; y < h; y += st) for (let x = 0; x < w; x += st) if (d[(y * w + x) * 4 + 3] > 128) L.push([x, y]);
+  if (!L.length) L.push([w / 2, h / 2]);
+  return P.map((p) => { const q = L[(p.b * L.length) | 0]; return [R.left + q[0] + (p.c - .5) * 2, R.top + q[1] + (p.a - .5) * 2, .1, q[0] > w / 2 ? 1 : 0, .95]; });
+};
