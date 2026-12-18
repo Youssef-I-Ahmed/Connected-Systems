@@ -81,6 +81,14 @@ export async function startJourney(root) {
     });
   } catch (e) { console.error(e); doc.classList.add('jy-static'); return stop; } // no WebGL: the plain photo hero
 
+  // phones: the address bar showing and hiding changes the height on every scroll; that is not a real resize, and rebuilding
+  // the scene for it made everything jump. Only a new width, or a big change in height (rotating, a keyboard), counts.
+  ScrollTrigger.config({ ignoreMobileResize: true });
+  let lastW = innerWidth, lastH = innerHeight;
+  on(window, 'resize', () => {
+    if (!finePointer && innerWidth === lastW && Math.abs(innerHeight - lastH) < 200) return;
+    lastW = innerWidth; lastH = innerHeight; dispatchEvent(new Event('jy-resize'));
+  });
   lenis = new Lenis({ lerp: 0.09, smoothWheel: true }); window.__csLenis = lenis;
   lenis.on('scroll', ScrollTrigger.update);
   const lr = (t) => lenis.raf(t * 1000); gsap.ticker.add(lr); tickers.push(lr); gsap.ticker.lagSmoothing(0);
@@ -92,7 +100,7 @@ export async function startJourney(root) {
       E.T.trailR = LENS.r; E.T.heal = LENS.heal;
       PU.uR.value = Math.min(E.L.Hw * 0.16, E.L.Ww * 0.2) * 0.45; };
     const setRR = () => { U.uRepelR.value = HOLE.r * U.uTS.value; U.uRepelK.value = HOLE.push; }; // the hole the cursor opens in the dots
-    setLens(); setRR(); on(window, 'resize', setLens); on(window, 'resize', setRR);
+    setLens(); setRR(); on(window, 'jy-resize', setLens); on(window, 'jy-resize', setRR);
     if (new URLSearchParams(location.search).has('tune')) offs.push(mountTunePanel(LENS, setLens));
     doc.classList.add('jy-live');
 
@@ -115,7 +123,7 @@ export async function startJourney(root) {
       K = [far, ...E.nodes.map(visit), far];
     }
     const relayout = () => { E.layout(); setLens(); setRR(); aimLogo(); buildKeys(); ScrollTrigger.refresh(); };
-    on(window, 'resize', relayout);
+    on(window, 'jy-resize', relayout);
     document.fonts.ready.then(() => !dead && relayout());
     aimLogo(); buildKeys();
 
@@ -167,7 +175,7 @@ export async function startJourney(root) {
           const pts = new THREE.Points(g, m); pts.renderOrder = 3; group.add(pts); mats.push(m);
         });
       }
-      document.fonts.ready.then(build); on(window, 'resize', build); offs.push(clear);
+      document.fonts.ready.then(build); on(window, 'jy-resize', build); offs.push(clear);
       return { frame(net, cur, hot) {
         group.scale.setScalar(U.uTS.value);
         mats.forEach((m, i) => { m.uniforms.uVis.value = net; m.uniforms.uShow.value += ((net > 0.95 ? 1 : 0) - m.uniforms.uShow.value) * 0.06; m.uniforms.uLit.value += ((i === cur || i === hot ? 1 : 0) - m.uniforms.uLit.value) * 0.1; });
@@ -251,7 +259,7 @@ export async function startJourney(root) {
     // ---------- the one scroll ----------
     const TOUR = 4.4; // timeline time where the services tour starts
     const st = gsap.timeline({ defaults: { ease: 'none' },
-      scrollTrigger: { trigger: pin, start: 'top top', end: () => '+=' + innerHeight * SCROLL.length, pin: true, scrub: 1, invalidateOnRefresh: true } });
+      scrollTrigger: { trigger: pin, start: 'top top', end: () => '+=' + lastH * SCROLL.length, pin: true, scrub: 1, invalidateOnRefresh: true } });
     st.to('.jy-copy', { y: -50, autoAlpha: 0, filter: 'blur(6px)', duration: 0.5, ease: 'power2.in' }, 0)
       .to('.jy-wash', { autoAlpha: 0, duration: 0.4 }, 0)
       .to(U.uIso, { value: 1, duration: 0.5 }, 0.12)                                   // only the building stays, as dots
@@ -283,7 +291,7 @@ export async function startJourney(root) {
     // ---------- stages: one scroll moves you one stage, gliding there ----------
     // timeline times: hero, the building alone in dots, logo made, network, each service, the mark drawn again, the end (then the footer scrolls freely)
     const STOPS = [0, 0.8, 2.15, 4.2, TOUR + 1, TOUR + 2, TOUR + 3, TOUR + 4, TOUR + 5, TOUR + 7.35, st.duration()];
-    if (SCROLL.snap) {
+    if (SCROLL.snap && finePointer) { // a finger already flicks a stage at a time; gliding under it fought the finger and got stuck
       let timer = 0, gliding = false;
       const yAt = (t) => { const s = st.scrollTrigger; return s.start + (s.end - s.start) * (t / st.duration()); };
       const settle = () => {

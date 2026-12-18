@@ -91,8 +91,9 @@ export const FooterWord = {
     const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting)); io.observe(el);
     const rebuild = () => { build(); draw(performance.now()); };
     this._rebuild = rebuild;
-    document.fonts.ready.then(() => alive && rebuild()); addEventListener('resize', rebuild);
+    let lastW = innerWidth; const onResize = () => { if (innerWidth !== lastW) { lastW = innerWidth; rebuild(); } }; // a phone's address bar only changes the height
+    document.fonts.ready.then(() => alive && rebuild()); addEventListener('resize', onResize);
     raf = requestAnimationFrame(loop);
-    return () => { alive = false; cancelAnimationFrame(raf); io.disconnect(); removeEventListener('resize', rebuild); cv.remove(); el.classList.remove('is-dots'); this._rebuild = null; };
+    return () => { alive = false; cancelAnimationFrame(raf); io.disconnect(); removeEventListener('resize', onResize); cv.remove(); el.classList.remove('is-dots'); this._rebuild = null; };
   },
 };
