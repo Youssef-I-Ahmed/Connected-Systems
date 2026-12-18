@@ -102,6 +102,10 @@ export async function createJourney({ canvas, stacked, stackTop, photoSrc, markS
   const edges = []; nodes.forEach((n, i) => edges.push([0, i + 1])); nodes.forEach((n, i) => edges.push([i + 1, ((i + 1) % 5) + 1]));
   const aG = new Float32Array(N), aK = new Float32Array(N), aL = new Float32Array(N * 3);
   const HUB_W = 1.35; // the core is the mark itself, drawn in dots
+  // isolate: the logo's dots first stand on the building itself, each on the spot of the photo where its pixel of the mark falls
+  const aI = new Float32Array(N * 2), aIC = new Float32Array(N * 3);
+  const isoW = (BUILDING.r - BUILDING.l) * 0.97, isoH = isoW * IMG_A * mh / mw;
+  const isoU = (BUILDING.l + BUILDING.r) / 2, isoV = (BUILDING.t + BUILDING.b) / 2;
 
   for (let j = 0, i = 0; j < rows; j++) for (let k = 0; k < cols; k++, i++) {
     aUV[i * 2] = (k + 0.5) / cols - 0.5; aUV[i * 2 + 1] = 0.5 - (j + 0.5) / rows;
@@ -122,6 +126,10 @@ export async function createJourney({ canvas, stacked, stackTop, photoSrc, markS
       const shade = 0.299 * r8 + 0.587 * g8 + 0.114 * b8;
       aB.set([((qx + Math.random()) / mw - 0.5) * LOGO_W, (0.5 - (qy + Math.random()) / mh) * LOGO_H + 0.1, (shade - 0.3) * 0.5 + rnd(-0.03, 0.03)], i * 3);
       aC.set(aB.subarray(i * 3, i * 3 + 3), i * 3);
+      const iu = isoU + ((qx + Math.random()) / mw - 0.5) * isoW, iv = isoV + ((qy + Math.random()) / mh - 0.5) * isoH;
+      aI.set([iu - 0.5, 0.5 - iv], i * 2);
+      const ix = Math.min(cols - 1, Math.max(0, Math.floor(iu * cols))), iy = Math.min(rows - 1, Math.max(0, Math.floor(iv * rows))), io = (iy * cols + ix) * 4;
+      aIC.set([px[io] / 255, px[io + 1] / 255, px[io + 2] / 255], i * 3);
     } else {
       // field group: a faint cloud around the logo first, then the services network
       aG[i] = 0; aBC.set([0.082, 0.118, 0.537], i * 3);
@@ -159,12 +167,14 @@ export async function createJourney({ canvas, stacked, stackTop, photoSrc, markS
   geo.setAttribute('aG', new THREE.BufferAttribute(aG, 1));
   geo.setAttribute('aK', new THREE.BufferAttribute(aK, 1));
   geo.setAttribute('aL', new THREE.BufferAttribute(aL, 3));
+  geo.setAttribute('aI', new THREE.BufferAttribute(aI, 2));
+  geo.setAttribute('aIC', new THREE.BufferAttribute(aIC, 3));
   geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
 
   const U = {
     uPlaneSize: { value: new THREE.Vector2(1, 1) }, uPlaneCenter: { value: new THREE.Vector2() },
     uMouse: PU.uMouse, uR: PU.uR, uHover: PU.uHover, uClip: PU.uClip,
-    uDots: { value: 0 }, uLensDots: { value: 1 }, uPush: { value: 0.18 }, uLift: { value: 0.6 },
+    uDots: { value: 0 }, uIso: { value: 0 }, uLensDots: { value: 1 }, uPush: { value: 0.18 }, uLift: { value: 0.6 },
     uMorph: { value: 0 }, uAssemble: { value: 1 }, uScatter: { value: 0 }, uBox: { value: new THREE.Vector3(4, 3, 3) }, uBoxC: { value: new THREE.Vector3() },
     uSpin: { value: 0 }, uTime: PU.uTime, uPx: { value: 4 }, uDpr: { value: dpr }, uTint: { value: 1 }, uTS: { value: 1 },
     uOpacity: { value: 1 },
@@ -178,11 +188,11 @@ export async function createJourney({ canvas, stacked, stackTop, photoSrc, markS
   const points = new THREE.Points(geo, new THREE.ShaderMaterial({
     uniforms: U, transparent: true, depthTest: false, depthWrite: false,
     vertexShader: /* glsl */`
-      attribute vec2 aUV; attribute vec3 aColor; attribute vec4 aRand; attribute vec3 aB; attribute vec3 aBC; attribute vec3 aC; attribute vec3 aS; attribute float aG; attribute float aK; attribute vec3 aL;
+      attribute vec2 aUV; attribute vec3 aColor; attribute vec4 aRand; attribute vec3 aB; attribute vec3 aBC; attribute vec3 aC; attribute vec3 aS; attribute float aG; attribute float aK; attribute vec3 aL; attribute vec2 aI; attribute vec3 aIC;
       uniform vec2 uPlaneSize, uPlaneCenter, uMouse; uniform vec3 uBox, uBoxC, uLogoFrom, uLogoTo;
       uniform sampler2D uTrail, uFlow; uniform float uLensMode, uRepel, uRepelR, uRepelK, uPeel;
       uniform float uLogoT, uLogoS, uLogoFade, uField, uDotScale, uEnd, uEndT, uEndS, uEndFade, uLensDot; uniform vec3 uEndTo; uniform float uLitN[6]; uniform float uLitE[10];
-      uniform float uClip, uR, uHover, uDots, uLensDots, uPush, uLift, uMorph, uAssemble, uScatter, uSpin, uTime, uPx, uDpr, uTint, uTS;
+      uniform float uClip, uR, uHover, uDots, uIso, uLensDots, uPush, uLift, uMorph, uAssemble, uScatter, uSpin, uTime, uPx, uDpr, uTint, uTS;
       varying vec3 vCol; varying float vVis;
       void main(){
         vec3 base = vec3(aUV * uPlaneSize + uPlaneCenter, 0.);
@@ -191,12 +201,15 @@ export async function createJourney({ canvas, stacked, stackTop, photoSrc, markS
         float sp = uSpin + uTime * .05;
         vec3 s = aS * uBox; s.xz = mat2(cos(sp), -sin(sp), sin(sp), cos(sp)) * s.xz; s += uBoxC;
         vec3 p = mix(s, base, as);
+        // isolate: the photo goes, and only the building stays, as the logo's dots standing on it in the photo's colours
+        float isoA = aG * smoothstep(0., .35, uIso) * as;
+        p = mix(p, vec3(aI * uPlaneSize + uPlaneCenter, 0.), isoA);
         float m1 = smoothstep(dly, dly + .55, clamp(uMorph, 0., 1.));
         float m2 = smoothstep(dly, dly + .55, clamp(uMorph - 1., 0., 1.)) * (1. - aG); // only the field builds the network
         p = mix(mix(p, aB * uTS, m1), aC * uTS, m2);
         float lt = smoothstep(aRand.x * .3, aRand.x * .3 + .7, uLogoT) * aG;              // the logo's trip to the header
         float fly = m1 * (1. - m1) + m2 * (1. - m2) + as * (1. - as);
-        p += vec3(sin(uTime * 1.3 + aRand.y * 40.), cos(uTime * 1.1 + aRand.z * 40.), sin(uTime * .9 + aRand.w * 40.)) * fly * 1.2;
+        p += vec3(sin(uTime * 1.3 + aRand.y * 40.), cos(uTime * 1.1 + aRand.z * 40.), sin(uTime * .9 + aRand.w * 40.)) * fly * mix(1.2, .3, aG); // the logo's dots glide in, the rest swirl
         p += vec3(sin(uTime * .6 + aRand.z * 6.28), cos(uTime * .7 + aRand.y * 6.28), 0.) * .015 * (m1 + (1. - as)) * (1. - lt);
         vec3 landed = (p - uLogoFrom * uTS) * uLogoS + uLogoTo;
         p = mix(p, landed, lt);
@@ -238,7 +251,7 @@ export async function createJourney({ canvas, stacked, stackTop, photoSrc, markS
         p.xy += dir * lens * uPush * (.4 + aRand.y) * (1. - trail);
         p.z += lens * uLift * aRand.z * (1. - trail);
         // every dotted stage answers the cursor: dots near it give way and drift back
-        float rp = (1. - smoothstep(0., uRepelR, distance(p.xy, uMouse))) * uRepel * max(max(m1, uDots), lens); // on the photo only inside the lens; once it is dots, all of them
+        float rp = (1. - smoothstep(0., uRepelR, distance(p.xy, uMouse))) * uRepel * max(max(m1, max(uDots, isoA)), lens); // on the photo only inside the lens; once it is dots, all of them
         vec2 rd = normalize(p.xy - uMouse + 1e-4);
         p.xy += rd * rp * uRepelK * (.5 + aRand.y); // uRepelK: how far they are pushed = the size of the empty middle p.z += rp * (aRand.z - .5) * .6;
 
@@ -246,14 +259,15 @@ export async function createJourney({ canvas, stacked, stackTop, photoSrc, markS
         vec4 mv = modelViewMatrix * vec4(p, 1.);
         gl_Position = projectionMatrix * mv;
 
-        float lum = dot(aColor, vec3(.299, .587, .114));
+        vec3 src = mix(aColor, aIC, isoA);
+        float lum = dot(src, vec3(.299, .587, .114));
         float halftone = .5 + .95 * (1. - lum);           // darker pixel, bigger dot
         float hubF = step(abs(aK), .1) * m2;
         int id = int(aK + .5);
         float lit = aK < -.5 ? 0. : (aK < 5.5 ? uLitN[id] : uLitE[id - 6]) * m2 * (1. - e1);
         float sz = uPx * uDotScale * mix(halftone, .55, max(m1, 1. - as)) * (1. + lens * .3) * (1. + .35 * m1 * (1. - m2) * aG)
                  * mix(1., .45, lt) * mix(.8, 1., aG) * (1. + lit * .7) * mix(1., uLensDot * (1. + wave), lens * (1. - m1)) * (1. + rp * .5)
-                 * mix(1., .5, e2);
+                 * mix(1., .5, e2) * mix(1., .62, isoA * (1. - m1));
         gl_PointSize = sz * uDpr * (10. / -mv.z);
 
         vec3 brand = aRand.w > .9 ? vec3(.337,.812,.949) : vec3(.082,.118,.537);
@@ -261,10 +275,11 @@ export async function createJourney({ canvas, stacked, stackTop, photoSrc, markS
         brand = mix(brand, aBC, hubF);
         brand = mix(brand, vec3(.337,.812,.949), lit * .55);
         brand = mix(brand, aG > .5 ? aBC : vec3(.082,.118,.537), e1 * .85);
-        vCol = mix(aColor, brand, max(m1, 1. - as) * uTint);
+        vCol = mix(src, brand, max(m1, 1. - as) * uTint);
         float peel = uLensMode > 2.5 ? step(aRand.w, lens * uPeel) : 1.;            // peel: a random share of the dots, more where the trail is strong
-        vVis = clamp(max(uDots, lens * uLensDots * peel), 0., 1.) * (1. - uScatter);
-        vVis *= max(step(base.y, uClip), max(m1, 1. - as));
+        float shown = aG > .5 ? smoothstep(aRand.x * .6, aRand.x * .6 + .4, uIso) : smoothstep(.45, 1., m1); // the rest only shows once it has left the photo
+        vVis = clamp(max(max(uDots, shown), lens * uLensDots * peel), 0., 1.) * (1. - uScatter);
+        vVis *= max(step(base.y, uClip), max(max(m1, isoA), 1. - as));
         vVis *= aG > .5 ? 1. - uLogoFade : mix(1., uField, m1 * (1. - m2)) * (.75 + .25 * m2 + lit * .25);
         vVis = mix(vVis, 1., e1) * (1. - uEndFade);
       }`,
@@ -356,7 +371,8 @@ export async function createJourney({ canvas, stacked, stackTop, photoSrc, markS
     trailTex.needsUpdate = true; flowTex.needsUpdate = true;
   }
   function frame(time) {
-    if (PU.uLensMode.value > 2.5 && PU.uAlpha.value > 0.01) paintTrail();
+    // keep healing after the photo has gone: stopping here froze the last trail on the dots (the stuck lens)
+    if (PU.uLensMode.value > 2.5 && U.uMorph.value < 1) paintTrail();
     PU.uTime.value = time;
     PU.uMouse.value.lerp(mouseT, 0.14);
     renderer.render(scene, camera);

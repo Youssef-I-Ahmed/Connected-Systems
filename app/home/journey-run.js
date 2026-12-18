@@ -28,6 +28,11 @@ const STACKED = '(max-width: 600px), (max-aspect-ratio: 1/1)';
 // r     its size: how far from the cursor the dots react (world units, × the scene scale). Was 0.38.
 // push  how far they are pushed out = how big the empty middle is. Was 0.26.
 const HOLE = { r: 0.6, push: 0.12 };
+// ---- SCROLL: how long the scene is, and how it moves between stages ----
+// length  the whole scene, in screen heights (was 11)
+// snap    after you stop scrolling, glide to the next stage in that direction, so one scroll = one stage (false: free)
+// glide   seconds that glide takes
+const SCROLL = { length: 7, snap: true, glide: 1.1 };
 // ---- AUTO: on screens without hover the hover plays by itself ----
 // every  seconds between passes · trace: seconds one pass over the ∞ takes
 const AUTO = { every: 8, trace: 3 };
@@ -76,7 +81,7 @@ export async function startJourney(root) {
     });
   } catch (e) { console.error(e); doc.classList.add('jy-static'); return stop; } // no WebGL: the plain photo hero
 
-  lenis = new Lenis({ lerp: 0.11, smoothWheel: true }); window.__csLenis = lenis;
+  lenis = new Lenis({ lerp: 0.09, smoothWheel: true }); window.__csLenis = lenis;
   lenis.on('scroll', ScrollTrigger.update);
   const lr = (t) => lenis.raf(t * 1000); gsap.ticker.add(lr); tickers.push(lr); gsap.ticker.lagSmoothing(0);
 
@@ -199,7 +204,7 @@ export async function startJourney(root) {
     // peel hover and how much to the dots' repel hole, so the two hand over smoothly instead of switching at a point.
     const HP = { hover: 0, repel: 0 };
     // the peel belongs to the photo: it is gone by the time the photo has turned to dots, and the hole takes over
-    const heroK = () => { const x = gsap.utils.clamp(0, 1, (U.uDots.value - 0.05) / 0.55); return 1 - x * x * (3 - 2 * x); };
+    const heroK = () => { const x = gsap.utils.clamp(0, 1, (U.uIso.value - 0.05) / 0.55); return 1 - x * x * (3 - 2 * x); };
     const presence = (val, d = 0.4) => gsap.to(HP, { hover: val, repel: val, duration: d, overwrite: true });
     if (!finePointer) on(window, 'pointerdown', (e) => { if (heroK() > 0.5) return; E.pointerTo(e.clientX, e.clientY);
       gsap.timeline().to(HP, { repel: 1, duration: 0.25, overwrite: true }).to(HP, { repel: 0, duration: 1.2 }, 0.6); });
@@ -246,11 +251,11 @@ export async function startJourney(root) {
     // ---------- the one scroll ----------
     const TOUR = 4.4; // timeline time where the services tour starts
     const st = gsap.timeline({ defaults: { ease: 'none' },
-      scrollTrigger: { trigger: pin, start: 'top top', end: () => '+=' + innerHeight * 11, pin: true, scrub: 1, invalidateOnRefresh: true } });
+      scrollTrigger: { trigger: pin, start: 'top top', end: () => '+=' + innerHeight * SCROLL.length, pin: true, scrub: 1, invalidateOnRefresh: true } });
     st.to('.jy-copy', { y: -50, autoAlpha: 0, filter: 'blur(6px)', duration: 0.5, ease: 'power2.in' }, 0)
       .to('.jy-wash', { autoAlpha: 0, duration: 0.4 }, 0)
-      .to(U.uDots, { value: 1, duration: 0.5 }, 0.15)                                  // photo → dots
-      .to(PU.uAlpha, { value: 0, duration: 0.6, ease: 'power1.in' }, 0.35)
+      .to(U.uIso, { value: 1, duration: 0.5 }, 0.12)                                   // only the building stays, as dots
+      .to(PU.uAlpha, { value: 0, duration: 0.55, ease: 'power1.inOut' }, 0.15)
       .fromTo('.jy-caption .c1', { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.3 }, 0.6)
       .to('.jy-caption .c1', { autoAlpha: 0, y: -24, duration: 0.25 }, 1.15)
       .to(U.uMorph, { value: 1, duration: 1.1, ease: 'power1.inOut' }, 1.0)              // dots → the logo
@@ -274,6 +279,26 @@ export async function startJourney(root) {
       const r = ftMark.getBoundingClientRect(), L = E.L;
       U.uEndTo.value.set(((r.left + r.width / 2) / L.W - 0.5) * L.Ww, (0.5 - (r.top + r.height / 2) / L.H) * L.Hw, 0);
       U.uEndS.value = (r.width / L.W * L.Ww) / (E.LOGO_W * U.uTS.value);
+    }
+    // ---------- stages: one scroll moves you one stage, gliding there ----------
+    // timeline times: hero, the building alone in dots, logo made, network, each service, the mark drawn again, the end (then the footer scrolls freely)
+    const STOPS = [0, 0.8, 2.15, 4.2, TOUR + 1, TOUR + 2, TOUR + 3, TOUR + 4, TOUR + 5, TOUR + 7.35, st.duration()];
+    if (SCROLL.snap) {
+      let timer = 0, gliding = false;
+      const yAt = (t) => { const s = st.scrollTrigger; return s.start + (s.end - s.start) * (t / st.duration()); };
+      const settle = () => {
+        const s = st.scrollTrigger, y = scrollY;
+        if (gliding || y < s.start - 2 || y > s.end - 2) return;                     // outside the scene: scroll freely
+        const t = ((y - s.start) / (s.end - s.start)) * st.duration(), dir = lenis.direction || 1;
+        const next = dir > 0 ? STOPS.find((x) => x > t + 0.03) : [...STOPS].reverse().find((x) => x < t - 0.03);
+        if (next === undefined) return;
+        const near = STOPS.find((x) => Math.abs(x - t) <= 0.03); if (near !== undefined) return; // already resting on a stage
+        gliding = true;
+        lenis.scrollTo(yAt(next), { duration: SCROLL.glide, easing: (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2), lock: true,
+          onComplete: () => { gliding = false; } });
+      };
+      lenis.on('scroll', () => { if (gliding) return; clearTimeout(timer); timer = setTimeout(settle, 140); });
+      offs.push(() => clearTimeout(timer));
     }
     ScrollTrigger.refresh();
     if (saved) { intro.progress(1); lenis.resize(); scrollTo(0, saved); lenis.scrollTo(saved, { immediate: true, force: true }); ScrollTrigger.update(); } // resize: Lenis still has the height from before the pin

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hero → emblem → logo · transition options</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+  :root { --ink:#111727; --indigo:#151E89; --muted:#4D5B70; --cloud:#F4F7FB; --tint:#CDD0EF; --signal:#56CFF2; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #f4f9fe; color: var(--ink); font-family: Inter, system-ui, sans-serif; }
+  html.lenis, html.lenis body { height: auto; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100svh; display: block; z-index: 1; }
+
+  /* the site's header: the logo pill the emblem flies into */
+  .hd { position: fixed; z-index: 5; inset: 14px 20px auto; display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
+  .brand { display: inline-flex; padding: 8px 12px; border-radius: 999px; background: rgb(255 255 255/.72); border: 1px solid rgb(21 30 137/.09); backdrop-filter: blur(14px); opacity: 0; }
+  .brand img { width: 46px; height: auto; display: block; }
+
+  /* option switcher */
+  .opts { position: fixed; z-index: 6; inset: 14px 50% auto auto; translate: 50% 0; display: flex; gap: 4px; padding: 5px; border-radius: 999px;
+    background: rgb(255 255 255/.85); border: 1px solid rgb(21 30 137/.1); backdrop-filter: blur(14px); box-shadow: 0 6px 24px -12px rgb(17 23 39/.25); }
+  .opts button { border: 0; background: none; padding: 8px 14px; border-radius: 999px; font: 600 12.5px/1 Inter, sans-serif; letter-spacing: .03em; color: var(--ink); cursor: pointer; }
+  .opts button[aria-pressed="true"] { background: var(--indigo); color: #fff; }
+  .note { position: fixed; z-index: 6; inset: auto 20px 18px auto; max-width: 340px; padding: 12px 14px; border-radius: 14px; background: rgb(255 255 255/.85);
+    border: 1px solid rgb(21 30 137/.1); backdrop-filter: blur(14px); font-size: 13px; line-height: 1.45; color: var(--muted); }
+  .note b { color: var(--ink); display: block; margin-bottom: 2px; }
+  .bar { position: fixed; z-index: 6; inset: 0 0 auto 0; height: 3px; background: var(--signal); transform-origin: 0 50%; scale: 0 1; }
+
+  /* the hero copy (Figma text, unchanged) */
+  .copy { position: fixed; z-index: 3; inset: 0; padding: calc(76px + clamp(28px, 9vh, 96px)) clamp(20px, 5vw, 72px) 0; pointer-events: none; }
+  .copy h1 { margin: 0 0 20px; font-size: clamp(34px, 5.2vw, 76px); line-height: 1; letter-spacing: -.04em; font-weight: 800; }
+  .copy p { margin: 0 0 28px; font-weight: 700; font-size: clamp(17px, 1.7vw, 24px); line-height: 1.15; color: var(--indigo); }
+  .copy span { display: inline-flex; padding: 16px 26px; border-radius: 14px; background: var(--indigo); color: #fff; font-weight: 700; }
+  .wash { position: fixed; z-index: 2; inset: 0; pointer-events: none; background: linear-gradient(100deg, rgb(244 247 251/.82) 0%, rgb(244 247 251/.55) 30%, rgb(244 247 251/0) 52%); }
+
+  .track { position: relative; z-index: 0; height: 420vh; }
+  .after { position: relative; z-index: 4; min-height: 70vh; display: grid; place-items: center; background: #f4f9fe; color: var(--muted); font-size: 15px; }
+  @media (max-width: 700px) { .note { inset: auto 12px 12px 12px; max-width: none; } .opts button { padding: 8px 10px; } }
+</style>
+</head>
+<body>
+<div class="bar"></div>
+<header class="hd"><a class="brand" href="#"><img src="../assets/logo.png" alt="Connected Systems" width="357" height="188"></a></header>
+<nav class="opts" aria-label="Options">
+  <button data-v="1">1 · Isolate</button><button data-v="2">2 · Lift off</button><button data-v="3">3 · Sift</button><button data-v="4">4 · Focus</button>
+</nav>
+<div class="wash"></div>
+<div class="copy"><h1>CONNECTIONS THAT<br>REVOLUTIONISE.</h1><p>MAKING TECHNOLOGY<br>MAKE SENSE!</p><span>Get Started →</span></div>
+<canvas></canvas>
+<aside class="note"><b></b><span></span></aside>
+<div class="track"></div>
+<section class="after"><p>… the network and services continue from here, unchanged.</p></section>
+
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.3.4/dist/lenis.min.js"></script>
+<script>
+// One canvas, four ways from the photo to the emblem in dots and up into the header's logo.
+// Scroll drives it: p goes 0 → 1 over the tall track. Each option is a function of p.
+const NOTES = {
+  1: ['Isolate', 'The photo fades away around the building; only the building stays, as dots in its own colours. They turn brand blue, tighten into the emblem, and fly up into the logo.'],
+  2: ['Lift off', 'The photo scrolls away down the page, but the building\'s dots lift off it and stay. They gather into the emblem in the middle, then rise into the logo.'],
+  3: ['Sift', 'The whole photo turns into a fine dot screen; every dot that is not the building falls away, the building\'s dots stay and draw the emblem, then fly up into the logo.'],
+  4: ['Focus', 'We push in on the building while the city blurs out; at the closest point the building becomes its dots, which settle into the emblem and fly up into the logo.'],
+};
+const IMG = '../assets/hero-original.jpg', MARK = '../assets/mark.png';
+const BUILDING = { l: 0.277, r: 0.942, t: 0.245, b: 0.79 }; // the ∞ in the photo (image uv)
+const BG = [244, 249, 254];
+
+const cv = document.querySelector('canvas'), cx = cv.getContext('2d');
+const brand = document.querySelector('.brand'), brandImg = brand.querySelector('img');
+const copy = document.querySelector('.copy'), wash = document.querySelector('.wash'), bar = document.querySelector('.bar');
+let V = +(new URLSearchParams(location.search).get('v') || 1);
+let W = 0, H = 0, dpr = 1, img, mark, photo = {}, E = [], F = [], imgPx, IW, IH;
+
+const load = (src) => new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.src = src; });
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const seg = (p, a, b) => clamp((p - a) / (b - a));                 // 0→1 between a and b
+const io = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2); // ease in-out
+const oo = (t) => 1 - Math.pow(1 - t, 3);
+const mix = (a, b, t) => a + (b - a) * t;
+
+Promise.all([load(IMG), load(MARK)]).then(([i, m]) => {
+  img = i; mark = m;
+  // the photo's pixels, to colour the dots
+  IW = 640; IH = Math.round(IW * img.height / img.width);
+  const pc = document.createElement('canvas'); pc.width = IW; pc.height = IH; const px = pc.getContext('2d', { willReadFrequently: true });
+  px.drawImage(img, 0, 0, IW, IH); imgPx = px.getImageData(0, 0, IW, IH).data;
+  // the emblem: every opaque pixel of the mark is a place a dot lands, with its own shade
+  const mw = 200, mh = Math.round(mw * m.height / m.width);
+  const mc = document.createElement('canvas'); mc.width = mw; mc.height = mh; const mx = mc.getContext('2d', { willReadFrequently: true });
+  mx.drawImage(m, 0, 0, mw, mh); const md = mx.getImageData(0, 0, mw, mh).data;
+  for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) {
+    const k = (y * mw + x) * 4; if (md[k + 3] < 140) continue;
+    E.push({ u: x / mw, v: y / mh, br: [md[k], md[k + 1], md[k + 2]], r: Math.random(), r2: Math.random(), r3: Math.random() });
+  }
+  E.markA = m.width / m.height;
+  // the photo's dot screen (option 3): a grid over the whole photo
+  for (let y = 0; y < 1; y += 1 / 70) for (let x = 0; x < 1; x += 1 / (70 * img.width / img.height)) F.push({ u: x, v: y, r: Math.random(), r2: Math.random() });
+  resize(); addEventListener('resize', resize); setV(V);
+  const lenis = new Lenis({ lerp: 0.09, smoothWheel: true });
+  const raf = (t) => { lenis.raf(t); draw(); requestAnimationFrame(raf); }; requestAnimationFrame(raf);
+});
+
+function resize() {
+  dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // the photo covers the screen, the building kept in view
+  const a = img.width / img.height; let pw = W, ph = W / a; if (ph < H) { ph = H; pw = H * a; }
+  const bc = (BUILDING.l + BUILDING.r) / 2, slack = (pw - W) / 2;
+  photo = { w: pw, h: ph, x: clamp(W / 2 - bc * pw, -2 * slack, 0), y: (H - ph) / 2 };
+  // where the emblem sits on the building, in the middle, and in the header
+  const bw = (BUILDING.r - BUILDING.l) * pw * 0.97;
+  photo.onB = { w: bw, h: bw / E.markA, x: photo.x + bc * pw, y: photo.y + (BUILDING.t + BUILDING.b) / 2 * ph };
+  const mw = Math.min(W * 0.5, 560);
+  photo.mid = { w: mw, h: mw / E.markA, x: W / 2, y: H * 0.5 };
+  // each emblem dot's colour in the photo, under the building
+  E.forEach((e) => {
+    const sx = photo.onB.x + (e.u - 0.5) * photo.onB.w, sy = photo.onB.y + (e.v - 0.5) * photo.onB.h;
+    e.ph = pixAt((sx - photo.x) / photo.w, (sy - photo.y) / photo.h);
+  });
+  F.forEach((f) => { f.ph = pixAt(f.u, f.v); f.inB = inMark(f.u, f.v); });
+}
+function pixAt(u, v) { const x = clamp(Math.round(u * (IW - 1)), 0, IW - 1), y = clamp(Math.round(v * (IH - 1)), 0, IH - 1), k = (y * IW + x) * 4; return [imgPx[k], imgPx[k + 1], imgPx[k + 2]]; }
+// is this photo uv inside the emblem as placed on the building?
+const mcv = document.createElement('canvas'), mctx = mcv.getContext('2d', { willReadFrequently: true }); let mdat;
+function inMark(u, v) {
+  if (!mdat) { mcv.width = 200; mcv.height = Math.round(200 / E.markA); mctx.drawImage(mark, 0, 0, mcv.width, mcv.height); mdat = mctx.getImageData(0, 0, mcv.width, mcv.height).data; }
+  const sx = photo.x + u * photo.w, sy = photo.y + v * photo.h;
+  const mu = (sx - photo.onB.x) / photo.onB.w + 0.5, mv = (sy - photo.onB.y) / photo.onB.h + 0.5;
+  if (mu < 0 || mu > 1 || mv < 0 || mv > 1) return false;
+  return mdat[(Math.floor(mv * (mcv.height - 1)) * mcv.width + Math.floor(mu * (mcv.width - 1))) * 4 + 3] > 140;
+}
+function logoBox() { const r = brandImg.getBoundingClientRect(); return { w: r.width, h: r.height, x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+const at = (box, e) => [box.x + (e.u - 0.5) * box.w, box.y + (e.v - 0.5) * box.h];
+
+function setV(v) {
+  V = v; document.querySelectorAll('.opts button').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.v === v));
+  document.querySelector('.note b').textContent = v + ' · ' + NOTES[v][0]; document.querySelector('.note span').textContent = NOTES[v][1];
+  const q = new URLSearchParams(location.search); q.set('v', v); history.replaceState(null, '', '?' + q);
+}
+document.querySelector('.opts').addEventListener('click', (e) => { const v = +e.target.dataset.v; if (v) setV(v); });
+
+// ---------- drawing ----------
+let GA = 1; // the dots hand over to the real logo as they land
+function dot(x, y, r, c, a) { a *= GA; if (a <= 0.01 || r <= 0.05) return; cx.globalAlpha = a; cx.fillStyle = `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`; cx.beginPath(); cx.arc(x, y, r, 0, 6.283); cx.fill(); }
+function photoAt({ a = 1, dy = 0, s = 1, blur = 0, ox = photo.onB.x, oy = photo.onB.y }) {
+  if (a <= 0.01) return;
+  cx.save(); cx.globalAlpha = a; if (blur > 0.3) cx.filter = `blur(${blur}px)`;
+  cx.translate(ox, oy + dy); cx.scale(s, s); cx.translate(-ox, -oy);
+  cx.drawImage(img, photo.x, photo.y, photo.w, photo.h); cx.restore();
+}
+const lerp3 = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
+
+// the shared ending: emblem in the middle → up into the header logo (pEnd 0→1)
+function ending(e, k, from) {
+  const L = logoBox(), m = at(photo.mid, e), l = at(L, e);
+  const t = io(clamp(k * 1.15 - e.r * 0.15));
+  return [mix(from[0], l[0], t), mix(from[1], l[1], t), mix(1, L.w / photo.mid.w, t)];
+}
+
+function draw() {
+  const track = document.querySelector('.track'), max = track.offsetHeight - H;
+  const p = clamp(scrollY / max); bar.style.scale = p + ' 1';
+  copy.style.opacity = 1 - seg(p, 0, 0.1); copy.style.transform = `translateY(${-40 * seg(p, 0, 0.1)}px)`; wash.style.opacity = 1 - seg(p, 0, 0.12);
+  cx.globalAlpha = 1; cx.fillStyle = `rgb(${BG})`; cx.fillRect(0, 0, W, H);
+  const L = logoBox(), land = seg(p, 0.9, 0.97);
+  brand.style.opacity = land; GA = 1 - land;
+  const r0 = Math.max(0.9, photo.onB.w / 200 * 0.3); // dot radius on the building
+  const rM = Math.max(0.9, photo.mid.w / 200 * 0.32);              // in the middle emblem
+  const end = seg(p, 0.72, 0.95);                    // the flight into the logo
+
+  if (V === 1) { // ISOLATE
+    const fade = io(seg(p, 0.08, 0.38)), show = seg(p, 0.12, 0.3), blue = io(seg(p, 0.36, 0.55)), move = io(seg(p, 0.5, 0.72));
+    photoAt({ a: 1 - fade });
+    E.forEach((e) => {
+      const b = at(photo.onB, e), m = at(photo.mid, e);
+      let x = mix(b[0], m[0], move), y = mix(b[1], m[1], move), r = mix(r0, rM, move);
+      if (end > 0) { const f = ending(e, end, [x, y]); x = f[0]; y = f[1]; r *= f[2]; }
+      const jit = (1 - blue) * show * 1.2; x += (e.r - 0.5) * jit; y += (e.r2 - 0.5) * jit;
+      dot(x, y, r * (0.6 + 0.4 * seg(show, e.r * 0.6, e.r * 0.6 + 0.4)), lerp3(e.ph, e.br, blue), seg(show, e.r * 0.6, e.r * 0.6 + 0.4));
+    });
+  }
+
+  if (V === 2) { // LIFT OFF
+    const away = io(seg(p, 0.06, 0.5)), lift = seg(p, 0.1, 0.32), blue = io(seg(p, 0.34, 0.56)), move = io(seg(p, 0.3, 0.7));
+    photoAt({ a: 1 - seg(p, 0.25, 0.5), dy: away * H * 0.9 });
+    E.forEach((e) => {
+      const b = at(photo.onB, e), m = at(photo.mid, e);
+      // each dot leaves the photo a moment after the photo starts to move, so they peel off in a wave from the top
+      const own = io(seg(lift, e.v * 0.5, e.v * 0.5 + 0.5));
+      const ride = (1 - own) * away * H * 0.9;
+      let x = mix(b[0], m[0], move), y = mix(b[1] + ride, m[1], move) - own * (1 - move) * 14 * e.r2, r = mix(r0, rM, move);
+      if (end > 0) { const f = ending(e, end, [x, y]); x = f[0]; y = f[1]; r *= f[2]; }
+      dot(x, y, r, lerp3(e.ph, e.br, blue), seg(p, 0.06, 0.16));
+    });
+  }
+
+  if (V === 3) { // SIFT
+    const screen = io(seg(p, 0.06, 0.22)), drop = seg(p, 0.24, 0.52), blue = io(seg(p, 0.42, 0.6)), move = io(seg(p, 0.5, 0.72));
+    photoAt({ a: 1 - screen });
+    const gs = photo.w / (70 * img.width / img.height);
+    F.forEach((f) => { // the rest of the photo, as a dot screen, falls away
+      if (f.inB) return;
+      const fall = io(seg(drop, f.r * 0.5, f.r * 0.5 + 0.5));
+      const x = photo.x + f.u * photo.w, y = photo.y + f.v * photo.h + fall * fall * H * 0.7;
+      const lum = (f.ph[0] * 0.3 + f.ph[1] * 0.59 + f.ph[2] * 0.11) / 255;
+      dot(x, y, gs * 0.42 * (0.45 + 0.9 * (1 - lum)), f.ph, screen * (1 - fall));
+    });
+    E.forEach((e) => {
+      const b = at(photo.onB, e), m = at(photo.mid, e);
+      let x = mix(b[0], m[0], move), y = mix(b[1], m[1], move), r = mix(r0, rM, move);
+      if (end > 0) { const f = ending(e, end, [x, y]); x = f[0]; y = f[1]; r *= f[2]; }
+      dot(x, y, r, lerp3(e.ph, e.br, blue), screen);
+    });
+  }
+
+  if (V === 4) { // FOCUS
+    const push = io(seg(p, 0.04, 0.42)), z = 1 + push * 0.9, blur = push * 10, swap = seg(p, 0.3, 0.46), blue = io(seg(p, 0.4, 0.6)), move = io(seg(p, 0.44, 0.72));
+    // the camera pushes in on the building's middle, which slides to the centre of the screen
+    const ox = photo.onB.x, oy = photo.onB.y, tx = mix(0, W / 2 - ox, push), ty = mix(0, H / 2 - oy, push);
+    cx.save(); cx.translate(tx, ty); photoAt({ a: 1 - swap, s: z, blur }); cx.restore();
+    E.forEach((e) => {
+      const b = at(photo.onB, e);
+      const bx = ox + (b[0] - ox) * z + tx, by = oy + (b[1] - oy) * z + ty, m = at(photo.mid, e);
+      let x = mix(bx, m[0], move), y = mix(by, m[1], move), r = mix(r0 * z, rM, move);
+      if (end > 0) { const f = ending(e, end, [x, y]); x = f[0]; y = f[1]; r *= f[2]; }
+      const a = seg(swap, e.r * 0.5, e.r * 0.5 + 0.5);
+      dot(x + (1 - a) * (e.r2 - 0.5) * 30, y + (1 - a) * (e.r - 0.5) * 30, r, lerp3(e.ph, e.br, blue), a);
+    });
+  }
+  cx.globalAlpha = 1;
+}
+</script>
+</body>
+</html>
