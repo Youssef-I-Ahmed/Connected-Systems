@@ -45,7 +45,7 @@ export const PHOTOS = [
 ];
 export const pickPhoto = () => PHOTOS.find((p) => matchMedia(p.media).matches);
 
-export async function startJourney(root) {
+export async function startJourney(root, { services: SV = false } = {}) {
   const doc = document.documentElement;
   const offs = [], tickers = [];
   const on = (t, type, fn, o) => { t.addEventListener(type, fn, o); offs.push(() => t.removeEventListener(type, fn, o)); };
@@ -77,7 +77,7 @@ export async function startJourney(root) {
     E = await createJourney({
       canvas, stacked, photoSrc: pickPhoto().src, building: pickPhoto().building, markSrc: '/assets/mark.png',
       dotScale: 0.6, lensScale: 0.45, gridCols: [230, 420], lensDot: 0.55, trailR: LENS.r,
-      stackTop: () => root.querySelector('.jy-cta').getBoundingClientRect().bottom + 28,
+      stackTop: () => root.querySelector(SV ? '.jy-top' : '.jy-cta').getBoundingClientRect().bottom + 28,
     });
   } catch (e) { console.error(e); doc.classList.add('jy-static'); return stop; } // no WebGL: the plain photo hero
 
@@ -212,7 +212,7 @@ export async function startJourney(root) {
     // peel hover and how much to the dots' repel hole, so the two hand over smoothly instead of switching at a point.
     const HP = { hover: 0, repel: 0 };
     // the peel belongs to the photo: it is gone by the time the photo has turned to dots, and the hole takes over
-    const heroK = () => { const x = gsap.utils.clamp(0, 1, (U.uIso.value - 0.05) / 0.55); return 1 - x * x * (3 - 2 * x); };
+    const heroK = () => { if (SV) return 0; const x = gsap.utils.clamp(0, 1, (U.uIso.value - 0.05) / 0.55); return 1 - x * x * (3 - 2 * x); };
     const presence = (val, d = 0.4) => gsap.to(HP, { hover: val, repel: val, duration: d, overwrite: true });
     if (!finePointer) on(window, 'pointerdown', (e) => { if (heroK() > 0.5) return; E.pointerTo(e.clientX, e.clientY);
       gsap.timeline().to(HP, { repel: 1, duration: 0.25, overwrite: true }).to(HP, { repel: 0, duration: 1.2 }, 0.6); });
@@ -233,14 +233,23 @@ export async function startJourney(root) {
     }
 
     // ---------- intro ----------
-    const split = new SplitText(root.querySelector('h1'), { type: 'lines', linesClass: 'line', mask: 'lines' });
-    const intro = gsap.timeline({ defaults: { ease: 'expo.out' } })
+    // Services page: no photo. The dots gather into the mark, then open into the network, and the heading comes in.
+    if (SV) PU.uAlpha.value = 0;
+    const intro = SV ? gsap.timeline()
+      .to(U.uIso, { value: 1, duration: 0.9, ease: 'power1.out' }, 0)
+      .to(U.uMorph, { value: 1, duration: 1.6, ease: 'power1.inOut' }, 0)
+      .to(U.uMorph, { value: 2, duration: 1.5, ease: 'power1.inOut' }, 1.9)
+      .to(U.uLogoFade, { value: 1, duration: 0.7 }, 2.1)
+      .fromTo('.jy-top', { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.6, ease: 'expo.out' }, 2.6)
+      : null;
+    const split = SV ? null : new SplitText(root.querySelector('h1'), { type: 'lines', linesClass: 'line', mask: 'lines' });
+    const heroIntro = SV ? null : gsap.timeline({ defaults: { ease: 'expo.out' } })
       .to(PU.uReveal, { value: 1, duration: 1.6, ease: 'power3.inOut' }, 0)
       .from(split.lines, { yPercent: 110, duration: 1.1, stagger: 0.09 }, 0.3)
       .from('.jy-sub, .jy-cta > *', { y: 12, autoAlpha: 0, duration: 0.9, stagger: 0.08 }, 0.6);
     // touch screens (phones, tablets, anything without hover): every few seconds an unseen cursor traces the ∞ over
     // the building, so the hover happens on its own. Only while the photo is on screen and the page is in front.
-    if (!finePointer) {
+    if (!SV && !finePointer) {
       const trace = () => {
         if (dead || document.hidden || heroK() < 0.5) return;
         const r = E.buildingRect(), cx = (r.l + r.r) / 2, cy = (r.t + r.b) / 2, a = (r.r - r.l) * 0.44, b = (r.b - r.t) * 0.4 / 0.354;
@@ -252,15 +261,19 @@ export async function startJourney(root) {
             E.pointerTo(cx + a * cs / d, cy + b * sn * cs / d); } }, 0)
           .to(HP, { hover: 0, duration: 0.6 }, '-=0.5');
       };
-      intro.add(trace, 1.8);
+      heroIntro.add(trace, 1.8);
       const iv = setInterval(trace, AUTO.every * 1000); offs.push(() => clearInterval(iv));
     }
 
     // ---------- the one scroll ----------
-    const TOUR = 4.4; // timeline time where the services tour starts
+    const TOUR = SV ? 0 : 4.4; // timeline time where the services tour starts
     const st = gsap.timeline({ defaults: { ease: 'none' },
-      scrollTrigger: { trigger: pin, start: 'top top', end: () => '+=' + lastH * SCROLL.length, pin: true, scrub: 1, invalidateOnRefresh: true } });
-    st.to('.jy-copy', { y: -50, autoAlpha: 0, filter: 'blur(6px)', duration: 0.5, ease: 'power2.in' }, 0)
+      scrollTrigger: { trigger: pin, start: 'top top', end: () => '+=' + lastH * (SV ? 4.5 : SCROLL.length), pin: true, scrub: 1, invalidateOnRefresh: true } });
+    if (SV) st.to(S, { tour: 6, duration: 6 }, 0)                                         // Services page: only the tour and the close
+      .to(['.jy-top', '.jy-panel'], { autoAlpha: 0, duration: 0.3 }, 6.05)
+      .to(U.uEnd, { value: 1, duration: 1.2, ease: 'power1.inOut' }, 6.15)
+      .to({}, { duration: 0.5 }, 7.35);
+    else st.to('.jy-copy', { y: -50, autoAlpha: 0, filter: 'blur(6px)', duration: 0.5, ease: 'power2.in' }, 0)
       .to('.jy-wash', { autoAlpha: 0, duration: 0.4 }, 0)
       .to(U.uIso, { value: 1, duration: 0.5 }, 0.12)                                   // only the building stays, as dots
       .to(PU.uAlpha, { value: 0, duration: 0.55, ease: 'power1.inOut' }, 0.15)
@@ -290,7 +303,7 @@ export async function startJourney(root) {
     }
     // ---------- stages: one scroll moves you one stage, gliding there ----------
     // timeline times: hero, the building alone in dots, logo made, network, each service, the mark drawn again, the end (then the footer scrolls freely)
-    const STOPS = [0, 0.8, 2.15, 4.2, TOUR + 1, TOUR + 2, TOUR + 3, TOUR + 4, TOUR + 5, TOUR + 7.35, st.duration()];
+    const STOPS = SV ? [0, 1, 2, 3, 4, 5, 7.35, st.duration()] : [0, 0.8, 2.15, 4.2, TOUR + 1, TOUR + 2, TOUR + 3, TOUR + 4, TOUR + 5, TOUR + 7.35, st.duration()];
     if (SCROLL.snap && finePointer) { // a finger already flicks a stage at a time; gliding under it fought the finger and got stuck
       let timer = 0, gliding = false;
       const yAt = (t) => { const s = st.scrollTrigger; return s.start + (s.end - s.start) * (t / st.duration()); };
@@ -309,7 +322,7 @@ export async function startJourney(root) {
       offs.push(() => clearTimeout(timer));
     }
     ScrollTrigger.refresh();
-    if (saved) { intro.progress(1); lenis.resize(); scrollTo(0, saved); lenis.scrollTo(saved, { immediate: true, force: true }); ScrollTrigger.update(); } // resize: Lenis still has the height from before the pin
+    if (saved) { (intro || heroIntro).progress(1); lenis.resize(); scrollTo(0, saved); lenis.scrollTo(saved, { immediate: true, force: true }); ScrollTrigger.update(); } // resize: Lenis still has the height from before the pin
 
     // ---------- every frame ----------
     const cards = gsap.utils.toArray('.jy-card'), count = root.querySelector('.jy-count b');

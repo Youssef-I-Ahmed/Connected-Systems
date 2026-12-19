@@ -1,0 +1,26 @@
+/* Connect: the emblem in dots (contact-run.js) and the form's box → line fields. The rest of the page's look is in globals.css. */
+.contact aside { position: relative; overflow: hidden; }
+.contact aside h1, .contact aside p { position: relative; z-index: 1; }
+.contact .dc { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; pointer-events: none; }
+/* the emblem's box, so the dots can sit exactly over it; the picture itself shows only without the motion */
+.contact .emb { position: relative; display: block; max-inline-size: none; margin-block-start: 35px; inline-size: 145%; margin-inline-start: -26%; }
+.contact .emb img { display: block; margin: 0; inline-size: 100%; block-size: auto; }
+.contact.live .emb img { opacity: 0; }
+@media (max-width: 760px) { .contact .emb { inline-size: min(100%, 420px); margin: 25px auto 0; } }
+
+/* each field is a <label class="fld">: the input, then its label (.lb), which lifts out of the way once you type */
+.fx .fld { position: relative; display: block; min-inline-size: 0; }
+.fx .fld input, .fx .fld textarea { display: block; padding: 25px 15px 9px; outline: none;
+  transition: background .45s, border-color .45s, border-radius .45s, padding .45s; }
+.fx .lb { position: absolute; inset-inline-start: 16px; inset-block-start: 17px; font-size: 16px; line-height: 1.2; color: #69728a; pointer-events: none;
+  transform-origin: 0 0; white-space: nowrap; transition: transform .45s cubic-bezier(.2, .8, .2, 1), color .3s; }
+.fx .fld:focus-within .lb, .fx .fld :not(:placeholder-shown) + .lb { transform: translateY(-10px) scale(.76); color: var(--cs-indigo); }
+/* box → line: a soft box at rest; focus it and the box melts away into a single indigo line */
+.fx .fld:focus-within input, .fx .fld:focus-within textarea { background: transparent; border-color: transparent transparent var(--cs-indigo); border-radius: 0; border-bottom-width: 2px; }
+
+/* the button: indigo fills it from the left on hover */
+.fx .pill { position: relative; overflow: hidden; isolation: isolate; transition: color .35s, transform .2s, box-shadow .3s; }
+.fx .pill::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--cs-indigo); translate: -101% 0; transition: translate .5s cubic-bezier(.2, .8, .2, 1); }
+.fx .pill:hover { color: #fff; background: #e2e5f0; } .fx .pill:hover::before { translate: 0 0; }
+.fx .pill:focus-visible { outline: 2px solid var(--cs-indigo); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .fx * { transition-duration: .01s !important; } }

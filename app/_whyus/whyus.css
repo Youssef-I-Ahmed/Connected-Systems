@@ -1,0 +1,42 @@
+/* Why Us: the split title, then the six reasons beside a braid of dots. See whyus-run.js. */
+.wy-cv { position: fixed; inset: 0; z-index: 3; inline-size: 100%; block-size: 100svh; pointer-events: none; }
+.wy-eyebrow { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; letter-spacing: .16em; color: var(--cs-indigo); }
+.wy-eyebrow::before { content: ""; inline-size: 22px; block-size: 2px; border-radius: 2px; background: currentColor; }
+.wy-num { font-variant-numeric: tabular-nums; font-weight: 700; letter-spacing: .04em; }
+
+/* the split: WHY US? big in the middle; scrolling, the two words part to the corners and the paragraph rises */
+.wy-split { block-size: 165svh; }
+.wy-pin { position: sticky; inset-block-start: 0; block-size: 100svh; overflow: hidden; display: grid; place-items: center; }
+.wy-split h1 { grid-area: 1 / 1; display: flex; gap: .22em; margin: 0; font-size: clamp(84px, 19vw, 320px); line-height: .9; letter-spacing: -.06em; font-weight: 800; white-space: nowrap; color: var(--cs-ink); }
+.wy-split h1 span { display: inline-block; will-change: transform; }
+.wy-split h1 .w2 { color: var(--cs-indigo); }
+.wy-lead { grid-area: 1 / 1; inline-size: min(760px, 86vw); text-align: center; }
+.wy-lead p { margin: 18px 0 0; font-size: clamp(20px, min(2.3vw, 4vh), 34px); line-height: 1.32; letter-spacing: -.02em; font-weight: 600; color: var(--cs-ink); }
+.wy-lead .w { display: inline-block; }
+/* without the motion (reduced motion, or before it starts) the title and paragraph sit one above the other */
+.wy:not(.live) .wy-split { block-size: auto; }
+.wy:not(.live) .wy-pin { position: static; block-size: auto; min-block-size: 100svh; place-content: center; gap: 48px; padding: calc(var(--header-h) + 40px) var(--gutter) 60px; }
+.wy:not(.live) .wy-split h1, .wy:not(.live) .wy-lead { grid-area: auto; }
+.wy:not(.live) .wy-split h1 { font-size: clamp(64px, 14vw, 200px); justify-content: center; }
+
+/* the six reasons, left and right in turn */
+.wy-reasons { position: relative; padding-block-end: 4svh; }
+.wy-head { max-inline-size: var(--max); margin: 0 auto; padding: 0 var(--gutter) 8vh; display: flex; justify-content: space-between; }
+.wy-head .wy-num { color: var(--cs-muted); font-size: 14px; }
+.wy-items { max-inline-size: var(--max); margin: 0 auto; padding-inline: var(--gutter); }
+.wy-reasons article { min-block-size: 60svh; display: grid; align-content: center; inline-size: min(480px, 44%); }
+.wy-reasons article.r { margin-inline-start: auto; }
+.wy-reasons article .wy-num { font-size: 14px; color: var(--cs-indigo); transition: color .6s; }
+.wy-reasons h2 { margin: 12px 0 14px; font-size: clamp(30px, 3.4vw, 54px); line-height: 1.02; letter-spacing: -.045em; font-weight: 800; color: var(--cs-ink); }
+.wy-reasons article p { margin: 0; font-size: clamp(16px, 1.25vw, 19px); line-height: 1.55; color: var(--cs-muted); }
+/* with the motion, each reason lights up as the braid reaches it */
+.wy.live .wy-reasons article > * { opacity: .18; translate: 0 18px; transition: opacity .8s, translate 1s var(--ease-out); }
+.wy.live .wy-reasons article .wy-num { color: var(--cs-muted); }
+.wy.live .wy-reasons article.on > * { opacity: 1; translate: 0 0; }
+.wy.live .wy-reasons article.on .wy-num { color: var(--cs-indigo); }
+.wy.live .wy-reasons article.on h2 { transition-delay: .06s; } .wy.live .wy-reasons article.on p { transition-delay: .14s; }
+
+@media (max-width: 760px) {
+  .wy-reasons article { inline-size: auto; padding-inline-end: 96px; min-block-size: 40svh; align-content: start; }
+  .wy.live .wy-reasons article:last-child { padding-inline-end: 0; padding-block-end: 260px; }
+}
