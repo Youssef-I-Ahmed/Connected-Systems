@@ -38,7 +38,9 @@ const HOLE = { r: 0.6, push: 0.12 };
 const SCROLL = { length: 7, snap: true, glide: 1.1 };
 // ---- AUTO: on screens without hover the hover plays by itself ----
 // every  seconds between passes · trace: seconds one pass over the ∞ takes
-const AUTO = { every: 8, trace: 3 };
+// size   the traced figure, as a share of the building's width: a little inside its rings, so the trail stays on the emblem
+// trail  the trail's radius and how far its dots fly, against the mouse's (a finger's trail is smaller, and stays on the ∞)
+const AUTO = { every: 8, trace: 3.6, size: 0.43, trail: 0.6, push: 0.5, heal: 0.016 }; // heal: slower, so more of the lap shows at once
 // ---- PHOTOS: one per screen shape. building = where the ∞ sits in that photo (image uv), used to aim the scene ----
 // The queries match journey.tsx, which restarts the scene when the screen crosses one (an iPad turning, say).
 export const PHOTOS = [
@@ -53,13 +55,7 @@ export async function startJourney(root, { services: SV = false } = {}) {
   const offs = [], tickers = [];
   const on = (t, type, fn, o) => { t.addEventListener(type, fn, o); offs.push(() => t.removeEventListener(type, fn, o)); };
   let E = null, ctx = null, lenis = null, dead = false;
-  // Refresh keeps your place. The browser can't restore it by itself: it jumps before the pinned scene has its full height.
-  // So the place is saved on leaving and restored once the scene is built (only on a reload, not when coming from a link).
-  const KEY = 'cs-scroll' + location.pathname;
-  const reload = performance.getEntriesByType('navigation')[0]?.type === 'reload';
-  const saved = reload ? +sessionStorage.getItem(KEY) || 0 : 0;
-  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-  on(window, 'pagehide', () => sessionStorage.setItem(KEY, String(Math.round(scrollY))));
+  // A refresh always starts from the top (layout.tsx and site.tsx turn the browser's own restoring off on every page).
   const stop = () => {
     dead = true;
     offs.forEach((f) => f()); tickers.forEach((f) => gsap.ticker.remove(f));
@@ -67,9 +63,8 @@ export async function startJourney(root, { services: SV = false } = {}) {
     if (lenis) { lenis.destroy(); window.__csLenis = null; gsap.ticker.lagSmoothing(500, 33); }
     if (E) E.dispose();
     doc.classList.remove('jy-live', 'jy-static');
-    if ('scrollRestoration' in history) history.scrollRestoration = 'auto';
   };
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { doc.classList.add('jy-static'); if (saved) scrollTo(0, saved); return stop; }
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { doc.classList.add('jy-static'); return stop; }
 
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
   const stacked = () => matchMedia(STACKED).matches;
@@ -100,7 +95,8 @@ export async function startJourney(root, { services: SV = false } = {}) {
   ctx = gsap.context(() => {
     const setLens = () => { PU.uLensMode.value = 3; PU.uHole.value = LENS.fade; PU.uSmear.value = LENS.smear; // 3 = peel
       U.uPush.value = LENS.push; U.uLift.value = LENS.lift; U.uLensDot.value = LENS.dot; U.uPeel.value = LENS.density;
-      E.T.trailR = LENS.r; E.T.heal = LENS.heal;
+      E.T.trailR = LENS.r * (finePointer ? 1 : AUTO.trail); E.T.heal = finePointer ? LENS.heal : AUTO.heal;
+      if (!finePointer) U.uPush.value = LENS.push * AUTO.push;
       PU.uR.value = Math.min(E.L.Hw * 0.16, E.L.Ww * 0.2) * 0.45; };
     const setRR = () => { U.uRepelR.value = HOLE.r * U.uTS.value; U.uRepelK.value = HOLE.push; }; // the hole the cursor opens in the dots
     setLens(); setRR(); on(window, 'jy-resize', setLens); on(window, 'jy-resize', setRR);
@@ -135,25 +131,31 @@ export async function startJourney(root, { services: SV = false } = {}) {
     document.fonts.ready.then(() => !dead && relayout());
     aimLogo(); buildKeys();
 
-    // the names, drawn in dots beside each node (outward from the core; on phones, under the node)
+    // the names beside each node (outward from the core; on phones, under the node): they fly in as dots and settle as solid
+    // type; under the cursor a name turns back into dots, which give way around it
     const SIDES = ['top', 'left', 'left', 'right', 'right'];
     const DT = (() => {
       const group = new THREE.Group(); E.scene.add(group);
-      const mats = [];
+      const mats = [], boxes = []; // boxes: each name's corners (scene units, before the scale), for the hover
       const vs = `attribute vec3 aFrom; attribute float aD; uniform float uShow, uLit, uDpr, uRepel, uRR, uRK; uniform vec2 uMouse; varying float vA;
         void main(){ float k = smoothstep(aD, aD + .45, uShow); vec4 w = modelMatrix * vec4(mix(aFrom, position, k), 1.);
           float r = (1. - smoothstep(0., uRR, distance(w.xy, uMouse))) * uRepel; w.xy += normalize(w.xy - uMouse + 1e-4) * r * uRK * 1.08 * (.4 + aD);
           vec4 mv = viewMatrix * w; gl_Position = projectionMatrix * mv; gl_PointSize = (1.35 + uLit * .4) * uDpr * (10. / -mv.z); vA = k; }`;
-      const fs = `uniform float uLit, uVis; varying float vA; void main(){ float d = length(gl_PointCoord - .5); if (d > .5) discard;
-          vec3 c = mix(vec3(.082,.118,.537), vec3(.18,.62,.82), uLit); gl_FragColor = vec4(c, smoothstep(.5, .2, d) * vA * .95 * uVis); }`;
-      const clear = () => { group.children.forEach((p) => { p.geometry.dispose(); p.material.dispose(); }); group.clear(); mats.length = 0; };
+      const fs = `uniform float uLit, uVis, uShow, uDots; varying float vA; void main(){ float d = length(gl_PointCoord - .5); if (d > .5) discard;
+          vec3 c = mix(vec3(.082,.118,.537), vec3(.18,.62,.82), uLit); gl_FragColor = vec4(c, smoothstep(.5, .2, d) * vA * .95 * uVis * max(uDots, 1. - uShow)); }`;
+      // the solid name: the same type on a plane, shown once the dots have landed, hidden while it is in dots
+      const svs = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
+      const sfs = `uniform sampler2D uTex; uniform float uLit, uVis, uShow, uDots; varying vec2 vUv; void main(){
+          vec3 c = mix(vec3(.082,.118,.537), vec3(.18,.62,.82), uLit);
+          gl_FragColor = vec4(c, texture2D(uTex, vUv).a * uVis * smoothstep(.85, 1., uShow) * (1. - uDots)); }`;
+      const clear = () => { group.children.forEach((p) => { p.geometry.dispose(); p.material.uniforms.uTex?.value.dispose(); p.material.dispose(); }); group.clear(); mats.length = 0; boxes.length = 0; };
       function build() {
         if (dead) return;
         clear();
         const st = stacked();
         SERVICES.forEach((s, i) => {
           const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }), F = 72, LH = F * 1.15;
-          const font = `600 ${F}px ${getComputedStyle(document.body).fontFamily}`;
+          const font = `600 ${F}px ${getComputedStyle(document.body).fontFamily}`, font2 = `600 ${F * 2}px ${getComputedStyle(document.body).fontFamily}`;
           let side = st ? SIDES_ST[i] : SIDES[i];
           x.font = font;
           const tw = Math.max(...s.lines.map((l) => x.measureText(l).width)) * (st ? 0.0024 : 0.0019);
@@ -181,14 +183,24 @@ export async function startJourney(root, { services: SV = false } = {}) {
           }
           const g = new THREE.BufferGeometry();
           g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aFrom', new THREE.Float32BufferAttribute(from, 3)); g.setAttribute('aD', new THREE.Float32BufferAttribute(dl, 1));
-          const m = new THREE.ShaderMaterial({ uniforms: { uShow: { value: 0 }, uVis: { value: 0 }, uLit: { value: 0 }, uDpr: { value: E.renderer.getPixelRatio() }, uMouse: PU.uMouse, uRepel: U.uRepel, uRR: U.uRepelR, uRK: U.uRepelK }, vertexShader: vs, fragmentShader: fs, transparent: true, depthTest: false, depthWrite: false });
-          const pts = new THREE.Points(g, m); pts.renderOrder = 3; group.add(pts); mats.push(m);
+          const sh = { uShow: { value: 0 }, uVis: { value: 0 }, uLit: { value: 0 }, uDots: { value: 0 } };
+          const m = new THREE.ShaderMaterial({ uniforms: { ...sh, uDpr: { value: E.renderer.getPixelRatio() }, uMouse: PU.uMouse, uRepel: U.uRepel, uRR: U.uRepelR, uRK: U.uRepelK }, vertexShader: vs, fragmentShader: fs, transparent: true, depthTest: false, depthWrite: false });
+          const pts = new THREE.Points(g, m); pts.renderOrder = 3; group.add(pts); mats.push(sh);
+          // the solid name, drawn twice as large for sharp edges, on a plane exactly where its dots land
+          const c2 = document.createElement('canvas'), x2 = c2.getContext('2d'); c2.width = c.width * 2; c2.height = c.height * 2;
+          x2.font = font2; x2.textBaseline = 'middle'; x2.fillStyle = '#000'; x2.textAlign = x.textAlign;
+          s.lines.forEach((l, k) => x2.fillText(l, ax * 2, (F * 0.15 + LH * (k + 0.5)) * 2));
+          const tex = new THREE.CanvasTexture(c2); tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.anisotropy = E.renderer.capabilities.getMaxAnisotropy(); // mipmaps: from far away the type stays solid, not thinned out
+          const sm = new THREE.ShaderMaterial({ uniforms: { ...sh, uTex: { value: tex } }, vertexShader: svs, fragmentShader: sfs, transparent: true, depthTest: false, depthWrite: false });
+          const plane = new THREE.Mesh(new THREE.PlaneGeometry(Wd, Hd), sm); plane.position.set(ox + Wd / 2, oy, n.z); plane.renderOrder = 3; group.add(plane);
+          boxes.push([new THREE.Vector3(ox, oy - Hd / 2, n.z), new THREE.Vector3(ox + Wd, oy + Hd / 2, n.z)]);
         });
       }
       document.fonts.ready.then(build); on(window, 'jy-resize', build); offs.push(clear);
-      return { frame(net, cur, hot) {
+      return { boxes, frame(net, cur, hot) {
         group.scale.setScalar(U.uTS.value);
-        mats.forEach((m, i) => { m.uniforms.uVis.value = net; m.uniforms.uShow.value += ((net > 0.95 ? 1 : 0) - m.uniforms.uShow.value) * 0.06; m.uniforms.uLit.value += ((i === cur || i === hot ? 1 : 0) - m.uniforms.uLit.value) * 0.1; });
+        mats.forEach((m, i) => { m.uVis.value = net; m.uShow.value += ((net > 0.95 ? 1 : 0) - m.uShow.value) * 0.06; m.uLit.value += ((i === cur || i === hot ? 1 : 0) - m.uLit.value) * 0.1;
+          m.uDots.value += ((i === hot ? 1 : 0) - m.uDots.value) * 0.12; });
       } };
     })();
 
@@ -230,7 +242,10 @@ export async function startJourney(root, { services: SV = false } = {}) {
       on(window, 'pointermove', (e) => {
         E.pointerTo(e.clientX, e.clientY);
         presence(1);
-        hot = -1; if (netOn() && U.uEnd.value < 0.5) E.nodes.forEach((n, i) => { const [sx, sy] = screenOf(W3(n)); if (Math.hypot(sx - e.clientX, sy - e.clientY) < 56) hot = i; });
+        hot = -1; if (netOn() && U.uEnd.value < 0.5) E.nodes.forEach((n, i) => { const [sx, sy] = screenOf(W3(n)); if (Math.hypot(sx - e.clientX, sy - e.clientY) < 56) hot = i;
+          const b = DT.boxes[i]; if (!b) return; // or over its name
+          const [x0, y0] = screenOf(W3(b[0])), [x1, y1] = screenOf(W3(b[1]));
+          if (e.clientX > Math.min(x0, x1) - 8 && e.clientX < Math.max(x0, x1) + 8 && e.clientY > Math.min(y0, y1) - 8 && e.clientY < Math.max(y0, y1) + 8) hot = i; });
         canvas.classList.toggle('hot', hot >= 0);
       });
       on(document, 'pointerleave', () => { hot = -1; presence(0, 0.8); });
@@ -262,14 +277,16 @@ export async function startJourney(root, { services: SV = false } = {}) {
     if (!SV && !finePointer) {
       const trace = () => {
         if (dead || document.hidden || heroK() < 0.5) return;
-        const r = E.buildingRect(), cx = (r.l + r.r) / 2, cy = (r.t + r.b) / 2, a = (r.r - r.l) * 0.44, b = (r.b - r.t) * 0.4 / 0.354;
-        const o = { t: 0 };
+        // the emblem's right ring sits a little higher and wider than its left: the figure leans to match (tilt)
+        const r = E.buildingRect(), w = r.r - r.l, h = r.b - r.t, cx = r.l + w * 0.505, cy = r.t + h * 0.5, a = w * AUTO.size, b = h * 0.4 / 0.354;
+        // one whole lap at an even pace, starting and ending where the two rings cross (the lemniscate's middle, t = π/2),
+        // so the fade in and out land there and both rings are drawn all the way round
+        const at = (t) => { const sn = Math.sin(t), cs = Math.cos(t), d = 1 + sn * sn, x = a * cs / d; E.pointerTo(cx + x, cy + b * sn * cs / d - x * 0.07); };
+        const o = { t: Math.PI / 2 }; at(o.t);
         gsap.timeline()
-          .to(HP, { hover: 1, duration: 0.4 })
-          .to(o, { t: Math.PI * 2, duration: AUTO.trace, ease: 'sine.inOut', onUpdate: () => { // the lemniscate: the mark's own figure-eight
-            if (dead) return; const sn = Math.sin(o.t), cs = Math.cos(o.t), d = 1 + sn * sn;
-            E.pointerTo(cx + a * cs / d, cy + b * sn * cs / d); } }, 0)
-          .to(HP, { hover: 0, duration: 0.6 }, '-=0.5');
+          .to(HP, { hover: 1, duration: 0.15 })
+          .to(o, { t: Math.PI / 2 + Math.PI * 2, duration: AUTO.trace, ease: 'none', onUpdate: () => { if (!dead) at(o.t); } }, 0) // the mark's own figure-eight
+          .to(HP, { hover: 0, duration: 0.5 });
       };
       heroIntro.add(trace, 1.8);
       const iv = setInterval(trace, AUTO.every * 1000); offs.push(() => clearInterval(iv));
@@ -332,7 +349,6 @@ export async function startJourney(root, { services: SV = false } = {}) {
       offs.push(() => clearTimeout(timer));
     }
     ScrollTrigger.refresh();
-    if (saved) { (intro || heroIntro).progress(1); lenis.resize(); scrollTo(0, saved); lenis.scrollTo(saved, { immediate: true, force: true }); ScrollTrigger.update(); } // resize: Lenis still has the height from before the pin
 
     // ---------- every frame ----------
     const cards = gsap.utils.toArray('.jy-card'), count = root.querySelector('.jy-count b');
