@@ -25,3 +25,10 @@
 .sb-now { position: absolute; z-index: 2; inset-inline: var(--gutter); inset-block-end: clamp(70px, 13vh, 130px); text-align: center; pointer-events: none; }
 .sb-name { margin: 0; font-family: var(--font-brand); font-weight: 800; font-size: clamp(30px, 4.4vw, 64px); line-height: 1; letter-spacing: -.03em; color: var(--cs-ink); }
 .sb-line { margin: 12px 0 0; font-size: clamp(14px, 1.15vw, 17px); font-weight: 600; letter-spacing: .01em; transition: color .5s; }
+
+/* phones held sideways: the name low, under the smaller logo */
+@media (max-height: 480px) and (orientation: landscape) {
+  .sb-now { inset-block-end: 22px; }
+  .sb-name { font-size: 28px; }
+  .sb-line { margin-block-start: 6px; }
+}

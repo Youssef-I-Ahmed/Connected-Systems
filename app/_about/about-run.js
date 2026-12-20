@@ -33,8 +33,12 @@ export async function startAbout(root, cancelled = () => false) {
 
   const ctx = gsap.context(() => {
     // About: the mark beside the words (on phones: above them)
+    // on phones it sits in the space above the words and scrolls away with them, so the words never pass under it
+    const about = root.querySelector('.ab-about');
     F.add('mark', fieldImage(img, () => { const w = narrow() ? innerWidth * .86 : Math.min(innerWidth * .44, 640);
-      return { x: narrow() ? innerWidth / 2 : innerWidth * .72, y: narrow() ? innerHeight * .24 : innerHeight * .52, w }; }));
+      if (narrow()) { const r = about.getBoundingClientRect(), pt = parseFloat(getComputedStyle(about).paddingTop) || innerHeight * .46;
+        return { x: innerWidth / 2, y: r.top + pt * .52, w }; }
+      return { x: innerWidth * .72, y: innerHeight * .52, w }; }), { live: narrow() });
     // VISION / MISSION: the mark keeps the right, the words the left
     F.add('side', fieldImage(img, () => { const w = narrow() ? innerWidth * .8 : Math.min(innerWidth * .4, 600);
       return { x: narrow() ? innerWidth / 2 : innerWidth * .73, y: narrow() ? innerHeight * .3 : innerHeight * .52, w }; }));
