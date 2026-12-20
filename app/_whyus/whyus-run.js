@@ -58,7 +58,7 @@ export async function startWhyUs(root, cancelled = () => false) {
     gsap.set(w, { opacity: 0, y: 18 }); gsap.set(eb, { opacity: 0 });
     const SC = .3, M = () => (narrow() ? 20 : 60);
     const dx = (el, side) => { const c = el.offsetLeft + el.offsetWidth / 2, half = el.offsetWidth * SC / 2; return (side < 0 ? M() + half : innerWidth - M() - half) - c; };
-    const dy = (el, side) => { const c = el.offsetTop + el.offsetHeight / 2, half = el.offsetHeight * SC / 2, top = 90 + half, bot = innerHeight - (narrow() ? 110 : 120) - half; return (side < 0 ? top : bot) - c; };
+    const dy = (el, side) => { const c = el.offsetTop + el.offsetHeight / 2, half = el.offsetHeight * SC / 2, top = 90 + half, bot = innerHeight - (innerHeight <= 480 ? 24 : narrow() ? 110 : 120) - half; return (side < 0 ? top : bot) - c; };
     gsap.timeline({ scrollTrigger: { trigger: split, start: 'top top', end: 'bottom bottom', scrub: .7, invalidateOnRefresh: true } })
       .to(w1, { x: () => dx(w1, -1), y: () => dy(w1, -1), scale: SC, ease: 'power2.inOut', duration: 1 }, 0)
       .to(w2, { x: () => dx(w2, 1), y: () => dy(w2, 1), scale: SC, ease: 'power2.inOut', duration: 1 }, 0)
@@ -72,7 +72,9 @@ export async function startWhyUs(root, cancelled = () => false) {
   const N = narrow() ? 1200 : 2300, EMB = shape(mark, N), FOOT = shape(logo, N);
   let REV = [], W = 0, H = 0, dpr = 1, M = null, runMax = [], hits = [], E = { x: 0, y: 0, w: 1 };
   function build() {
-    dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr;
+    // the canvas's own size (100svh), not the window's: on a phone the window grows when the address bar hides, and
+    // drawing for that height into the smaller canvas squashed everything, so the emblem landed on the text
+    dpr = Math.min(devicePixelRatio || 1, 2); W = cv.clientWidth || innerWidth; H = cv.clientHeight || innerHeight; cv.width = W * dpr; cv.height = H * dpr;
     const sr = s.getBoundingClientRect(), top = (el) => el.getBoundingClientRect().top - sr.top, nw = narrow();
     const raw = [], marks = []; let last;
     const push = (q) => { raw.push(q); last = q; };
@@ -97,7 +99,12 @@ export async function startWhyUs(root, cancelled = () => false) {
     runMax = []; let m = -1e9; M.pts.forEach(([, y]) => { m = Math.max(m, y); runMax.push(m); });
   }
   build();
-  const onResize = () => build(); addEventListener('resize', onResize); ScrollTrigger.addEventListener('refresh', onResize);
+  // a phone's address bar showing or hiding only changes the height a little: not a real resize (rebuilding for it, on
+  // every scroll, made the page stutter). A new width, or a big change in height (turning the phone), is.
+  const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  let lastW = innerWidth, lastH = innerHeight;
+  const onResize = () => { if (!fine && innerWidth === lastW && Math.abs(innerHeight - lastH) < 200) return; lastW = innerWidth; lastH = innerHeight; build(); };
+  addEventListener('resize', onResize); ScrollTrigger.addEventListener('refresh', build);
   const P = Array.from({ length: N }, (_, i) => ({ u: Math.random(), v: 45 + Math.random() * 60, o: (Math.random() - .5) * 2, ph: Math.random() * 6.283, r: .9 + Math.random() * 1.1,
     d: Math.random(), strand: i % 2 ? 1 : -1, dx: 0, dy: 0 }));
   let head = 0, g = 0, gate = 0, fs = 0, lastT = 0, prevT = 0, boost = 0, raf = 0;
@@ -166,7 +173,7 @@ export async function startWhyUs(root, cancelled = () => false) {
 
   return () => {
     cancelAnimationFrame(raf); removeEventListener('resize', onResize); removeEventListener('pointermove', onMove);
-    ScrollTrigger.removeEventListener('refresh', onResize); vel.kill(); ctx.revert();
+    ScrollTrigger.removeEventListener('refresh', build); vel.kill(); ctx.revert();
     gsap.ticker.remove(lr); lenis.destroy(); if (window.__csLenis === lenis) delete window.__csLenis;
     ftMark.style.opacity = ''; root.classList.remove('live'); arts.forEach((a) => a.classList.remove('on'));
   };

@@ -24,6 +24,9 @@ gsap.registerPlugin(ScrollTrigger, SplitText);
 // To tune all of these live, open the home page with ?tune in the address (app/home/tune-panel.js).
 const LENS = { r: 0.046, heal: 0.028, smear: 0.08, fade: 0.4, push: 0.305, lift: 0, dot: 1.75, density: 4 }; // tuned with ?tune
 const STACKED = '(max-width: 600px), (max-aspect-ratio: 1/1)';
+// stacked screens (phones, upright tablets): each name sits outside the pentagon, never on its lines: above the top node
+// and the two upper corners, under the two lower corners
+const SIDES_ST = ['top', 'top', 'bottom', 'bottom', 'top'];
 // ---- HOLE: the circle the cursor opens in the dots (logo, network, end) ----
 // r     its size: how far from the cursor the dots react (world units, × the scene scale). Was 0.38.
 // push  how far they are pushed out = how big the empty middle is. Was 0.26.
@@ -115,11 +118,16 @@ export async function startJourney(root, { services: SV = false } = {}) {
     let K = [];
     function buildKeys() {
       const ts = U.uTS.value, st = stacked();
-      const visit = (n) => {
-        const w = W3(n), off = st ? new THREE.Vector3(0, -0.85 * ts, 0) : new THREE.Vector3(-1.45 * ts, -0.15 * ts, 0);
-        return { pos: w.clone().add(new THREE.Vector3(w.x * 0.12, w.y * 0.12 - (st ? 0.85 : 0.4) * ts, (st ? 6.4 : 4.4) * ts)), look: w.clone().add(off) };
+      // stacked: the node sits above the card; a name above its node brings the node down the screen, so the name
+      // stays clear of the SERVICES heading
+      // phones held sideways: the node nearer the middle, so a name beside it on the right stays on the screen
+      const sx = matchMedia('(max-height: 480px)').matches ? -0.8 : -1.45;
+      const visit = (n, i) => {
+        const w = W3(n), d = SIDES_ST[i] === 'top' ? 0.1 : 0.85, off = st ? new THREE.Vector3(0, -d * ts, 0) : new THREE.Vector3(sx * ts, -0.15 * ts, 0);
+        return { pos: w.clone().add(new THREE.Vector3(w.x * 0.12, w.y * 0.12 - (st ? d : 0.4) * ts, (st ? 6.4 : 4.4) * ts)), look: w.clone().add(off) };
       };
-      const far = st ? { pos: new THREE.Vector3(0, -0.6 * ts, 10 * Math.max(1, 9.6 * ts / E.L.Ww)), look: new THREE.Vector3(0, -0.6 * ts, 0) } : base;
+      // stacked overview: the whole pentagon and its names with room to spare (10.6 units across the screen)
+      const far = st ? { pos: new THREE.Vector3(0, -0.4 * ts, 10 * Math.max(1, 10.6 * ts / E.L.Ww)), look: new THREE.Vector3(0, -0.4 * ts, 0) } : base;
       K = [far, ...E.nodes.map(visit), far];
     }
     const relayout = () => { E.layout(); setLens(); setRR(); aimLogo(); buildKeys(); ScrollTrigger.refresh(); };
@@ -146,9 +154,9 @@ export async function startJourney(root, { services: SV = false } = {}) {
         SERVICES.forEach((s, i) => {
           const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }), F = 72, LH = F * 1.15;
           const font = `600 ${F}px ${getComputedStyle(document.body).fontFamily}`;
-          let side = st ? 'bottom' : SIDES[i]; // phones: always under the node (above it, the first one ran into the SERVICES heading)
+          let side = st ? SIDES_ST[i] : SIDES[i];
           x.font = font;
-          const tw = Math.max(...s.lines.map((l) => x.measureText(l).width)) * (st ? 0.0029 : 0.0019);
+          const tw = Math.max(...s.lines.map((l) => x.measureText(l).width)) * (st ? 0.0024 : 0.0019);
           const persp = 10 / (10 - E.nodes[i].z * U.uTS.value); // nodes nearer the camera spread wider on screen
           const half = E.L.Ww / 2 / U.uTS.value / persp - 0.2, nx = E.nodes[i].x;
           if ((side === 'left' && nx - 0.45 - tw < -half) || (side === 'right' && nx + 0.45 + tw > half)) side = 'bottom'; // no room beside it
@@ -160,8 +168,10 @@ export async function startJourney(root, { services: SV = false } = {}) {
           s.lines.forEach((l, k) => x.fillText(l, ax, F * 0.15 + LH * (k + 0.5)));
           // stacked (phones, upright tablets): as large as fits — at most 80% of what the camera sees at the node, 6.4 away
           const seen = 2 * 6.4 * Math.tan(THREE.MathUtils.degToRad(E.camera.fov / 2)) * (E.L.W / E.L.H);
-          const px = x.getImageData(0, 0, c.width, c.height).data, U2 = st ? Math.min(0.0029, 0.8 * seen / c.width) : 0.0019, pos = [], from = [], dl = [];
-          const n = E.nodes[i], Wd = c.width * U2, Hd = c.height * U2, gap = 0.45;
+          const px = x.getImageData(0, 0, c.width, c.height).data, U2 = st ? Math.min(0.0024, 0.7 * seen / c.width) : 0.0019, pos = [], from = [], dl = [];
+          const n = E.nodes[i], Wd = c.width * U2, Hd = c.height * U2;
+          // the upper corners' lines climb towards the top node: their names sit a little higher, off those lines
+          const corner = st && side === 'top' && i > 0, gap = corner ? 0.6 : 0.45;
           const ox = side === 'right' ? n.x + gap : side === 'left' ? n.x - gap - Wd : n.x - Wd / 2;
           const oy = side === 'top' ? n.y + gap + Hd / 2 : side === 'bottom' ? n.y - gap - Hd / 2 : n.y;
           for (let yy = 0; yy < c.height; yy += 2) for (let xx = 0; xx < c.width; xx += 2) {

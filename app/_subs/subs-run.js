@@ -78,8 +78,9 @@ export async function startSubs(root, cancelled = () => false) {
   let W = 0, H = 0, dpr = 1, pair = '', dirty = true;
   const layout = () => {
     dpr = Math.min(devicePixelRatio || 1, 2); W = pin.clientWidth; H = pin.clientHeight; cv.width = W * dpr; cv.height = H * dpr; gl.viewport(0, 0, cv.width, cv.height);
-    const scale = Math.min(W * (W < 700 ? .86 : .62) / .6, H * .36 / .24, 1500), step = scale / U; // px between two samples
-    gl.uniform1f(u.scale, scale * dpr); gl.uniform2f(u.res, cv.width, cv.height); gl.uniform2f(u.ctr, W / 2 * dpr, H * .46 * dpr);
+    // short screens (a phone held sideways): a smaller logo a little lower, between the heading and the name
+    const short = H <= 480, scale = Math.min(W * (W < 700 ? .86 : .62) / .6, H * (short ? .26 : .36) / .24, 1500), step = scale / U; // px between two samples
+    gl.uniform1f(u.scale, scale * dpr); gl.uniform2f(u.res, cv.width, cv.height); gl.uniform2f(u.ctr, W / 2 * dpr, H * (short ? .5 : .46) * dpr);
     // each dot about the gap between samples: they nearly touch, so the logo reads clearly and still shows its dots
     gl.uniform1f(u.size, Math.max(1.4, step * 1.02) * dpr); gl.uniform1f(u.jit, step * .18 * dpr);
     gl.uniform1f(u.rep, REP * dpr); gl.uniform1f(u.push, PUSH * dpr); dirty = true;

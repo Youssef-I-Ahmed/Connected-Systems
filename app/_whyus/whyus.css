@@ -38,5 +38,12 @@
 
 @media (max-width: 760px) {
   .wy-reasons article { inline-size: auto; padding-inline-end: 96px; min-block-size: 40svh; align-content: start; }
-  .wy.live .wy-reasons article:last-child { padding-inline-end: 0; padding-block-end: 260px; }
+  /* the last one keeps the right edge free too: the braid comes down it to draw the emblem under the text */
+  .wy.live .wy-reasons article:last-child { padding-block-end: 300px; }
+}
+
+/* phones held sideways: a smaller paragraph, so WHY and US? in the corners stay clear of it */
+@media (max-height: 480px) and (orientation: landscape) {
+  .wy-lead p { font-size: 15px; line-height: 1.38; margin-block-start: 10px; }
+  .wy-lead .wy-eyebrow { font-size: 11px; }
 }
