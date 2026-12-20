@@ -3,10 +3,13 @@
 .ab-eyebrow { display: inline-flex; align-items: center; gap: 10px; margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .16em; color: var(--cs-indigo); }
 .ab-eyebrow::before { content: ""; inline-size: 22px; block-size: 2px; border-radius: 2px; background: currentColor; }
 
-.ab-about { min-block-size: 100svh; max-inline-size: var(--max); margin-inline: auto; padding: calc(var(--header-h) + 10vh) var(--gutter) 10vh;
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-content: center; }
-.ab-about h1 { margin: 0 0 22px; font-size: clamp(56px, 8.5vw, 132px); line-height: .85; letter-spacing: -.055em; font-weight: 800; color: var(--cs-ink); }
-.ab-copy { margin: 28px 0 0; font-size: clamp(17px, 1.3vw, 21px); line-height: 1.6; color: var(--cs-ink); }
+/* About sits on a night-blue sky, so the ∞'s glitter shows; it runs on into the blue of VISION */
+.ab-about { min-block-size: 100svh; padding: calc(var(--header-h) + 10vh) max(var(--gutter), (100% - var(--max)) / 2 + var(--gutter)) 10vh;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-content: center;
+  background: radial-gradient(60% 70% at 72% 52%, rgb(24 38 150 / .55), rgb(10 15 69 / .35) 50%, transparent 100%), linear-gradient(to bottom, #05071f 72%, var(--cs-indigo)); }
+.ab-about .ab-eyebrow { color: var(--cs-signal); }
+.ab-about h1 { margin: 0 0 22px; font-size: clamp(56px, 8.5vw, 132px); line-height: .85; letter-spacing: -.055em; font-weight: 800; color: #fff; }
+.ab-copy { margin: 28px 0 0; font-size: clamp(17px, 1.3vw, 21px); line-height: 1.6; color: rgb(255 255 255 / .82); }
 
 .ab-vm { position: relative; block-size: 200vh; color: var(--cs-indigo); }
 .ab-vm-pin { position: sticky; inset-block-start: 0; block-size: 100svh; overflow: hidden; display: grid; align-content: center; padding: var(--header-h) var(--gutter) 40px; }
@@ -23,7 +26,8 @@
 .ab-vm.dark p { color: #fff; } .ab-vm.dark .ab-num { color: var(--cs-signal); }
 
 @media (max-width: 760px) {
-  .ab-about { grid-template-columns: 1fr; align-content: end; padding-block-start: 46vh; }
+  .ab-about { grid-template-columns: 1fr; align-content: end; padding-block-start: 46vh;
+    background: radial-gradient(90% 50% at 50% 26%, rgb(24 38 150 / .55), transparent 100%), linear-gradient(to bottom, #05071f 72%, var(--cs-indigo)); }
   .ab-vm-in { grid-template-columns: 1fr; align-items: start; }
   .ab-vm-pin { align-content: end; padding-block-end: 90px; }
 }

@@ -5,7 +5,13 @@
 //   F.W.mark = 1;  gsap.to(F.W, { mark: 0, line: 1 })   F.S: alpha, color, lit (per loop), size
 export function Field(canvas, { n = 6000 } = {}) {
   const cx = canvas.getContext('2d');
-  const P = Array.from({ length: n }, () => ({ x: NaN, y: NaN, vx: 0, vy: 0, a: Math.random(), b: Math.random(), c: Math.random(), g: Math.random(), sx: Math.random() - .5, sy: Math.random() - .5 }));
+  // per dot: a b c (where it sits in a shape), g, sx sy (scatter); and for the glitter: e h (how far it strays from the
+  // ribbon, and which way: most stay on it, a few drift out, so the edge is soft), lum (its own brightness), ts tp (its
+  // twinkle), k (its colour on a dark section: white, ice, cyan or periwinkle), big (one in fourteen is a sparkle)
+  const P = Array.from({ length: n }, () => { const q = Math.random();
+    return { x: NaN, y: NaN, vx: 0, vy: 0, a: Math.random(), b: Math.random(), c: Math.random(), g: Math.random(), sx: Math.random() - .5, sy: Math.random() - .5,
+      e: Math.random() ** 3.2, h: Math.random() * 6.283, lum: .25 + .75 * Math.random() ** 1.4, ts: .6 + Math.random() * 2.6, tp: Math.random() * 6.283,
+      k: q < .46 ? 0 : q < .74 ? 1 : q < .9 ? 2 : 3, big: Math.random() < .07 }; });
   const T = {}, W = {}, maker = {}, live = {};
   // dim / color: the two colours a dot moves between (by its loop being lit); white: how far all dots go to white (dark sections)
   const S = { alpha: 1, gather: 0, color: [21, 30, 137], dim: [205, 208, 239], litL: 1, litR: 1, white: 0, size: 1, scatter: 0, out: 0, darkEls: [], rigid: 0, fly: 0, flyFrom: '', flyTo: '',
@@ -18,32 +24,29 @@ export function Field(canvas, { n = 6000 } = {}) {
     g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.2, 'rgba(225,248,255,.95)'); g.addColorStop(.35, 'rgba(86,207,242,.45)'); g.addColorStop(1, 'rgba(86,207,242,0)');
     h.fillStyle = g; h.fillRect(0, 0, 64, 64); }
   const glows = [];
-  // aura: stardust around the ∞, as fine as its dots. Each mote keeps near one dot of the shape (so the aura follows the
-  // shape wherever it goes), circles it slowly at its own distance and twinkles, in white and cyan; motes near the
-  // running light's head shine brighter. Placed from the dots of the frame before.
-  const aura = { x0: 0, x1: 0, y0: 0, y1: 0, hx: 0, hy: 0, hn: 0, ok: false };
-  const motes = Array.from({ length: Math.round(n * .3) }, () => { const r = Math.random();
-    return { j: (Math.random() * n) | 0, d: 4 + r * r * 120, a: Math.random() * 6.283, w: (Math.random() - .5) * .5, tw: Math.random() * 6.283,
-      ts: .8 + Math.random() * 2.2, s: .5 + Math.random() * 1.1, white: Math.random() < .4 }; });
-  function drawAura(t) {
-    const k = S.glow * S.alpha * (1 - S.out) * (1 - S.fly) * (1 - S.scatter);
-    if (!aura.ok || k < .01) return;
-    const sc = Math.max(.5, Math.min(1.3, (aura.x1 - aura.x0) / 640)), hr = (aura.x1 - aura.x0) * .2;
-    for (const m of motes) {
-      const p = P[m.j]; if (isNaN(p.x)) continue;
-      const ang = m.a + t * m.w, x = p.x + Math.cos(ang) * m.d * sc, y = p.y + Math.sin(ang) * m.d * sc * .8;
-      let tw = Math.max(0, Math.sin(t * m.ts + m.tw)); tw = tw * tw;                       // twinkle
-      const far = 1 - Math.min(1, m.d / 130);                                             // denser and brighter near the shape
-      let hot = 0; if (aura.hn) { const dx = x - aura.hx, dy = y - aura.hy, dd = Math.sqrt(dx * dx + dy * dy); if (dd < hr) hot = 1 - dd / hr; }
-      const A = k * (.3 + .7 * tw) * (.3 + .7 * far) + k * hot * .8;
-      if (A < .02) continue;
-      const R = m.s * S.size * (1 + hot * .8 + tw * .4);
-      cx.globalAlpha = Math.min(1, A);
-      cx.fillStyle = m.white ? (hot > .2 ? '#ffffff' : '#8fdcf5') : '#2fb4e4'; // on the light page white motes read by their cyan sparkle
-      cx.beginPath(); cx.arc(x, y, R, 0, 6.283); cx.fill();
-      if (tw > .7 || hot > .4 || m.white) { const s2 = R * (m.white ? 6 : 5); cx.globalAlpha = Math.min(1, A) * (m.white ? .7 : .45); cx.drawImage(halo, x - s2, y - s2, s2 * 2, s2 * 2); } // a sparkle
-    }
-    cx.globalAlpha = 1;
+  // dark sections: the dots are glitter, as in a night sky. Each is a fine speck in white, ice, cyan or periwinkle that
+  // twinkles at its own pace; they add up where they crowd (so the ∞ glows where its ribbons cross), a soft light sits
+  // behind the ∞, and loose stardust drifts over the whole section
+  const PAL = ['255,255,255', '214,244,255', '86,207,242', '160,172,255'];
+  const D = { x: new Float32Array(n), y: new Float32Array(n), s: new Float32Array(n), a: new Float32Array(n), k: new Int8Array(n), c: new Array(n) };
+  const dust = Array.from({ length: 300 }, () => ({ u: Math.random(), v: Math.random(), s: .4 + Math.random() ** 3 * 1.4, ts: .3 + Math.random() * 1.6,
+    tp: Math.random() * 6.283, k: Math.random() < .6 ? 0 : Math.random() < .6 ? 1 : 3, dx: (Math.random() - .5) * 6, dy: (Math.random() - .5) * 4 }));
+  const sky = { x0: 0, x1: 0, y0: 0, y1: 0, ok: false };
+  function drawSky(t, dark, k) {                                             // the light behind the ∞ and the stardust, on dark sections only
+    if (!dark.length || k < .01) return;
+    cx.save(); cx.beginPath(); for (const r of dark) cx.rect(0, r.top, Wd, r.bottom - r.top); cx.clip();
+    cx.globalCompositeOperation = 'lighter';
+    if (sky.ok) { const mx = (sky.x0 + sky.x1) / 2, my = (sky.y0 + sky.y1) / 2, w = sky.x1 - sky.x0, rg = cx.createRadialGradient(mx, my, 0, mx, my, w * .75);
+      rg.addColorStop(0, `rgba(70,120,255,${.2 * k})`); rg.addColorStop(.35, `rgba(40,70,210,${.1 * k})`); rg.addColorStop(1, 'rgba(21,30,137,0)');
+      cx.fillStyle = rg; cx.fillRect(mx - w, my - w, w * 2, w * 2); }
+    for (const r of dark) { const h = r.bottom - r.top;
+      for (let ci = 0; ci < 4; ci++) { cx.fillStyle = `rgb(${PAL[ci]})`;
+        for (const m of dust) { if (m.k !== ci) continue;
+          const y = r.top + ((m.v + t * .002 * m.dy) % 1 + 1) % 1 * h; if (y < -4 || y > Hd + 4) continue;
+          const x = ((m.u + t * .002 * m.dx) % 1 + 1) % 1 * Wd;
+          let tw = .5 + .5 * Math.sin(t * m.ts + m.tp); tw *= tw;
+          cx.globalAlpha = k * (.1 + .45 * tw); cx.fillRect(x - m.s, y - m.s, m.s * 2, m.s * 2); } } }
+    cx.restore(); cx.globalAlpha = 1;
   }
 
   // fly: 0→1, the home page's flight from one shape to another: each dot leaves at its own moment and arcs over, so the
@@ -79,8 +82,7 @@ export function Field(canvas, { n = 6000 } = {}) {
     const dark = S.darkEls.map((el) => el.getBoundingClientRect()).filter((r) => r.bottom > 0 && r.top < Hd);
     glows.length = 0;
     const head = (t / S.lap) % 1;                                             // where the light is along the ∞
-    drawAura(t);
-    let bx0 = 1e9, bx1 = -1e9, by0 = 1e9, by1 = -1e9, hx = 0, hy = 0, hn = 0;
+    let bx0 = 1e9, bx1 = -1e9, by0 = 1e9, by1 = -1e9, dn = 0;
     for (let i = 0; i < n; i++) {
       const p = P[i]; let tx = 0, ty = 0, sh = 0, side = 0, rr = 0, ph = 0;
       for (const k of keys) { const q = T[k][i]; tx += q[0] * W[k]; ty += q[1] * W[k]; sh += q[2] * W[k]; side += q[3] * W[k]; rr += (q[4] || 1) * W[k]; ph += (q[5] || 0) * W[k]; }
@@ -102,32 +104,45 @@ export function Field(canvas, { n = 6000 } = {}) {
       const lit = S.litL + (S.litR - S.litL) * side;
       const a = S.alpha * (1 - S.out) * g * (.16 + .84 * lit) * (1 - S.scatter * .7);
       if (a < .01) continue;
-      const k = lit * (1 - sh * .5);
-      let r = S.dim[0] + (S.color[0] - S.dim[0]) * k, gg = S.dim[1] + (S.color[1] - S.dim[1]) * k, b = S.dim[2] + (S.color[2] - S.dim[2]) * k;
-      let wh = S.white; for (const d of dark) if (p.y > d.top && p.y < d.bottom) { wh = 1; break; }
-      r += (255 - r) * wh; gg += (255 - gg) * wh; b += (255 - b) * wh;
       // illumination: the light running round the ∞, bright at its head and fading along its tail
       let G = 0;
       if (S.glow > 0) {
         const behind = (head - ph + 1) % 1, ahead = (ph - head + 1) % 1;
         if (behind < S.tail) G = (1 - behind / S.tail) ** 1.6; else if (ahead < .02) G = 1 - ahead / .02;
         G *= S.glow * g * (1 - S.scatter) * (.55 + .45 * p.b);
-        if (G > .02) { // cyan along the tail, white at the head
-          const wt = G * G, cr = 86 + 169 * wt, cg = 207 + 48 * wt, cb = 242 + 13 * wt;
-          r += (cr - r) * G * .85; gg += (cg - gg) * G * .85; b += (cb - b) * G * .85;
-          if (G > .3 && p.g < .16) glows.push(p.x, p.y, G);                   // only some carry a halo
-          if (G > .75) { hx += p.x; hy += p.y; hn++; }
-        }
       }
       if (p.x < bx0) bx0 = p.x; if (p.x > bx1) bx1 = p.x; if (p.y < by0) by0 = p.y; if (p.y > by1) by1 = p.y;
+      let onDark = S.white > .5; for (const d of dark) if (p.y > d.top && p.y < d.bottom) { onDark = true; break; }
+      if (onDark) {                                                           // glitter: drawn below, all together
+        let tw = .5 + .5 * Math.sin(t * p.ts + p.tp); tw *= tw;
+        D.x[dn] = p.x; D.y[dn] = p.y; D.s[dn] = R * rr * (p.big ? 1.15 : .32 + .42 * p.lum) * (1 + G * .5);
+        D.a[dn] = Math.min(1, a * p.lum * (.3 + .7 * tw) * (p.big ? 1.2 : 1) + G * .75);
+        if (G > .05) { const wt = G * G; D.k[dn] = -1; D.c[dn] = `rgb(${86 + 169 * wt | 0},${207 + 48 * wt | 0},${242 + 13 * wt | 0})`; // cyan tail, white head
+          if (G > .45 && p.g < .08) glows.push(p.x, p.y, G); }
+        else D.k[dn] = p.k;
+        dn++; continue;
+      }
+      const k = lit * (1 - sh * .5);
+      let r = S.dim[0] + (S.color[0] - S.dim[0]) * k, gg = S.dim[1] + (S.color[1] - S.dim[1]) * k, b = S.dim[2] + (S.color[2] - S.dim[2]) * k;
+      if (G > .02) { const wt = G * G, cr = 86 + 169 * wt, cg = 207 + 48 * wt, cb = 242 + 13 * wt; r += (cr - r) * G * .85; gg += (cg - gg) * G * .85; b += (cb - b) * G * .85; }
       cx.globalAlpha = Math.min(1, a + G * .6); cx.fillStyle = `rgb(${r | 0},${gg | 0},${b | 0})`;
       cx.beginPath(); cx.arc(p.x, p.y, R * rr * (.75 + .45 * (1 - sh)) * (1 + G * .5), 0, 6.283); cx.fill();
     }
-    aura.ok = bx1 > bx0; Object.assign(aura, { x0: bx0, x1: bx1, y0: by0, y1: by1, hn });
-    if (hn) { aura.hx = hx / hn; aura.hy = hy / hn; }
-    // the lit dots' halos, drawn over the field
-    const hs = 12 * S.size;
-    for (let i = 0; i < glows.length; i += 3) { const G = glows[i + 2], s2 = hs * (.6 + G); cx.globalAlpha = G * .6 * (1 - S.out); cx.drawImage(halo, glows[i] - s2, glows[i + 1] - s2, s2 * 2, s2 * 2); }
+    sky.ok = bx1 > bx0; Object.assign(sky, { x0: bx0, x1: bx1, y0: by0, y1: by1 });
+    drawSky(t, dark, S.alpha * (1 - S.out) * Math.min(1, S.gather) * (1 - S.fly * .8) * (1 - S.scatter));
+    if (dn) {                                                                 // the glitter adds up where it crowds
+      cx.globalCompositeOperation = 'lighter';
+      for (let ci = -1; ci < 4; ci++) {
+        if (ci >= 0) cx.fillStyle = `rgb(${PAL[ci]})`;
+        for (let i = 0; i < dn; i++) { if (D.k[i] !== ci) continue; if (ci < 0) cx.fillStyle = D.c[i];
+          const s = D.s[i]; cx.globalAlpha = D.a[i];
+          if (s > 1.3) { cx.beginPath(); cx.arc(D.x[i], D.y[i], s, 0, 6.283); cx.fill(); } else cx.fillRect(D.x[i] - s, D.y[i] - s, s * 2, s * 2); }
+      }
+      // the light's head: a few soft halos
+      const hs = 7 * S.size;
+      for (let i = 0; i < glows.length; i += 3) { const G = glows[i + 2], s2 = hs * (.5 + G); cx.globalAlpha = G * .5 * (1 - S.out); cx.drawImage(halo, glows[i] - s2, glows[i + 1] - s2, s2 * 2, s2 * 2); }
+      cx.globalCompositeOperation = 'source-over';
+    }
     cx.globalAlpha = 1;
   }
   raf = requestAnimationFrame(() => { size(); raf = requestAnimationFrame(frame); });
@@ -143,7 +158,8 @@ export const fieldImage = (img, box, { cols = 150 } = {}) => {
   const A = img.width / img.height, path = markPath(A);
   for (let y = 0; y < h; y++) for (let x = 0; x < cols; x++) { const k = (y * cols + x) * 4; if (d[k + 3] > 150) L.push([x / cols, y / h, (d[k] * .3 + d[k + 1] * .59 + d[k + 2] * .11) / 255, path((x + .5) / cols, (y + .5) / h)]); }
   return (P) => { const B = box(), bh = B.w / A, step = B.w / cols;
-    return P.map((p) => { const q = L[(p.a * L.length) | 0]; return [B.x + (q[0] - .5) * B.w + (p.b - .5) * step * .4, B.y + (q[1] - .5) * bh + (p.c - .5) * step * .4, q[2], q[0] > .5 ? 1 : 0, step / 3.2, q[3]]; }); };
+    return P.map((p) => { const q = L[(p.a * L.length) | 0]; const o = p.e * step * 7;                                       // a few stray off the ribbon: a soft edge
+      return [B.x + (q[0] - .5) * B.w + (p.b - .5) * step * .4 + Math.cos(p.h) * o, B.y + (q[1] - .5) * bh + (p.c - .5) * step * .4 + Math.sin(p.h) * o, q[2], q[0] > .5 ? 1 : 0, step / 3.2, q[3]]; }); };
 };
 // where a point of the mark (u, v in 0..1 of /assets/mark.png) sits along its ∞, 0..1: the nearest point of a figure-eight
 // fitted to the mark's ribbon (centred where the ribbons cross, tilted up to the right like the mark)

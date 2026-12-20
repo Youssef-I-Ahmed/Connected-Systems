@@ -1,4 +1,4 @@
-// About page · the ∞ in dots beside the About text, with a light that runs round it along the ribbon; it moves aside for VISION (on blue, the dots turn white) and MISSION
+// About page · the ∞ in glittering dots on a night-blue sky beside the About text, with a light that runs round it along the ribbon; it moves aside for VISION (on blue, the dots turn white) and MISSION
 // (on white, indigo again: each dot takes the colour of the section under it), then, as on the home page, each dot flies
 // down into the footer's logo. Tuned in public/about-lab/g-lobes.html.
 import { gsap } from 'gsap';
@@ -28,7 +28,7 @@ export async function startAbout(root, cancelled = () => false) {
 
   const canvas = root.querySelector('.ab-dots');
   const narrow = () => innerWidth <= 760;
-  const F = Field(canvas, { n: narrow() ? 4200 : 7000 });
+  const F = Field(canvas, { n: narrow() ? 7000 : 12000 });
   const sec = { v: root.querySelector('.ab-vm.v'), m: root.querySelector('.ab-vm.m') };
 
   const ctx = gsap.context(() => {
@@ -45,7 +45,7 @@ export async function startAbout(root, cancelled = () => false) {
     // the footer's logo: follows the page as it scrolls
     F.add('foot', fieldImage(img, () => { const r = ftMark.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width }; }), { live: true });
     F.W.mark = 1;
-    F.S.darkEls = [sec.v];                            // each dot is white over the blue VISION, indigo everywhere else
+    F.S.darkEls = [root.querySelector('.ab-about'), sec.v]; // over the night-blue About and the blue VISION the dots are glitter; indigo on white
     F.S.flyFrom = 'side'; F.S.flyTo = 'foot';
 
     gsap.to(F.S, { gather: 1, duration: 1.6, ease: 'power2.out', delay: .2 });
