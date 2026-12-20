@@ -16,10 +16,10 @@
 .sb-pin canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; pointer-events: none; }
 /* the marks: all stacked in the middle, the one in front shown. subs-run.js sizes and fades them with the dots;
    before it runs, the CSS sizes match its layout closely */
-.sb-marks img { position: absolute; inset-inline-start: 50%; inset-block-start: 46%; inline-size: calc(var(--w) * min(103.3vw, 133.3vh, 1500px)); block-size: auto;
+.sb-marks img { position: absolute; inset-inline-start: 50%; inset-block-start: 46%; inline-size: calc(var(--w) * min(103.3vw, 120.8vh, 1500px)); block-size: auto;
   translate: -50% -50%; opacity: 0; user-select: none; -webkit-user-drag: none; }
 .sb-marks img.on { opacity: 1; }
-@media (max-width: 699px) { .sb-marks img { inline-size: calc(var(--w) * min(143.3vw, 133.3vh, 1500px)); } }
+@media (max-width: 699px) { .sb-marks img { inline-size: calc(var(--w) * min(143.3vw, 120.8vh, 1500px)); } }
 .sb-now { position: absolute; z-index: 2; inset-inline: var(--gutter); inset-block-end: clamp(70px, 13vh, 130px); text-align: center; pointer-events: none; }
 .sb-name { margin: 0; font-family: var(--font-brand); font-weight: 800; font-size: clamp(30px, 4.4vw, 64px); line-height: 1; letter-spacing: -.03em; color: var(--cs-ink); }
 .sb-line { margin: 12px 0 0; font-size: clamp(14px, 1.15vw, 17px); font-weight: 600; letter-spacing: .01em; transition: color .5s; }
@@ -32,7 +32,7 @@
 
 /* phones held sideways: the name low, under the smaller mark */
 @media (max-height: 480px) and (orientation: landscape) {
-  .sb-marks img { inset-block-start: 50%; inline-size: calc(var(--w) * min(103.3vw, 108.3vh, 1500px)); }
+  .sb-marks img { inset-block-start: 50%; inline-size: calc(var(--w) * min(103.3vw, 100vh, 1500px)); }
   .sb-now { inset-block-end: 22px; }
   .sb-name { font-size: 28px; }
   .sb-line { margin-block-start: 6px; }

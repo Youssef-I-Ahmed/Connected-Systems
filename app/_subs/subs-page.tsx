@@ -1,5 +1,5 @@
 'use client';
-// Subsidiaries: each company's real logo mark (public/assets/subs/mark-N.svg, redrawn sharp from the logo files), one
+// Subsidiaries: each company's real logo mark (public/assets/subs/mark-N.svg, the official logo files cropped to the mark), one
 // at a time; scrolling, the mark breaks into fine dots in its own colours, the dots gather into the next mark, and the
 // real mark takes over again. Under the cursor the mark gives way in dots. The motion lives in ./subs-run.js (WebGL);
 // with reduced motion the page is a plain list of the eight logos. Names and lines are the ones the logos carry.
@@ -17,8 +17,8 @@ const SUBS: [string, string, string][] = [
   ['Systems', 'Technology & Digital Innovation', '#151E89'],
 ];
 
-// each mark's width, in the units subs-run.js lays them out in (its width in the logo file's pixels / 250)
-const MARK_W = [0.628, 0.536, 0.548, 0.524, 0.532, 0.532, 0.536, 0.56];
+// each mark's width, in the units subs-run.js lays them out in (its SVG width / 250)
+const MARK_W = [0.7113, 0.602, 0.6207, 0.5947, 0.5987, 0.602, 0.602, 0.6347];
 
 export function SubsidiariesPage() {
   const root = useRef<HTMLDivElement>(null);

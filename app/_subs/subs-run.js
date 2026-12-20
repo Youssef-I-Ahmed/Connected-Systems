@@ -13,15 +13,17 @@ gsap.registerPlugin(ScrollTrigger);
 const UP = 2.6, U = 250 * UP, REP = 95, PUSH = 30;
 const load = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
 
-// the marks are SVGs drawn 8× the logo files' pixels (scripts/trace-marks.py); one unit here = 250 of those pixels
-const SVG_UP = 8;
+// the marks are the official logo SVGs, framed on the mark (the name below is set in real type); one unit here = 250 SVG units
+const SVG_UP = 1;
 // a mark → points about the mark's centre with their colours, and its size in units (w, h)
 function sample(im) {
   const sw = im.naturalWidth / SVG_UP, sh = im.naturalHeight / SVG_UP, w = Math.round(sw * UP), h = Math.round(sh * UP), c = document.createElement('canvas');
   c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true });
   g.drawImage(im, 0, 0, w, h);
   const d = g.getImageData(0, 0, w, h).data, pts = [];
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = (y * w + x) * 4; if (d[o + 3] > 120) pts.push([(x - w / 2) / U, (y - h / 2) / U, d[o] / 255, d[o + 1] / 255, d[o + 2] / 255]); }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = (y * w + x) * 4; const a = d[o + 3] / 255;
+    // see-through parts (Capital's bar, Potential's fading dashes): the colour they show over the page's near-white
+    if (a > .16) pts.push([(x - w / 2) / U, (y - h / 2) / U, (d[o] * a + 246 * (1 - a)) / 255, (d[o + 1] * a + 249 * (1 - a)) / 255, (d[o + 2] * a + 253 * (1 - a)) / 255]); }
   pts.sort((p, q) => (p[0] + p[1] * .35) - (q[0] + q[1] * .35));
   return Object.assign(pts, { w: sw / 250, h: sh / 250 });
 }
@@ -80,7 +82,7 @@ export async function startSubs(root, cancelled = () => false) {
   const layout = () => {
     dpr = Math.min(devicePixelRatio || 1, 2); W = pin.clientWidth; H = pin.clientHeight; cv.width = W * dpr; cv.height = H * dpr; gl.viewport(0, 0, cv.width, cv.height);
     // short screens (a phone held sideways): a smaller logo a little lower, between the heading and the name
-    const short = H <= 480, scale = Math.min(W * (W < 700 ? .86 : .62) / .6, H * (short ? .26 : .32) / .24, 1500), step = scale / U; // px between two samples
+    const short = H <= 480, scale = Math.min(W * (W < 700 ? .86 : .62) / .6, H * (short ? .24 : .29) / .24, 1500), step = scale / U; // px between two samples
     SC = scale; CX = W / 2; CY = H * (short ? .5 : .46);
     gl.uniform1f(u.scale, scale * dpr); gl.uniform2f(u.res, cv.width, cv.height); gl.uniform2f(u.ctr, CX * dpr, CY * dpr);
     // the real marks sit exactly where their dots do
