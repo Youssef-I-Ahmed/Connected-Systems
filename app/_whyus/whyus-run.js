@@ -129,9 +129,6 @@ export async function startWhyUs(root, cancelled = () => false) {
     want = line < yS && dp === 0 ? Math.min(want, hits[5]) : hits[5] + dp * (total - hits[5]);
     // the head never races on a gentle scroll (1500px a second at most), but the further behind it falls the faster it
     // may go, so it never trails far behind you; timed in seconds, not frames, so a busy screen keeps up as well
-    // on touch screens the braid only ever moves on: scrolling back up no longer unpicks the emblem dot by dot (on a
-    // phone, a finger going up and down undid and redrew it over the text)
-    if (!fine) want = Math.max(want, head);
     const dh = (want - head) * (1 - Math.exp(-rdt * 7)); head += Math.sign(dh) * Math.min(Math.abs(dh), Math.max(1500, Math.abs(want - head) * 8) * rdt);
     const done = head >= total - 6; g += ((done ? 1 : 0) - g) * .035;
     arts.forEach((a, i) => a.classList.toggle('on', head >= hits[i] - 2));
