@@ -15,7 +15,12 @@ export function Field(canvas, { n = 6000 } = {}) {
   const T = {}, W = {}, maker = {}, live = {};
   // dim / color: the two colours a dot moves between (by its loop being lit); white: how far all dots go to white (dark sections)
   const S = { alpha: 1, gather: 0, color: [21, 30, 137], dim: [205, 208, 239], litL: 1, litR: 1, white: 0, size: 1, scatter: 0, out: 0, darkEls: [], rigid: 0, fly: 0, flyFrom: '', flyTo: '',
-    glow: 0, lap: 3.6, every: 8, tail: .28 };
+    glow: 0, lap: 3.6, every: 8, tail: .28,
+    mode: 'lap', speed: 1, light: 1, aura: 1, whiteLight: 1, whiteAura: 1 };
+  // mode 'breathe' (chosen in public/glow-lab/b-breathe.html): no running light. The whole ∞ and the aura round it
+  // breathe slowly together, brightest at the crossing and fading out along the loops. speed: breaths are 5.5 s / speed.
+  // light / aura: how strong, on dark sections · whiteLight / whiteAura: the same on white, where the light shows as
+  // deeper colour, bigger dots and a soft indigo shadow rather than a glow
   // every: seconds between laps: the light runs one lap (lap seconds), goes out, and the aura round the ∞ flashes;
   // then all rests until the next lap
   // glow: the illumination, 0..1: a light runs round the ∞, along the ribbon, lighting the dots it passes in the brand's
@@ -51,6 +56,9 @@ export function Field(canvas, { n = 6000 } = {}) {
   { const h = haloL.getContext('2d'), g = h.createRadialGradient(32, 32, 0, 32, 32, 32);
     g.addColorStop(0, 'rgba(40,120,255,.9)'); g.addColorStop(.3, 'rgba(56,190,245,.5)'); g.addColorStop(1, 'rgba(86,207,242,0)'); h.fillStyle = g; h.fillRect(0, 0, 64, 64); }
   const glowsL = [];
+  const haloI = document.createElement('canvas'); haloI.width = haloI.height = 64; // breathe, on white: a soft indigo shadow, no white core
+  { const h = haloI.getContext('2d'), g = h.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(40,50,160,.55)'); g.addColorStop(.4, 'rgba(40,50,160,.18)'); g.addColorStop(1, 'rgba(40,50,160,0)'); h.fillStyle = g; h.fillRect(0, 0, 64, 64); }
   function drawLight(t, dark, k, flash) {
     if (!sky.ok || k < .01) return;
     cx.save(); cx.beginPath(); cx.rect(0, 0, Wd, Hd); for (const r of dark) if (r.bottom - r.top > Hd * .5) cx.rect(0, r.top, Wd, r.bottom - r.top); cx.clip('evenodd'); // not the short fade, so no edge
@@ -130,9 +138,13 @@ export function Field(canvas, { n = 6000 } = {}) {
     // the light: one lap, then it goes out and the aura flashes, then rest until the next lap
     const cyc = t % S.every, u = cyc / S.lap, head = u % 1;                   // where the light is along the ∞
     const run = u < 1 ? Math.min(1, u / .06) : Math.max(0, 1 - (u - 1) * S.lap / .35);
-    const tf = cyc - S.lap, flash = S.glow * (tf > 0 ? Math.min(1, tf / .12) * Math.exp(-tf * 1.8) : 0);
+    const tf = cyc - S.lap, BR = S.mode === 'breathe';
+    const br = BR ? .5 - .5 * Math.cos(t * 6.283 * S.speed / 5.5) : 0;        // the breath, 0..1
+    // breathing, the aura swells and fades with the breath (the same knob the lap's flash turns)
+    const flash = BR ? S.glow * br * 1.25 * S.aura : S.glow * (tf > 0 ? Math.min(1, tf / .12) * Math.exp(-tf * 1.8) : 0);
+    const bcx = (sky.x0 + sky.x1) / 2, bcy = (sky.y0 + sky.y1) / 2, bw = Math.max(1, sky.x1 - sky.x0);
     const kk = S.alpha * (1 - S.out) * Math.min(1, S.gather) * (1 - S.fly * .8) * (1 - S.scatter);
-    drawLight(t, dark, kk, flash);                                            // behind the dots on white
+    drawLight(t, dark, kk, BR ? flash * S.whiteAura / Math.max(.01, S.aura) : flash);                                            // behind the dots on white
     let bx0 = 1e9, bx1 = -1e9, by0 = 1e9, by1 = -1e9, dn = 0;
     for (let i = 0; i < n; i++) {
       const p = P[i]; let tx = 0, ty = 0, sh = 0, side = 0, rr = 0, ph = 0;
@@ -156,19 +168,22 @@ export function Field(canvas, { n = 6000 } = {}) {
       const a = S.alpha * (1 - S.out) * g * (.16 + .84 * lit) * (1 - S.scatter * .7);
       if (a < .01) continue;
       // illumination: the light running round the ∞, bright at its head and fading along its tail
+      let onDark = S.white > .5; for (const d of dark) if (p.y > d.top && p.y < d.bottom) { onDark = true; break; }
       let G = 0;
-      if (S.glow > 0) {
+      if (BR && S.glow > 0 && sky.ok) {                                      // breathe: strongest at the crossing
+        G = Math.min(1, (onDark ? S.light : S.whiteLight) * (.15 + .55 * br) * Math.max(0, 1 - Math.hypot(p.x - bcx, p.y - bcy) / (bw * .5) * .9));
+        G *= S.glow * g * (1 - S.scatter);
+      } else if (S.glow > 0) {
         const behind = (head - ph + 1) % 1, ahead = (ph - head + 1) % 1;
         if (behind < S.tail) G = (1 - behind / S.tail) ** 1.6; else if (ahead < .02) G = 1 - ahead / .02;
         G *= S.glow * run * g * (1 - S.scatter) * (.55 + .45 * p.b);
       }
       if (p.x < bx0) bx0 = p.x; if (p.x > bx1) bx1 = p.x; if (p.y < by0) by0 = p.y; if (p.y > by1) by1 = p.y;
-      let onDark = S.white > .5; for (const d of dark) if (p.y > d.top && p.y < d.bottom) { onDark = true; break; }
       if (onDark) {                                                           // glitter: drawn below, all together
         let tw = .5 + .5 * Math.sin(t * p.ts + p.tp); tw *= tw;
         D.x[dn] = p.x; D.y[dn] = p.y; D.s[dn] = R * rr * (p.big ? 1.15 : .32 + .42 * p.lum) * (1 + G * .5);
         D.a[dn] = Math.min(1, a * p.lum * (.3 + .7 * tw) * (p.big ? 1.2 : 1) * (1 + flash * .6) + G * .75);
-        if (G > .05) { const wt = G * G; D.k[dn] = -1; D.c[dn] = `rgb(${86 + 169 * wt | 0},${207 + 48 * wt | 0},${242 + 13 * wt | 0})`; // cyan tail, white head
+        if (G > .05) { const wt = BR ? Math.min(1, G * 1.6) : G * G; D.k[dn] = -1; D.c[dn] = `rgb(${86 + 169 * wt | 0},${207 + 48 * wt | 0},${242 + 13 * wt | 0})`; // cyan tail, white head (breathe: white)
           if (G > .45 && p.g < .08) glows.push(p.x, p.y, G); }
         else D.k[dn] = p.k;
         dn++; continue;
@@ -176,15 +191,16 @@ export function Field(canvas, { n = 6000 } = {}) {
       const k = lit * (1 - sh * .5);
       let r = S.dim[0] + (S.color[0] - S.dim[0]) * k, gg = S.dim[1] + (S.color[1] - S.dim[1]) * k, b = S.dim[2] + (S.color[2] - S.dim[2]) * k;
       // on white: the light goes cyan along its tail and bright blue at its head; the flash turns the ∞ a brighter blue
-      if (G > .02) { const wt = G * G, cr = 30 + 10 * wt, cg = 180 - 80 * wt, cb = 238 + 17 * wt; r += (cr - r) * G; gg += (cg - gg) * G; b += (cb - b) * G;
+      if (BR && G > .02) { r += (21 - r) * G; gg += (30 - gg) * G; b += (137 - b) * G; if (G > .35 && p.g < .12) glowsL.push(p.x, p.y, G); } // breathe: deep indigo
+      else if (G > .02) { const wt = G * G, cr = 30 + 10 * wt, cg = 180 - 80 * wt, cb = 238 + 17 * wt; r += (cr - r) * G; gg += (cg - gg) * G; b += (cb - b) * G;
         if (G > .35 && p.g < .12) glowsL.push(p.x, p.y, G); }
-      if (flash > .01) { const fl = flash * .55 * (.5 + .5 * p.lum); r += (45 - r) * fl; gg += (110 - gg) * fl; b += (250 - b) * fl; }
+      if (flash > .01 && !BR) { const fl = flash * .55 * (.5 + .5 * p.lum); r += (45 - r) * fl; gg += (110 - gg) * fl; b += (250 - b) * fl; }
       cx.globalAlpha = Math.min(1, a + G * .6); cx.fillStyle = `rgb(${r | 0},${gg | 0},${b | 0})`;
       cx.beginPath(); cx.arc(p.x, p.y, R * rr * (.75 + .45 * (1 - sh)) * (1 + G * .8 + flash * .25), 0, 6.283); cx.fill();
     }
     sky.ok = bx1 > bx0; Object.assign(sky, { x0: bx0, x1: bx1, y0: by0, y1: by1 });
     if (glowsL.length) { const hs = 13 * S.size;                             // the light's halo on white
-      for (let i = 0; i < glowsL.length; i += 3) { const G = glowsL[i + 2], s2 = hs * (.5 + G); cx.globalAlpha = G * .55 * (1 - S.out); cx.drawImage(haloL, glowsL[i] - s2, glowsL[i + 1] - s2, s2 * 2, s2 * 2); }
+      for (let i = 0; i < glowsL.length; i += 3) { const G = glowsL[i + 2], s2 = hs * (.5 + G); cx.globalAlpha = G * .55 * (1 - S.out); cx.drawImage(BR ? haloI : haloL, glowsL[i] - s2, glowsL[i + 1] - s2, s2 * 2, s2 * 2); }
       cx.globalAlpha = 1; }
     drawSky(t, dark, kk, flash);
     if (dn) {                                                                 // the glitter adds up where it crowds
