@@ -15,9 +15,29 @@ export function Field(canvas, { n = 6000 } = {}) {
   // Each dot knows where along the ∞ it sits (its phase, 0..1, the shapes' 6th value)
   const halo = document.createElement('canvas'); halo.width = halo.height = 64;
   { const h = halo.getContext('2d'), g = h.createRadialGradient(32, 32, 0, 32, 32, 32);
-    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.12, 'rgba(160,230,250,.95)'); g.addColorStop(.35, 'rgba(86,207,242,.45)'); g.addColorStop(1, 'rgba(86,207,242,0)');
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.2, 'rgba(225,248,255,.95)'); g.addColorStop(.35, 'rgba(86,207,242,.45)'); g.addColorStop(1, 'rgba(86,207,242,0)');
     h.fillStyle = g; h.fillRect(0, 0, 64, 64); }
   const glows = [];
+  // aura: a soft white-and-cyan light around the whole ∞, breathing slowly, and a brighter one that travels with the
+  // running light; both are placed from the dots of the frame before (where the shape sits, where the light's head is)
+  const aura = { x0: 0, x1: 0, y0: 0, y1: 0, hx: 0, hy: 0, hn: 0, ok: false };
+  function drawAura(t) {
+    const k = S.glow * S.alpha * (1 - S.out) * (1 - S.fly) * (1 - S.scatter);
+    if (!aura.ok || k < .01) return;
+    const w = aura.x1 - aura.x0, h = aura.y1 - aura.y0, mx = (aura.x0 + aura.x1) / 2, my = (aura.y0 + aura.y1) / 2;
+    if (w < 20 || h < 20) return;
+    const breathe = .85 + .15 * Math.sin(t * 1.1);
+    cx.save(); cx.translate(mx, my); cx.scale(1, h / w * 1.25);
+    let g = cx.createRadialGradient(0, 0, 0, 0, 0, w * .62);
+    g.addColorStop(0, `rgba(205,244,255,${.34 * k * breathe})`); g.addColorStop(.45, `rgba(86,207,242,${.26 * k * breathe})`); g.addColorStop(1, 'rgba(86,207,242,0)');
+    cx.fillStyle = g; cx.fillRect(-w, -w, w * 2, w * 2); cx.restore();
+    if (aura.hn > 0) {
+      const r = Math.max(w, h) * .24;
+      g = cx.createRadialGradient(aura.hx, aura.hy, 0, aura.hx, aura.hy, r);
+      g.addColorStop(0, `rgba(255,255,255,${.55 * k})`); g.addColorStop(.35, `rgba(150,230,250,${.32 * k})`); g.addColorStop(1, 'rgba(86,207,242,0)');
+      cx.fillStyle = g; cx.fillRect(aura.hx - r, aura.hy - r, r * 2, r * 2);
+    }
+  }
   // fly: 0→1, the home page's flight from one shape to another: each dot leaves at its own moment and arcs over, so the
   // shape stretches into a cloud along the way and gathers again at the other end
   // darkEls: sections with a dark background; a dot over one of them turns white, so the colour changes with the section's edge
@@ -51,6 +71,8 @@ export function Field(canvas, { n = 6000 } = {}) {
     const dark = S.darkEls.map((el) => el.getBoundingClientRect()).filter((r) => r.bottom > 0 && r.top < Hd);
     glows.length = 0;
     const head = (t / S.lap) % 1;                                             // where the light is along the ∞
+    drawAura(t);
+    let bx0 = 1e9, bx1 = -1e9, by0 = 1e9, by1 = -1e9, hx = 0, hy = 0, hn = 0;
     for (let i = 0; i < n; i++) {
       const p = P[i]; let tx = 0, ty = 0, sh = 0, side = 0, rr = 0, ph = 0;
       for (const k of keys) { const q = T[k][i]; tx += q[0] * W[k]; ty += q[1] * W[k]; sh += q[2] * W[k]; side += q[3] * W[k]; rr += (q[4] || 1) * W[k]; ph += (q[5] || 0) * W[k]; }
@@ -82,11 +104,19 @@ export function Field(canvas, { n = 6000 } = {}) {
         const behind = (head - ph + 1) % 1, ahead = (ph - head + 1) % 1;
         if (behind < S.tail) G = (1 - behind / S.tail) ** 1.6; else if (ahead < .02) G = 1 - ahead / .02;
         G *= S.glow * g * (1 - S.scatter) * (.55 + .45 * p.b);
-        if (G > .02) { r += (86 - r) * G * .8; gg += (207 - gg) * G * .8; b += (242 - b) * G * .8; if (G > .3 && p.g < .16) glows.push(p.x, p.y, G); } // only some carry a halo
+        if (G > .02) { // cyan along the tail, white at the head
+          const wt = G * G, cr = 86 + 169 * wt, cg = 207 + 48 * wt, cb = 242 + 13 * wt;
+          r += (cr - r) * G * .85; gg += (cg - gg) * G * .85; b += (cb - b) * G * .85;
+          if (G > .3 && p.g < .16) glows.push(p.x, p.y, G);                   // only some carry a halo
+          if (G > .75) { hx += p.x; hy += p.y; hn++; }
+        }
       }
+      if (p.x < bx0) bx0 = p.x; if (p.x > bx1) bx1 = p.x; if (p.y < by0) by0 = p.y; if (p.y > by1) by1 = p.y;
       cx.globalAlpha = Math.min(1, a + G * .6); cx.fillStyle = `rgb(${r | 0},${gg | 0},${b | 0})`;
       cx.beginPath(); cx.arc(p.x, p.y, R * rr * (.75 + .45 * (1 - sh)) * (1 + G * .5), 0, 6.283); cx.fill();
     }
+    aura.ok = bx1 > bx0; Object.assign(aura, { x0: bx0, x1: bx1, y0: by0, y1: by1, hn });
+    if (hn) { aura.hx = hx / hn; aura.hy = hy / hn; }
     // the lit dots' halos, drawn over the field
     const hs = 12 * S.size;
     for (let i = 0; i < glows.length; i += 3) { const G = glows[i + 2], s2 = hs * (.6 + G); cx.globalAlpha = G * .6 * (1 - S.out); cx.drawImage(halo, glows[i] - s2, glows[i + 1] - s2, s2 * 2, s2 * 2); }
