@@ -10,7 +10,7 @@ import Lenis from 'lenis';
 gsap.registerPlugin(ScrollTrigger);
 
 // the logo files are small, so each is drawn UP× larger (smoothed) before sampling: many fine dots
-const UP = 2.6, U = 250 * UP, REP = 95, PUSH = 30;
+const UP = 2.6, U = 250 * UP, REP = 95, PUSH = 30, LENS = 120; // LENS: the radius (px) of the dots under the cursor
 const load = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
 
 // the marks are the official logo SVGs, framed on the mark (the name below is set in real type); one unit here = 250 SVG units
@@ -29,16 +29,17 @@ function sample(im) {
 }
 
 const VS = `attribute vec2 pA, pB; attribute vec3 cA, cB, sd;
-  uniform float f, scale, size, jit, hov, rep, push, vis; uniform vec2 res, ctr, mouse;
+  uniform float f, scale, size, jit, hov, rep, push, vis, lens; uniform vec2 res, ctr, mouse;
   varying vec3 vc; varying float va;
   void main() {
     float t = clamp((f - sd.z * .35) / .65, 0., 1.); t = t < .5 ? 4. * t * t * t : 1. - pow(-2. * t + 2., 3.) / 2.;
     float lift = sin(t * 3.14159);
     vec2 px = ctr + (mix(pA, pB, t) + sd.xy * vec2(.22, .3) * lift) * scale + sd.xy * jit;
     vec2 d = px - mouse; float dd = length(d), k = max(0., 1. - dd / rep);   // the cursor's hole
+    float inL = lens > 1. ? smoothstep(lens, lens * .62, dd) : 0.;             // under the cursor (the lens) the mark is dots
     px += d / max(dd, 1.) * k * k * push * (.5 + sd.z) * hov;
     gl_Position = vec4(px.x / res.x * 2. - 1., 1. - px.y / res.y * 2., 0., 1.);
-    gl_PointSize = size; vc = mix(cA, cB, t); va = (1. - lift * .45) * vis;
+    gl_PointSize = size; vc = mix(cA, cB, t); va = (1. - lift * .45) * max(vis, inL);
   }`;
 const FS = `precision mediump float; varying vec3 vc; varying float va;
   void main() { float a = va * smoothstep(.5, .32, length(gl_PointCoord - .5)); gl_FragColor = vec4(vc * a, a); }`;
@@ -70,7 +71,7 @@ export async function startSubs(root, cancelled = () => false) {
   const buf = (name, n, data) => { const b = gl.createBuffer(), loc = gl.getAttribLocation(prog, name); gl.bindBuffer(gl.ARRAY_BUFFER, b);
     gl.bufferData(gl.ARRAY_BUFFER, data || new Float32Array(M * n), gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 0, 0); return b; };
   const bpA = buf('pA', 2), bpB = buf('pB', 2), bcA = buf('cA', 3), bcB = buf('cB', 3); buf('sd', 3, seed);
-  const un = (n) => gl.getUniformLocation(prog, n), u = Object.fromEntries(['f', 'scale', 'size', 'jit', 'hov', 'rep', 'push', 'vis', 'res', 'ctr', 'mouse'].map((n) => [n, un(n)]));
+  const un = (n) => gl.getUniformLocation(prog, n), u = Object.fromEntries(['f', 'scale', 'size', 'jit', 'hov', 'rep', 'push', 'vis', 'lens', 'res', 'ctr', 'mouse'].map((n) => [n, un(n)]));
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.clearColor(0, 0, 0, 0);
   const put = (b, data) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data); };
 
@@ -129,13 +130,22 @@ export async function startSubs(root, cancelled = () => false) {
     dirty = false;
     title(r);
     // between two marks it is all dots; resting on one, the real mark, unless the cursor is over it
-    const away = Math.abs(p - r), tv = Math.min(1, Math.max(0, away / .08)), dots = Math.max(tv * tv * (3 - 2 * tv), mouse.o);
+    // as on the home page: the mark stays solid and only the part under the cursor (a lens) turns to dots; the real
+    // mark gets a matching hole, so the dots show through it
+    const away = Math.abs(p - r), tv = Math.min(1, Math.max(0, away / .08)), dots = tv * tv * (3 - 2 * tv);
+    const lens = LENS * mouse.o * mouse.h * (1 - dots);
     const op = 1 - dots;
     if (r !== shownMark || Math.abs(op - shownOp) > .002) { marks.forEach((m, i) => { m.style.opacity = i === r ? op : 0; }); shownMark = r; shownOp = op; }
+    const mk = marks[r];
+    if (lens > .5) { const pr = pin.getBoundingClientRect(), ir = mk.getBoundingClientRect();
+      mk.style.setProperty('--mx', (mouse.x + pr.left - ir.left).toFixed(1) + 'px'); mk.style.setProperty('--my', (mouse.y + pr.top - ir.top).toFixed(1) + 'px');
+      mk.style.setProperty('--lr', lens.toFixed(1) + 'px'); mk.classList.add('lens'); }
+    else if (mk.classList.contains('lens')) mk.classList.remove('lens');
+    marks.forEach((m, i) => { if (i !== r && m.classList.contains('lens')) m.classList.remove('lens'); });
     const a = Math.min(N - 1, Math.floor(p)), b = Math.min(N - 1, a + 1);
     if (pair !== a + '-' + b) { pair = a + '-' + b; put(bpA, S[a].pos); put(bcA, S[a].col); put(bpB, S[b].pos); put(bcB, S[b].col); }
-    gl.uniform1f(u.f, p - a); gl.uniform1f(u.hov, mouse.h); gl.uniform1f(u.vis, dots); gl.uniform2f(u.mouse, mouse.x * dpr, mouse.y * dpr);
-    gl.clear(gl.COLOR_BUFFER_BIT); if (dots > .001) gl.drawArrays(gl.POINTS, 0, M);
+    gl.uniform1f(u.f, p - a); gl.uniform1f(u.hov, mouse.h); gl.uniform1f(u.vis, dots); gl.uniform1f(u.lens, lens * dpr); gl.uniform2f(u.mouse, mouse.x * dpr, mouse.y * dpr);
+    gl.clear(gl.COLOR_BUFFER_BIT); if (dots > .001 || lens > .5) gl.drawArrays(gl.POINTS, 0, M);
   };
   gsap.ticker.add(tick);
 

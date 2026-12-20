@@ -19,6 +19,8 @@
 .sb-marks img { position: absolute; inset-inline-start: 50%; inset-block-start: 46%; inline-size: calc(var(--w) * min(103.3vw, 120.8vh, 1500px)); block-size: auto;
   translate: -50% -50%; opacity: 0; user-select: none; -webkit-user-drag: none; }
 .sb-marks img.on { opacity: 1; }
+/* the lens: a soft hole in the real mark under the cursor, where its dots show (see subs-run.js) */
+.sb-marks img.lens { -webkit-mask-image: radial-gradient(circle var(--lr) at var(--mx) var(--my), transparent 62%, #000 100%); mask-image: radial-gradient(circle var(--lr) at var(--mx) var(--my), transparent 62%, #000 100%); }
 @media (max-width: 699px) { .sb-marks img { inline-size: calc(var(--w) * min(143.3vw, 120.8vh, 1500px)); } }
 .sb-now { position: absolute; z-index: 2; inset-inline: var(--gutter); inset-block-end: clamp(70px, 13vh, 130px); text-align: center; pointer-events: none; }
 .sb-name { margin: 0; font-family: var(--font-brand); font-weight: 800; font-size: clamp(30px, 4.4vw, 64px); line-height: 1; letter-spacing: -.03em; color: var(--cs-ink); }
