@@ -100,7 +100,7 @@ export async function createJourney({ canvas, stacked, stackTop, photoSrc, markS
   const nodes = [0, 1, 2, 3, 4].map((i) => { const a = Math.PI / 2 + i * (Math.PI * 2 / 5); return new THREE.Vector3(Math.cos(a) * 3.1, Math.sin(a) * 1.85 - 0.1, Math.sin(i * 1.7) * 0.9); });
   const all = [hub, ...nodes];
   const edges = []; nodes.forEach((n, i) => edges.push([0, i + 1])); nodes.forEach((n, i) => edges.push([i + 1, ((i + 1) % 5) + 1]));
-  const aG = new Float32Array(N), aK = new Float32Array(N), aL = new Float32Array(N * 3);
+  const aG = new Float32Array(N), aK = new Float32Array(N), aL = new Float32Array(N * 3), aLC = new Float32Array(N * 3);
   const HUB_W = 1.35; // the core is the mark itself, drawn in dots
   // isolate: the logo's dots first stand on the building itself, each on the spot of the photo where its pixel of the mark falls
   const aI = new Float32Array(N * 2), aIC = new Float32Array(N * 3);
@@ -116,6 +116,7 @@ export async function createJourney({ canvas, stacked, stackTop, photoSrc, markS
       const q = maskIdx[(Math.random() * maskIdx.length) | 0], qx = q % mw, qy = (q / mw) | 0;
       const shade = (0.299 * mp[q * 4] + 0.587 * mp[q * 4 + 1] + 0.114 * mp[q * 4 + 2]) / 255;
       aL.set([((qx + Math.random()) / mw - 0.5) * LOGO_W, (0.5 - (qy + Math.random()) / mh) * LOGO_H + 0.1, (shade - 0.3) * 0.5], i * 3);
+      aLC.set([mp[q * 4] / 255, mp[q * 4 + 1] / 255, mp[q * 4 + 2] / 255], i * 3);
     }
     if (Math.random() < logoShare) {
       // logo group: a pixel of the logo, so the dots draw the mark exactly (and later fly into the header)
@@ -139,7 +140,7 @@ export async function createJourney({ canvas, stacked, stackTop, photoSrc, markS
         const e = (Math.random() * edges.length) | 0; v.copy(all[edges[e][0]]).lerp(all[edges[e][1]], Math.random());
         aC.set([v.x + rnd(-0.025, 0.025), v.y + rnd(-0.025, 0.025), v.z + rnd(-0.025, 0.025)], i * 3); aK[i] = 6 + e;
       } else {
-        const k = Math.random() < 0.3 ? 0 : 1 + ((Math.random() * 5) | 0), c = all[k];
+        const k = Math.random() < 0.55 ? 0 : 1 + ((Math.random() * 5) | 0), c = all[k];
         if (k === 0) {
           const q = maskIdx[(Math.random() * maskIdx.length) | 0], qx = q % mw, qy = (q / mw) | 0;
           aBC.set([mp[q * 4] / 255, mp[q * 4 + 1] / 255, mp[q * 4 + 2] / 255], i * 3);
@@ -167,6 +168,7 @@ export async function createJourney({ canvas, stacked, stackTop, photoSrc, markS
   geo.setAttribute('aG', new THREE.BufferAttribute(aG, 1));
   geo.setAttribute('aK', new THREE.BufferAttribute(aK, 1));
   geo.setAttribute('aL', new THREE.BufferAttribute(aL, 3));
+  geo.setAttribute('aLC', new THREE.BufferAttribute(aLC, 3));
   geo.setAttribute('aI', new THREE.BufferAttribute(aI, 2));
   geo.setAttribute('aIC', new THREE.BufferAttribute(aIC, 3));
   geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
@@ -188,7 +190,7 @@ export async function createJourney({ canvas, stacked, stackTop, photoSrc, markS
   const points = new THREE.Points(geo, new THREE.ShaderMaterial({
     uniforms: U, transparent: true, depthTest: false, depthWrite: false,
     vertexShader: /* glsl */`
-      attribute vec2 aUV; attribute vec3 aColor; attribute vec4 aRand; attribute vec3 aB; attribute vec3 aBC; attribute vec3 aC; attribute vec3 aS; attribute float aG; attribute float aK; attribute vec3 aL; attribute vec2 aI; attribute vec3 aIC;
+      attribute vec2 aUV; attribute vec3 aColor; attribute vec4 aRand; attribute vec3 aB; attribute vec3 aBC; attribute vec3 aC; attribute vec3 aS; attribute float aG; attribute float aK; attribute vec3 aL; attribute vec3 aLC; attribute vec2 aI; attribute vec3 aIC;
       uniform vec2 uPlaneSize, uPlaneCenter, uMouse; uniform vec3 uBox, uBoxC, uLogoFrom, uLogoTo;
       uniform sampler2D uTrail, uFlow; uniform float uLensMode, uRepel, uRepelR, uRepelK, uPeel;
       uniform float uLogoT, uLogoS, uLogoFade, uField, uDotScale, uEnd, uEndT, uEndS, uEndFade, uLensDot; uniform vec3 uEndTo; uniform float uLitN[6]; uniform float uLitE[10];
@@ -215,10 +217,13 @@ export async function createJourney({ canvas, stacked, stackTop, photoSrc, markS
         p = mix(p, landed, lt);
         p.z += sin(lt * 3.14159) * (aRand.y - .5) * .6;
         // the close: every dot draws the mark once more, then it settles into the footer's logo
+        // the network gathers into one big mark in the middle; the logo's own dots (gone into the header) come back in
+        // place there, so it is dense and heavy; then the whole mark settles into the footer's logo
         float e1 = smoothstep(dly, dly + .55, uEnd);
         float e2 = smoothstep(aRand.x * .3, aRand.x * .3 + .7, uEndT);
-        p = mix(p, aL * uTS, e1);
-        p += vec3(sin(uTime * 1.3 + aRand.y * 40.), cos(uTime * 1.1 + aRand.z * 40.), 0.) * e1 * (1. - e1) * 1.2;
+        float back = aG * step(.5, uLogoFade);
+        p = mix(p, aL * uTS, mix(e1, step(.001, e1), back));
+        p += vec3(sin(uTime * 1.3 + aRand.y * 40.), cos(uTime * 1.1 + aRand.z * 40.), 0.) * e1 * (1. - e1) * 1.2 * (1. - back);
         p = mix(p, (p - uLogoFrom * uTS) * uEndS + uEndTo, e2);
 
         // the lens: dots surface under the cursor and part around it
@@ -265,23 +270,23 @@ export async function createJourney({ canvas, stacked, stackTop, photoSrc, markS
         float hubF = step(abs(aK), .1) * m2;
         int id = int(aK + .5);
         float lit = aK < -.5 ? 0. : (aK < 5.5 ? uLitN[id] : uLitE[id - 6]) * m2 * (1. - e1);
-        float sz = uPx * uDotScale * mix(halftone, .55, max(m1, 1. - as)) * (1. + lens * .3) * (1. + .35 * m1 * (1. - m2) * aG)
-                 * mix(1., .45, lt) * mix(.8, 1., aG) * (1. + lit * .7) * mix(1., uLensDot * (1. + wave), lens * (1. - m1)) * (1. + rp * .5)
-                 * mix(1., .5, e2) * mix(1., .62, isoA * (1. - m1));
+        float sz = uPx * uDotScale * mix(halftone, .55, max(m1, 1. - as)) * (1. + lens * .3) * (1. + .75 * m1 * (1. - m2) * aG)
+                 * mix(1., .45, lt * (1. - e1)) * mix(.8, 1., aG) * (1. + .5 * hubF * (1. - e1)) * (1. + .3 * e1 * (1. - e2)) * (1. + lit * .7) * mix(1., uLensDot * (1. + wave), lens * (1. - m1)) * (1. + rp * .5)
+                 * mix(1., .5, e2) * mix(1., .9, isoA * (1. - m1));
         gl_PointSize = sz * uDpr * (10. / -mv.z);
 
         vec3 brand = aRand.w > .9 ? vec3(.337,.812,.949) : vec3(.082,.118,.537);
         brand = mix(brand, aBC, max(m1, isoA) * aG);       // in the ∞ (already on the building: "Look closer") the dots wear the logo's own blue
         brand = mix(brand, aBC, hubF);
         brand = mix(brand, vec3(.337,.812,.949), lit * .55);
-        brand = mix(brand, aG > .5 ? aBC : vec3(.082,.118,.537), e1 * .85);
+        brand = mix(brand, aLC, e1 * .95);                 // the big mark wears the logo's own blues
         vCol = mix(src, brand, max(max(m1, 1. - as), isoA) * uTint);
         float peel = uLensMode > 2.5 ? step(aRand.w, lens * uPeel) : 1.;            // peel: a random share of the dots, more where the trail is strong
         float shown = aG > .5 ? smoothstep(aRand.x * .6, aRand.x * .6 + .4, uIso) : smoothstep(.45, 1., m1); // the rest only shows once it has left the photo
         vVis = clamp(max(max(uDots, shown), lens * uLensDots * peel), 0., 1.) * (1. - uScatter);
         vVis *= max(step(base.y, uClip), max(max(m1, isoA), 1. - as));
         vVis *= aG > .5 ? 1. - uLogoFade : mix(1., uField, m1 * (1. - m2)) * (.75 + .25 * m2 + lit * .25);
-        vVis = mix(vVis, 1., e1) * (1. - uEndFade);
+        vVis = mix(mix(vVis, 1., e1), e1, back) * (1. - uEndFade);
       }`,
     fragmentShader: /* glsl */`
       uniform float uOpacity; varying vec3 vCol; varying float vVis;

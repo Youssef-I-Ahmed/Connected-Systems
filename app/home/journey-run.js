@@ -32,10 +32,13 @@ const SIDES_ST = ['top', 'top', 'bottom', 'bottom', 'top'];
 // push  how far they are pushed out = how big the empty middle is. Was 0.26.
 const HOLE = { r: 0.6, push: 0.12 };
 // ---- SCROLL: how long the scene is, and how it moves between stages ----
-// length  the whole scene, in screen heights (was 11)
-// snap    after you stop scrolling, glide to the next stage in that direction, so one scroll = one stage (false: free)
+// length  the whole scene, in screen heights
+// snap    after you stop scrolling, glide to the next stage in that direction, so one scroll = one stage (false: free).
+//         Off: the scroll stays the reader's, and the scene follows it (chosen in public/home-lab).
 // glide   seconds that glide takes
-const SCROLL = { length: 7, snap: true, glide: 1.1 };
+// hold    the share of each service's scroll where the camera rests on it, so its card can be read; the rest is the move
+// swoop   how far the camera pulls back between two services · near: how far it stands from a service
+const SCROLL = { length: 11, snap: false, glide: 1.1, hold: 0.45, swoop: 0.6, near: 5 };
 // ---- AUTO: on screens without hover the hover plays by itself ----
 // every  seconds between passes · trace: seconds one pass over the ∞ takes
 // size   the traced figure, as a share of the building's width: a little inside its rings, so the trail stays on the emblem
@@ -87,7 +90,7 @@ export async function startJourney(root, { services: SV = false } = {}) {
     if (!finePointer && innerWidth === lastW && Math.abs(innerHeight - lastH) < 200) return;
     lastW = innerWidth; lastH = innerHeight; dispatchEvent(new Event('jy-resize'));
   });
-  lenis = new Lenis({ lerp: 0.09, smoothWheel: true }); window.__csLenis = lenis;
+  lenis = new Lenis({ lerp: 0.08, smoothWheel: true }); window.__csLenis = lenis;
   lenis.on('scroll', ScrollTrigger.update);
   const lr = (t) => lenis.raf(t * 1000); gsap.ticker.add(lr); tickers.push(lr); gsap.ticker.lagSmoothing(0);
 
@@ -120,7 +123,7 @@ export async function startJourney(root, { services: SV = false } = {}) {
       const sx = matchMedia('(max-height: 480px)').matches ? -0.8 : -1.45;
       const visit = (n, i) => {
         const w = W3(n), d = SIDES_ST[i] === 'top' ? 0.1 : 0.85, off = st ? new THREE.Vector3(0, -d * ts, 0) : new THREE.Vector3(sx * ts, -0.15 * ts, 0);
-        return { pos: w.clone().add(new THREE.Vector3(w.x * 0.12, w.y * 0.12 - (st ? d : 0.4) * ts, (st ? 6.4 : 4.4) * ts)), look: w.clone().add(off) };
+        return { pos: w.clone().add(new THREE.Vector3(w.x * 0.12, w.y * 0.12 - (st ? d : 0.4) * ts, (st ? 6.4 : SCROLL.near) * ts)), look: w.clone().add(off) };
       };
       // stacked overview: the whole pentagon and its names with room to spare (10.6 units across the screen)
       const far = st ? { pos: new THREE.Vector3(0, -0.4 * ts, 10 * Math.max(1, 10.6 * ts / E.L.Ww)), look: new THREE.Vector3(0, -0.4 * ts, 0) } : base;
@@ -293,10 +296,13 @@ export async function startJourney(root, { services: SV = false } = {}) {
     }
 
     // ---------- the one scroll ----------
-    const TOUR = SV ? 0 : 4.4; // timeline time where the services tour starts
+    const TOUR = SV ? 0 : 2.85; // timeline time where the services tour starts
+    // the tour rests on each service for SCROLL.hold of its scroll, and moves in the rest
+    const holdEase = (p) => { const x = p * 6, k = Math.min(5, Math.floor(x)), h = SCROLL.hold;
+      return (k + gsap.utils.clamp(0, 1, (x - k - h / 2) / (1 - h))) / 6; };
     const st = gsap.timeline({ defaults: { ease: 'none' },
       scrollTrigger: { trigger: pin, start: 'top top', end: () => '+=' + lastH * (SV ? 4.5 : SCROLL.length), pin: true, scrub: 1, invalidateOnRefresh: true } });
-    if (SV) st.to(S, { tour: 6, duration: 6 }, 0)                                         // Services page: only the tour and the close
+    if (SV) st.to(S, { tour: 6, duration: 6, ease: holdEase }, 0)                                         // Services page: only the tour and the close
       .to(['.jy-top', '.jy-panel'], { autoAlpha: 0, duration: 0.3 }, 6.05)
       .to(U.uEnd, { value: 1, duration: 1.2, ease: 'power1.inOut' }, 6.15)
       .to({}, { duration: 0.5 }, 7.35);
@@ -305,21 +311,22 @@ export async function startJourney(root, { services: SV = false } = {}) {
       .to(U.uIso, { value: 1, duration: 0.5 }, 0.12)                                   // only the building stays, as dots
       .to(PU.uAlpha, { value: 0, duration: 0.55, ease: 'power1.inOut' }, 0.15)
       .fromTo('.jy-caption .c1', { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.3 }, 0.6)
-      .to('.jy-caption .c1', { autoAlpha: 0, y: -24, duration: 0.25 }, 1.15)
-      .to(U.uMorph, { value: 1, duration: 1.1, ease: 'power1.inOut' }, 1.0)              // dots → the logo
-      .to(U.uLogoT, { value: 1, duration: 0.9, ease: 'power2.inOut' }, 2.6)             // the logo → the header
-      .to(brand, { autoAlpha: 1, duration: 0.15 }, 3.38)
-      .to(U.uLogoFade, { value: 1, duration: 0.15 }, 3.45)
-      .to(U.uMorph, { value: 2, duration: 1.2, ease: 'power1.inOut' }, 2.7)              // the rest → the network
-      .fromTo('.jy-top', { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.3, immediateRender: false }, 3.7)
-      .to(S, { tour: 6, duration: 6 }, TOUR)                                             // the services tour
+      .to('.jy-caption .c1', { autoAlpha: 0, y: -24, duration: 0.25 }, 2.05)
+      // the logo's dots leave the building and fly straight into the header's mark: no big logo on the way
+      // one tween, not two that overlap (they fought each other under the scrub and jumped): 0→1 the logo, 1→2 the network
+      .to(U.uMorph, { value: 2, duration: 2.4, ease: 'power1.inOut' }, 0.25)
+      .to(U.uLogoT, { value: 1, duration: 1.4, ease: 'power2.inOut' }, 0.3)
+      .to(brand, { autoAlpha: 1, duration: 0.15 }, 1.6)
+      .to(U.uLogoFade, { value: 1, duration: 0.15 }, 1.7)
+      .fromTo('.jy-top', { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.3, immediateRender: false }, 2.45)
+      .to(S, { tour: 6, duration: 6, ease: holdEase }, TOUR)                                           // the services tour
       .to(['.jy-top', '.jy-panel'], { autoAlpha: 0, duration: 0.3 }, TOUR + 6.05)
-      .to(U.uEnd, { value: 1, duration: 1.2, ease: 'power1.inOut' }, TOUR + 6.15)        // every dot draws the mark once more
+      .to(U.uEnd, { value: 1, duration: 1.2, ease: 'power1.inOut' }, TOUR + 6.15)        // the whole network gathers into one big mark
       .to({}, { duration: 0.5 }, TOUR + 7.35);
 
     // ---------- the footer: the mark comes down and settles into the footer's logo ----------
     if (ft && ftMark) gsap.timeline({ scrollTrigger: { trigger: ft, start: 'top bottom', end: 'bottom bottom', scrub: 0.6 } })
-      .to(U.uEndT, { value: 1, duration: 1, ease: 'power2.inOut' }, 0)
+      .to(U.uEndT, { value: 1, duration: 1, ease: 'power2.inOut' }, 0)                    // the big mark settles into the footer's
       .to(U.uEndFade, { value: 1, duration: 0.12 }, 0.98)
       .to(ftMark, { opacity: 1, duration: 0.12 }, 0.96);
     function aimEnd() {
@@ -329,8 +336,8 @@ export async function startJourney(root, { services: SV = false } = {}) {
       U.uEndS.value = (r.width / L.W * L.Ww) / (E.LOGO_W * U.uTS.value);
     }
     // ---------- stages: one scroll moves you one stage, gliding there ----------
-    // timeline times: hero, the building alone in dots, logo made, network, each service, the mark drawn again, the end (then the footer scrolls freely)
-    const STOPS = SV ? [0, 1, 2, 3, 4, 5, 7.35, st.duration()] : [0, 0.8, 2.15, 4.2, TOUR + 1, TOUR + 2, TOUR + 3, TOUR + 4, TOUR + 5, TOUR + 7.35, st.duration()];
+    // timeline times: hero, network (the logo flies into the header on the way), each service, the big mark, the end (then the footer, where it settles into the footer's mark)
+    const STOPS = SV ? [0, 1, 2, 3, 4, 5, 7.35, st.duration()] : [0, 2.65, TOUR + 1, TOUR + 2, TOUR + 3, TOUR + 4, TOUR + 5, TOUR + 7.35, st.duration()];
     if (SCROLL.snap && finePointer) { // a finger already flicks a stage at a time; gliding under it fought the finger and got stuck
       let timer = 0, gliding = false;
       const yAt = (t) => { const s = st.scrollTrigger; return s.start + (s.end - s.start) * (t / st.duration()); };
@@ -342,7 +349,7 @@ export async function startJourney(root, { services: SV = false } = {}) {
         if (next === undefined) return;
         const near = STOPS.find((x) => Math.abs(x - t) <= 0.03); if (near !== undefined) return; // already resting on a stage
         gliding = true;
-        lenis.scrollTo(yAt(next), { duration: SCROLL.glide, easing: (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2), lock: true,
+        lenis.scrollTo(yAt(next), { duration: SCROLL.glide * gsap.utils.clamp(1, 1.8, Math.abs(next - t) / 1.3), easing: (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2), lock: true,
           onComplete: () => { gliding = false; } });
       };
       lenis.on('scroll', () => { if (gliding) return; clearTimeout(timer); timer = setTimeout(settle, 140); });
@@ -364,10 +371,10 @@ export async function startJourney(root, { services: SV = false } = {}) {
       if (S.tour > 0.0001) {
         const a = K[seg], b = K[seg + 1];
         P.lerpVectors(a.pos, b.pos, f); Lk.lerpVectors(a.look, b.look, f);
-        P.z += Math.sin(f * Math.PI) * (seg === 0 || seg === 5 ? 0 : 2.6 * U.uTS.value);
+        P.z += Math.sin(f * Math.PI) * (seg === 0 || seg === 5 ? 0 : SCROLL.swoop * U.uTS.value);
         const e = U.uEnd.value; P.lerp(base.pos, e); Lk.lerp(base.look, e);
       } else {
-        const k = U.uLogoFade.value; P.lerpVectors(base.pos, K[0].pos, k); Lk.lerpVectors(base.look, K[0].look, k);
+        const m = gsap.utils.clamp(0, 1, U.uMorph.value - 1), k = m * m * (3 - 2 * m); P.lerpVectors(base.pos, K[0].pos, k); Lk.lerpVectors(base.look, K[0].look, k);
       }
       camera.position.copy(P); camera.lookAt(Lk);
 
