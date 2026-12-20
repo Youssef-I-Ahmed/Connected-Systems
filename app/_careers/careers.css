@@ -1,0 +1,17 @@
+/* Careers: no motion, but the same voice as About and Why Us: the brand label, a big heavy title, the first line set
+   as a statement, the copy beside it, and the closing call in indigo, one sentence per line. */
+.cr { min-block-size: 100svh; display: grid; align-items: center; padding: calc(var(--header-h) + 8vh) var(--gutter) 10vh; }
+.cr-in { inline-size: 100%; max-inline-size: var(--max); margin-inline: auto; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(40px, 7vw, 120px); align-items: end; }
+.cr-eyebrow { display: inline-flex; align-items: center; gap: 10px; margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .16em; color: var(--cs-indigo); }
+.cr-eyebrow::before { content: ""; inline-size: 22px; block-size: 2px; border-radius: 2px; background: currentColor; }
+.cr h1 { margin: 18px 0 0; font-size: clamp(56px, 9vw, 140px); line-height: .88; letter-spacing: -.055em; font-weight: 800; color: var(--cs-ink); }
+.cr-lead { margin: clamp(24px, 4vh, 40px) 0 0; max-inline-size: 16ch; font-size: clamp(24px, 2.6vw, 40px); line-height: 1.15; letter-spacing: -.03em; font-weight: 700; color: var(--cs-indigo); }
+.cr-body p { margin: 0; font-size: clamp(17px, 1.3vw, 20px); line-height: 1.65; color: var(--cs-ink); text-wrap: pretty; }
+.cr-body .cr-close { margin-block-start: clamp(28px, 5vh, 48px); padding-block-start: clamp(22px, 3vh, 32px); border-block-start: 1px solid var(--cs-indigo-tint);
+  font-weight: 800; font-size: clamp(20px, 1.8vw, 28px); line-height: 1.25; letter-spacing: -.025em; color: var(--cs-ink); }
+.cr-close span { display: block; }
+.cr-close span:last-child { color: var(--cs-indigo); }
+@media (max-width: 860px) {
+  .cr { min-block-size: 0; padding-block: calc(var(--header-h) + 48px) 72px; }
+  .cr-in { grid-template-columns: 1fr; gap: 40px; }
+}

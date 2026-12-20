@@ -1,12 +1,21 @@
 /* Connect: the emblem in dots (contact-run.js) and the form's box → line fields. The rest of the page's look is in globals.css. */
-.contact aside { position: relative; overflow: hidden; }
+/* the section is one screen tall, a card with rounded lower corners resting on the footer (as on Ammar Omar's and
+   Connected Group's Connect pages); each side keeps its content in the middle */
+.contact { min-block-size: 100svh; border-end-start-radius: 28px; border-end-end-radius: 28px; overflow: hidden; background: var(--cs-cloud);
+  box-shadow: 0 30px 60px -30px rgb(17 23 39 / .22); }
+.contact aside { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: center; padding: calc(var(--header-h) + 24px) 9% 40px; }
+.contact aside h1 { margin-block: 0 22px; }
+.contact aside p { margin: 14px 0; }
+.contact form { justify-content: center; padding: calc(var(--header-h) + 24px) 7% 40px; }
+.contact .form-note:empty { display: none; }
 .contact aside h1, .contact aside p { position: relative; z-index: 1; }
 .contact .dc { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; pointer-events: none; }
 /* the emblem's box, so the dots can sit exactly over it; the picture itself shows only without the motion */
-.contact .emb { position: relative; display: block; max-inline-size: none; margin-block-start: 35px; inline-size: 145%; margin-inline-start: -26%; }
+.contact .emb { position: relative; display: block; max-inline-size: none; margin-block-start: clamp(16px, 4vh, 40px); inline-size: min(106%, calc((100svh - 400px) * 1.9)); margin-inline: -3%; }
 .contact .emb img { display: block; margin: 0; inline-size: 100%; block-size: auto; }
 .contact.live .emb img { opacity: 0; }
-@media (max-width: 760px) { .contact .emb { inline-size: min(100%, 420px); margin: 25px auto 0; } }
+@media (max-width: 760px) { .contact { min-block-size: 0; } .contact aside { padding: 120px 8% 28px; } .contact form { padding: 36px 6% 48px; }
+  .contact .emb { inline-size: min(100%, 420px); margin: 20px auto 0; } }
 
 /* each field is a <label class="fld">: the input, then its label (.lb), which lifts out of the way once you type */
 .fx .fld { position: relative; display: block; min-inline-size: 0; }

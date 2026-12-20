@@ -100,7 +100,7 @@ export async function startWhyUs(root, cancelled = () => false) {
   const onResize = () => build(); addEventListener('resize', onResize); ScrollTrigger.addEventListener('refresh', onResize);
   const P = Array.from({ length: N }, (_, i) => ({ u: Math.random(), v: 45 + Math.random() * 60, o: (Math.random() - .5) * 2, ph: Math.random() * 6.283, r: .9 + Math.random() * 1.1,
     d: Math.random(), strand: i % 2 ? 1 : -1, dx: 0, dy: 0 }));
-  let head = 0, g = 0, gate = 0, lastT = 0, prevT = 0, boost = 0, raf = 0;
+  let head = 0, g = 0, gate = 0, fs = 0, lastT = 0, prevT = 0, boost = 0, raf = 0;
   const mouse = { x: -1e4, y: -1e4 }, onMove = (e) => { mouse.x = e.clientX; mouse.y = e.clientY; };
   addEventListener('pointermove', onMove);
   const vel = ScrollTrigger.create({ trigger: s, start: 'top bottom', end: 'bottom top', onUpdate: (st) => { boost = Math.min(6, Math.abs(st.getVelocity()) / 250); } });
@@ -127,15 +127,18 @@ export async function startWhyUs(root, cancelled = () => false) {
     arts.forEach((a, i) => a.classList.toggle('on', head >= hits[i] - 2));
     // the footer: the emblem's dots fly into its logo, which then takes their place; the flight waits until the
     // emblem is whole, then eases in, so it never leaves half drawn
+    // timed and eased as on the home page: from the footer's top entering the screen to its bottom reaching it
     gate += ((head >= total - 20 ? 1 : 0) - gate) * (1 - Math.exp(-rdt * 9));
-    const f = Math.min(clamp((H * .85 - fr.top) / (H * .5)), gate), lr = ftMark.getBoundingClientRect();
-    ftMark.style.opacity = ss((f - .88) / .12);
+    const fp = Math.min(clamp((H - fr.top) / fr.height), gate), fe = fp < .5 ? 2 * fp * fp : 1 - (-2 * fp + 2) ** 2 / 2;
+    fs += (fe - fs) * (1 - Math.exp(-rdt * 8)); if (Math.abs(fe - fs) < .002) fs = fe;
+    const f = fs, lr = ftMark.getBoundingClientRect();
+    ftMark.style.opacity = clamp((f - .96) / .04);
     const full = Math.max(1, head);
     // the way ahead, in faint dots
     cx.fillStyle = 'rgba(21,30,137,.15)'; cx.beginPath();
     if (g < .5) for (let d = Math.ceil(head / 12) * 12, to = Math.min(total, head + 2400); d < to; d += 10) { const [x, y] = along(M, d), yy = y + oy; if (yy < -10 || yy > H + 10) continue; cx.moveTo(x + 1.2, yy); cx.arc(x, yy, 1.1, 0, 6.283); }
     cx.fill();
-    const paths = [new Path2D(), new Path2D()], fade = 1 - ss((f - .9) / .1);
+    const paths = [new Path2D(), new Path2D()], fade = 1 - clamp((f - .98) / .02);
     for (let i = 0; i < N; i++) {
       const p = P[i];
       p.u = (p.u + p.v * (1 + boost) * dt / full) % 1; const d = p.u * full, [bx, by, tx, ty] = along(M, d), L = Math.hypot(tx, ty) || 1;

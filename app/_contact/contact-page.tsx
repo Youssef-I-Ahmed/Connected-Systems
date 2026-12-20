@@ -43,7 +43,7 @@ export function ContactPage() {
         <Field name="Interest" label="What are you interested in?" area required/>
         <Field name="Inquiry" label="Tell us more about your inquiry..." area required/>
         <button className="pill" type="submit"><span>Send Message</span></button>
-        <p className="form-note" role="status">{status || 'This demo opens your email application; no message is sent automatically.'}</p>
+        <p className="form-note" role="status">{status}</p>
       </form>
     </section>
   );

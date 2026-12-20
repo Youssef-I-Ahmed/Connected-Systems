@@ -57,14 +57,15 @@ export async function startAbout(root, cancelled = () => false) {
     // the mark moves aside as VISION comes up
     gsap.timeline({ scrollTrigger: { trigger: sec.v, start: 'top 85%', end: 'top top', scrub: .8 } })
       .to(F.W, { mark: 0, side: 1, duration: 1, ease: 'power1.inOut' });
-    // the footer: each dot flies down into the logo on its own beat, then the real logo takes over
+    // the footer: as on the home page, the mark comes down and settles into the footer's logo, then the real logo takes over
     if (ftMark) {
       gsap.set(ftMark, { opacity: 0 });
       gsap.timeline({ scrollTrigger: { trigger: ftMark.closest('.ft'), start: 'top bottom', end: 'bottom bottom', scrub: .6 } })
-        .to(F.S, { rigid: .35, duration: .08 }, 0)
-        .to(F.S, { fly: 1, duration: 1, ease: 'none' }, 0)
-        .to(ftMark, { opacity: 1, duration: .12 }, .9)
-        .to(F.S, { out: 1, duration: .1 }, .94);
+        // timed and eased as on the home page, and the dots hold their places in the shape, so it travels whole, not as a trail
+        .to(F.S, { rigid: 1, duration: .06 }, 0)
+        .to(F.S, { fly: 1, duration: 1, ease: 'power2.inOut' }, 0)
+        .to(ftMark, { opacity: 1, duration: .12 }, .96)
+        .to(F.S, { out: 1, duration: .12 }, .98);
     }
   }, root);
   ScrollTrigger.refresh();
