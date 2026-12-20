@@ -1,0 +1,17 @@
+/* The curtain (./curtain.tsx). It is down from the first paint, so the page never shows before the preloader; a visit
+   that has seen it (html.cs-seen, set before paint in the layout) starts with it up. */
+.cur-ov { position: fixed; inset: 0; z-index: 1000; pointer-events: none; }
+.cur-ov.on { pointer-events: auto; }
+.cur { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 45%, #1A2391 0%, #0E1462 55%, #080C3D 100%);
+  border-end-start-radius: var(--r, 0); border-end-end-radius: var(--r, 0); box-shadow: 0 40px 80px -40px rgb(8 12 61 / .6); }
+.cs-seen .cur { transform: translateY(-101%); }
+.cur-aura { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
+.cur-halo { position: absolute; inset: 50% auto auto 50%; inline-size: min(110vw, 1300px); aspect-ratio: 2.4; translate: -50% -50%; border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(92 225 255 / .32), rgb(92 225 255 / .1) 45%, transparent); filter: blur(20px); opacity: 0; }
+.cur-word { position: relative; inline-size: min(88vw, 1100px); block-size: auto; }
+.cur-name { position: absolute; margin: 0; padding-inline: 5vw; text-align: center; font-size: clamp(44px, 10vw, 150px); line-height: .9; letter-spacing: -.055em; font-weight: 800;
+  color: #fff; text-shadow: 0 0 24px rgb(92 225 255 / .7), 0 0 70px rgb(92 225 255 / .35); opacity: 0; }
+.cur-n { position: absolute; inset: auto 0 clamp(28px, 8vh, 80px); margin: 0; text-align: center; font-size: 13px; font-weight: 700; letter-spacing: .2em; color: #8FEAFF; text-shadow: 0 0 12px rgb(92 225 255 / .6);
+  font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .cur-ov { display: none; } }
