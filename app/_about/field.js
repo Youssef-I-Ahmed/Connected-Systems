@@ -16,6 +16,7 @@ export function Field(canvas, { n = 6000 } = {}) {
   // dim / color: the two colours a dot moves between (by its loop being lit); white: how far all dots go to white (dark sections)
   const S = { alpha: 1, gather: 0, color: [21, 30, 137], dim: [205, 208, 239], litL: 1, litR: 1, white: 0, size: 1, scatter: 0, out: 0, darkEls: [], rigid: 0, fly: 0, flyFrom: '', flyTo: '',
     glow: 0, lap: 3.6, every: 8, tail: .28,
+    hover: true, // false: the dots no longer give way to the cursor (nor, on touch, to the one that wanders by itself)
     mode: 'lap', speed: 1, light: 1, aura: 1, whiteLight: 1, whiteAura: 1 };
   // mode 'breathe' (chosen in public/glow-lab/b-breathe.html): no running light. The whole ∞ and the aura round it
   // breathe slowly together, brightest at the crossing and fading out along the loops. speed: breaths are 5.5 s / speed.
@@ -131,7 +132,7 @@ export function Field(canvas, { n = 6000 } = {}) {
     for (const k in live) if (live[k] && (W[k] > .001 || (S.fly > 0 && (k === S.flyTo || k === S.flyFrom)))) T[k] = maker[k](P); // follows the page
     if (!keys.length) return;
     let sum = 0; for (const k of keys) sum += W[k];
-    if (!fine) { const s = 1 + Math.sin(t * .6) ** 2, r = Math.min(Wd, 700) * .16; mouse.x = Wd * (Wd <= 760 ? .5 : .72) + Math.cos(t * .6) * r / s; mouse.y = Hd * (Wd <= 760 ? .26 : .5) + Math.sin(t * .6) * Math.cos(t * .6) * r / s; }
+    if (!S.hover) { mouse.x = mouse.y = -1e4; } else if (!fine) { const s = 1 + Math.sin(t * .6) ** 2, r = Math.min(Wd, 700) * .16; mouse.x = Wd * (Wd <= 760 ? .5 : .72) + Math.cos(t * .6) * r / s; mouse.y = Hd * (Wd <= 760 ? .26 : .5) + Math.sin(t * .6) * Math.cos(t * .6) * r / s; }
     const rep = 110, R = 1.25 * S.size;
     const dark = S.darkEls.map((el) => typeof el === 'function' ? el() : el.getBoundingClientRect()).filter((r) => r.bottom > 0 && r.top < Hd);
     glows.length = 0; glowsL.length = 0;

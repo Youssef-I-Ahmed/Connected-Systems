@@ -48,8 +48,8 @@ export async function startAbout(root, cancelled = () => false) {
     F.S.darkEls = [root.querySelector('.ab-about'), sec.v,
       () => { const r = sec.m.getBoundingClientRect(); return { top: r.top, bottom: r.top + innerHeight * .2 }; }]; // MISSION's top, where the blue fades out // over the night-blue About and the blue VISION the dots are glitter; indigo on white
     F.S.flyFrom = 'side'; F.S.flyTo = 'foot';
-    // the light: Breathe, as chosen in public/glow-lab/b-breathe.html (light 1.3, aura 1, speed 1.7, white; on white: light 2, aura .9)
-    Object.assign(F.S, { mode: 'breathe', speed: 1.7, light: 1.3, aura: 1, whiteLight: 2, whiteAura: .9 });
+    // no hover: the dots stay put under the cursor. The light: Breathe, as chosen in public/glow-lab/b-breathe.html (light 1.3, aura 1, speed 1.7, white; on white: light 2, aura .9)
+    Object.assign(F.S, { hover: false, mode: 'breathe', speed: 1.7, light: 1.3, aura: 1, whiteLight: 2, whiteAura: .9 });
 
     gsap.to(F.S, { gather: 1, duration: 1.6, ease: 'power2.out', delay: .2 });
     gsap.to(F.S, { glow: 1, duration: 1.4, ease: 'power1.inOut', delay: 1.4 });     // then the light starts running round the ∞
