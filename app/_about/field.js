@@ -18,26 +18,34 @@ export function Field(canvas, { n = 6000 } = {}) {
     g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.2, 'rgba(225,248,255,.95)'); g.addColorStop(.35, 'rgba(86,207,242,.45)'); g.addColorStop(1, 'rgba(86,207,242,0)');
     h.fillStyle = g; h.fillRect(0, 0, 64, 64); }
   const glows = [];
-  // aura: a soft white-and-cyan light around the whole ∞, breathing slowly, and a brighter one that travels with the
-  // running light; both are placed from the dots of the frame before (where the shape sits, where the light's head is)
+  // aura: stardust around the ∞, as fine as its dots. Each mote keeps near one dot of the shape (so the aura follows the
+  // shape wherever it goes), circles it slowly at its own distance and twinkles, in white and cyan; motes near the
+  // running light's head shine brighter. Placed from the dots of the frame before.
   const aura = { x0: 0, x1: 0, y0: 0, y1: 0, hx: 0, hy: 0, hn: 0, ok: false };
+  const motes = Array.from({ length: Math.round(n * .3) }, () => { const r = Math.random();
+    return { j: (Math.random() * n) | 0, d: 4 + r * r * 120, a: Math.random() * 6.283, w: (Math.random() - .5) * .5, tw: Math.random() * 6.283,
+      ts: .8 + Math.random() * 2.2, s: .5 + Math.random() * 1.1, white: Math.random() < .4 }; });
   function drawAura(t) {
     const k = S.glow * S.alpha * (1 - S.out) * (1 - S.fly) * (1 - S.scatter);
     if (!aura.ok || k < .01) return;
-    const w = aura.x1 - aura.x0, h = aura.y1 - aura.y0, mx = (aura.x0 + aura.x1) / 2, my = (aura.y0 + aura.y1) / 2;
-    if (w < 20 || h < 20) return;
-    const breathe = .85 + .15 * Math.sin(t * 1.1);
-    cx.save(); cx.translate(mx, my); cx.scale(1, h / w * 1.25);
-    let g = cx.createRadialGradient(0, 0, 0, 0, 0, w * .62);
-    g.addColorStop(0, `rgba(205,244,255,${.34 * k * breathe})`); g.addColorStop(.45, `rgba(86,207,242,${.26 * k * breathe})`); g.addColorStop(1, 'rgba(86,207,242,0)');
-    cx.fillStyle = g; cx.fillRect(-w, -w, w * 2, w * 2); cx.restore();
-    if (aura.hn > 0) {
-      const r = Math.max(w, h) * .24;
-      g = cx.createRadialGradient(aura.hx, aura.hy, 0, aura.hx, aura.hy, r);
-      g.addColorStop(0, `rgba(255,255,255,${.55 * k})`); g.addColorStop(.35, `rgba(150,230,250,${.32 * k})`); g.addColorStop(1, 'rgba(86,207,242,0)');
-      cx.fillStyle = g; cx.fillRect(aura.hx - r, aura.hy - r, r * 2, r * 2);
+    const sc = Math.max(.5, Math.min(1.3, (aura.x1 - aura.x0) / 640)), hr = (aura.x1 - aura.x0) * .2;
+    for (const m of motes) {
+      const p = P[m.j]; if (isNaN(p.x)) continue;
+      const ang = m.a + t * m.w, x = p.x + Math.cos(ang) * m.d * sc, y = p.y + Math.sin(ang) * m.d * sc * .8;
+      let tw = Math.max(0, Math.sin(t * m.ts + m.tw)); tw = tw * tw;                       // twinkle
+      const far = 1 - Math.min(1, m.d / 130);                                             // denser and brighter near the shape
+      let hot = 0; if (aura.hn) { const dx = x - aura.hx, dy = y - aura.hy, dd = Math.sqrt(dx * dx + dy * dy); if (dd < hr) hot = 1 - dd / hr; }
+      const A = k * (.3 + .7 * tw) * (.3 + .7 * far) + k * hot * .8;
+      if (A < .02) continue;
+      const R = m.s * S.size * (1 + hot * .8 + tw * .4);
+      cx.globalAlpha = Math.min(1, A);
+      cx.fillStyle = m.white ? (hot > .2 ? '#ffffff' : '#8fdcf5') : '#2fb4e4'; // on the light page white motes read by their cyan sparkle
+      cx.beginPath(); cx.arc(x, y, R, 0, 6.283); cx.fill();
+      if (tw > .7 || hot > .4 || m.white) { const s2 = R * (m.white ? 6 : 5); cx.globalAlpha = Math.min(1, A) * (m.white ? .7 : .45); cx.drawImage(halo, x - s2, y - s2, s2 * 2, s2 * 2); } // a sparkle
     }
+    cx.globalAlpha = 1;
   }
+
   // fly: 0→1, the home page's flight from one shape to another: each dot leaves at its own moment and arcs over, so the
   // shape stretches into a cloud along the way and gathers again at the other end
   // darkEls: sections with a dark background; a dot over one of them turns white, so the colour changes with the section's edge
