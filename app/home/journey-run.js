@@ -37,8 +37,9 @@ const HOLE = { r: 0.6, push: 0.12 };
 //         Off: the scroll stays the reader's, and the scene follows it (chosen in public/home-lab).
 // glide   seconds that glide takes
 // hold    the share of each service's scroll where the camera rests on it, so its card can be read; the rest is the move
+// step    timeline time each service takes on the home page (1 = about one screen of scroll at length 11)
 // swoop   how far the camera pulls back between two services · near: how far it stands from a service
-const SCROLL = { length: 11, snap: false, glide: 1.1, hold: 0.45, swoop: 0.6, near: 5 };
+const SCROLL = { length: 8.5, snap: false, glide: 1.1, step: 0.6, hold: 0.45, swoop: 0.6, near: 5 };
 // ---- AUTO: on screens without hover the hover plays by itself ----
 // every  seconds between passes · trace: seconds one pass over the ∞ takes
 // size   the traced figure, as a share of the building's width: a little inside its rings, so the trail stays on the emblem
@@ -255,7 +256,7 @@ export async function startJourney(root, { services: SV = false } = {}) {
       canvas.style.pointerEvents = 'auto';
       on(canvas, 'click', () => {
         if (hot < 0) return;
-        const s = st.scrollTrigger, y = s.start + (s.end - s.start) * ((TOUR + (hot + 1)) / st.duration());
+        const s = st.scrollTrigger, y = s.start + (s.end - s.start) * ((TOUR + (hot + 1) * G) / st.duration());
         lenis.scrollTo(y, { duration: 1.4 });
       });
     }
@@ -296,7 +297,7 @@ export async function startJourney(root, { services: SV = false } = {}) {
     }
 
     // ---------- the one scroll ----------
-    const TOUR = SV ? 0 : 2.85; // timeline time where the services tour starts
+    const TOUR = SV ? 0 : 2.85, G = SV ? 1 : SCROLL.step; // G: time per service (the Services page keeps its own) // timeline time where the services tour starts
     // the tour rests on each service for SCROLL.hold of its scroll, and moves in the rest
     const holdEase = (p) => { const x = p * 6, k = Math.min(5, Math.floor(x)), h = SCROLL.hold;
       return (k + gsap.utils.clamp(0, 1, (x - k - h / 2) / (1 - h))) / 6; };
@@ -319,10 +320,10 @@ export async function startJourney(root, { services: SV = false } = {}) {
       .to(brand, { autoAlpha: 1, duration: 0.15 }, 1.6)
       .to(U.uLogoFade, { value: 1, duration: 0.15 }, 1.7)
       .fromTo('.jy-top', { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.3, immediateRender: false }, 2.45)
-      .to(S, { tour: 6, duration: 6, ease: holdEase }, TOUR)                                           // the services tour
-      .to(['.jy-top', '.jy-panel'], { autoAlpha: 0, duration: 0.3 }, TOUR + 6.05)
-      .to(U.uEnd, { value: 1, duration: 1.2, ease: 'power1.inOut' }, TOUR + 6.15)        // the whole network gathers into one big mark
-      .to({}, { duration: 0.5 }, TOUR + 7.35);
+      .to(S, { tour: 6, duration: 6 * G, ease: holdEase }, TOUR)                                       // the services tour
+      .to(['.jy-top', '.jy-panel'], { autoAlpha: 0, duration: 0.3 }, TOUR + 6 * G + 0.05)
+      .to(U.uEnd, { value: 1, duration: 1.2, ease: 'power1.inOut' }, TOUR + 6 * G + 0.15)  // the whole network gathers into one big mark
+      .to({}, { duration: 0.5 }, TOUR + 6 * G + 1.35);
 
     // ---------- the footer: the mark comes down and settles into the footer's logo ----------
     if (ft && ftMark) gsap.timeline({ scrollTrigger: { trigger: ft, start: 'top bottom', end: 'bottom bottom', scrub: 0.6 } })
@@ -337,7 +338,7 @@ export async function startJourney(root, { services: SV = false } = {}) {
     }
     // ---------- stages: one scroll moves you one stage, gliding there ----------
     // timeline times: hero, network (the logo flies into the header on the way), each service, the big mark, the end (then the footer, where it settles into the footer's mark)
-    const STOPS = SV ? [0, 1, 2, 3, 4, 5, 7.35, st.duration()] : [0, 2.65, TOUR + 1, TOUR + 2, TOUR + 3, TOUR + 4, TOUR + 5, TOUR + 7.35, st.duration()];
+    const STOPS = SV ? [0, 1, 2, 3, 4, 5, 7.35, st.duration()] : [0, 2.65, ...[1, 2, 3, 4, 5].map((k) => TOUR + k * G), TOUR + 6 * G + 1.35, st.duration()];
     if (SCROLL.snap && finePointer) { // a finger already flicks a stage at a time; gliding under it fought the finger and got stuck
       let timer = 0, gliding = false;
       const yAt = (t) => { const s = st.scrollTrigger; return s.start + (s.end - s.start) * (t / st.duration()); };
