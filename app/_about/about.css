@@ -22,6 +22,7 @@
 .ab-vm p { margin: 0; font-size: clamp(18px, 1.6vw, 26px); line-height: 1.4; letter-spacing: -.01em; color: var(--cs-ink); font-weight: 500; }
 .ab-num { display: block; margin-block-end: 18px; font-size: 13px; font-weight: 700; letter-spacing: .16em; color: var(--cs-muted); }
 .ab-vm.dark { background: var(--cs-indigo); color: #fff; }
+.ab-vm.m { background: linear-gradient(var(--cs-indigo), rgb(21 30 137 / .55) 14vh, rgb(21 30 137 / 0) 42vh); } /* VISION's blue fades into MISSION's white */
 .ab-vm.dark h2 { -webkit-text-stroke-color: rgb(255 255 255 / .7); } .ab-vm.dark h2 .fill { color: #fff; }
 .ab-vm.dark p { color: #fff; } .ab-vm.dark .ab-num { color: var(--cs-signal); }
 

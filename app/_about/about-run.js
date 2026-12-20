@@ -45,7 +45,8 @@ export async function startAbout(root, cancelled = () => false) {
     // the footer's logo: follows the page as it scrolls
     F.add('foot', fieldImage(img, () => { const r = ftMark.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width }; }), { live: true });
     F.W.mark = 1;
-    F.S.darkEls = [root.querySelector('.ab-about'), sec.v]; // over the night-blue About and the blue VISION the dots are glitter; indigo on white
+    F.S.darkEls = [root.querySelector('.ab-about'), sec.v,
+      () => { const r = sec.m.getBoundingClientRect(); return { top: r.top, bottom: r.top + innerHeight * .2 }; }]; // MISSION's top, where the blue fades out // over the night-blue About and the blue VISION the dots are glitter; indigo on white
     F.S.flyFrom = 'side'; F.S.flyTo = 'foot';
 
     gsap.to(F.S, { gather: 1, duration: 1.6, ease: 'power2.out', delay: .2 });

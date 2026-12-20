@@ -42,9 +42,36 @@ export function Field(canvas, { n = 6000 } = {}) {
   const cloud = Array.from({ length: Math.round(n * .045) }, () => { const r = Math.random();
     return { j: (Math.random() * n) | 0, d: 10 + r ** 1.6 * 150, a: Math.random() * 6.283, w: (Math.random() - .5) * .16, s: .7 + Math.random() ** 2 * 2.6,
       ts: .4 + Math.random() * 1.4, tp: Math.random() * 6.283, soft: Math.random() < .35 }; });
+  // on white sections the same effects in blue, and stronger, so they read on white: a cyan haze behind the ∞, a
+  // cloud of soft blue dots round it, and the running light in cyan and bright blue with a halo
+  const bokehL = document.createElement('canvas'); bokehL.width = bokehL.height = 32;
+  { const h = bokehL.getContext('2d'), g = h.createRadialGradient(16, 16, 0, 16, 16, 16);
+    g.addColorStop(0, 'rgba(45,95,240,.95)'); g.addColorStop(.45, 'rgba(60,170,240,.45)'); g.addColorStop(1, 'rgba(86,207,242,0)'); h.fillStyle = g; h.fillRect(0, 0, 32, 32); }
+  const haloL = document.createElement('canvas'); haloL.width = haloL.height = 64;
+  { const h = haloL.getContext('2d'), g = h.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(40,120,255,.9)'); g.addColorStop(.3, 'rgba(56,190,245,.5)'); g.addColorStop(1, 'rgba(86,207,242,0)'); h.fillStyle = g; h.fillRect(0, 0, 64, 64); }
+  const glowsL = [];
+  function drawLight(t, dark, k, flash) {
+    if (!sky.ok || k < .01) return;
+    cx.save(); cx.beginPath(); cx.rect(0, 0, Wd, Hd); for (const r of dark) if (r.bottom - r.top > Hd * .5) cx.rect(0, r.top, Wd, r.bottom - r.top); cx.clip('evenodd'); // not the short fade, so no edge
+    const mx = (sky.x0 + sky.x1) / 2, my = (sky.y0 + sky.y1) / 2, w = sky.x1 - sky.x0, f = .8 + flash * 1.1;
+    const rg = cx.createRadialGradient(mx, my, 0, mx, my, w * .7);
+    rg.addColorStop(0, `rgba(86,207,242,${Math.min(1, .3 * k * f)})`); rg.addColorStop(.4, `rgba(70,140,245,${Math.min(1, .14 * k * f)})`); rg.addColorStop(1, 'rgba(86,207,242,0)');
+    cx.fillStyle = rg; cx.fillRect(mx - w, my - w, w * 2, w * 2);
+    const sc = Math.max(.45, Math.min(1.3, w / 640));
+    cx.fillStyle = 'rgb(40,70,215)';
+    for (const m of cloud) { const p = P[m.j]; if (isNaN(p.x)) continue;
+      const ang = m.a + t * m.w, x = p.x + Math.cos(ang) * m.d * sc, y = p.y + Math.sin(ang) * m.d * sc * .8;
+      let tw = .5 + .5 * Math.sin(t * m.ts + m.tp); tw *= tw;
+      const near = 1 - Math.min(1, m.d / 170), A = k * (.75 + 1 * flash) * (.4 + .6 * tw) * (.35 + .65 * near);
+      if (A < .015) continue; cx.globalAlpha = Math.min(1, A); const R = m.s * sc;
+      if (m.soft) { const q = R * 3.4; cx.drawImage(bokehL, x - q, y - q, q * 2, q * 2); }
+      else { cx.beginPath(); cx.arc(x, y, R * .75, 0, 6.283); cx.fill(); } }
+    cx.restore(); cx.globalAlpha = 1;
+  }
   function drawSky(t, dark, k, flash) {                                             // the light behind the ∞ and the stardust, on dark sections only
     if (!dark.length || k < .01) return;
-    cx.save(); cx.beginPath(); for (const r of dark) cx.rect(0, r.top, Wd, r.bottom - r.top); cx.clip();
+    cx.save(); cx.beginPath(); for (const r of dark) if (r.bottom - r.top > Hd * .5) cx.rect(0, r.top, Wd, r.bottom - r.top); cx.clip();
     cx.globalCompositeOperation = 'lighter';
     if (sky.ok) { const mx = (sky.x0 + sky.x1) / 2, my = (sky.y0 + sky.y1) / 2, w = sky.x1 - sky.x0, rg = cx.createRadialGradient(mx, my, 0, mx, my, w * .75);
       const f = 1 + flash * 1.4; rg.addColorStop(0, `rgba(70,120,255,${.2 * k * f})`); rg.addColorStop(.35, `rgba(40,70,210,${.1 * k * f})`); rg.addColorStop(1, 'rgba(21,30,137,0)');
@@ -58,7 +85,7 @@ export function Field(canvas, { n = 6000 } = {}) {
         if (A < .015) continue; cx.globalAlpha = Math.min(1, A); const R = m.s * sc;
         if (m.soft) { const q = R * 3.2; cx.drawImage(bokeh, x - q, y - q, q * 2, q * 2); }
         else { cx.beginPath(); cx.arc(x, y, R * .7, 0, 6.283); cx.fill(); } } }
-    for (const r of dark) { const h = r.bottom - r.top;
+    for (const r of dark) { const h = r.bottom - r.top; if (h < Hd * .5) continue;
       for (let ci = 0; ci < 4; ci++) { cx.fillStyle = `rgb(${PAL[ci]})`;
         for (const m of dust) { if (m.k !== ci) continue;
           const y = r.top + ((m.v + t * .002 * m.dy) % 1 + 1) % 1 * h; if (y < -4 || y > Hd + 4) continue;
@@ -98,12 +125,14 @@ export function Field(canvas, { n = 6000 } = {}) {
     let sum = 0; for (const k of keys) sum += W[k];
     if (!fine) { const s = 1 + Math.sin(t * .6) ** 2, r = Math.min(Wd, 700) * .16; mouse.x = Wd * (Wd <= 760 ? .5 : .72) + Math.cos(t * .6) * r / s; mouse.y = Hd * (Wd <= 760 ? .26 : .5) + Math.sin(t * .6) * Math.cos(t * .6) * r / s; }
     const rep = 110, R = 1.25 * S.size;
-    const dark = S.darkEls.map((el) => el.getBoundingClientRect()).filter((r) => r.bottom > 0 && r.top < Hd);
-    glows.length = 0;
+    const dark = S.darkEls.map((el) => typeof el === 'function' ? el() : el.getBoundingClientRect()).filter((r) => r.bottom > 0 && r.top < Hd);
+    glows.length = 0; glowsL.length = 0;
     // the light: one lap, then it goes out and the aura flashes, then rest until the next lap
     const cyc = t % S.every, u = cyc / S.lap, head = u % 1;                   // where the light is along the ∞
     const run = u < 1 ? Math.min(1, u / .06) : Math.max(0, 1 - (u - 1) * S.lap / .35);
     const tf = cyc - S.lap, flash = S.glow * (tf > 0 ? Math.min(1, tf / .12) * Math.exp(-tf * 1.8) : 0);
+    const kk = S.alpha * (1 - S.out) * Math.min(1, S.gather) * (1 - S.fly * .8) * (1 - S.scatter);
+    drawLight(t, dark, kk, flash);                                            // behind the dots on white
     let bx0 = 1e9, bx1 = -1e9, by0 = 1e9, by1 = -1e9, dn = 0;
     for (let i = 0; i < n; i++) {
       const p = P[i]; let tx = 0, ty = 0, sh = 0, side = 0, rr = 0, ph = 0;
@@ -146,12 +175,18 @@ export function Field(canvas, { n = 6000 } = {}) {
       }
       const k = lit * (1 - sh * .5);
       let r = S.dim[0] + (S.color[0] - S.dim[0]) * k, gg = S.dim[1] + (S.color[1] - S.dim[1]) * k, b = S.dim[2] + (S.color[2] - S.dim[2]) * k;
-      if (G > .02) { const wt = G * G, cr = 86 + 169 * wt, cg = 207 + 48 * wt, cb = 242 + 13 * wt; r += (cr - r) * G * .85; gg += (cg - gg) * G * .85; b += (cb - b) * G * .85; }
+      // on white: the light goes cyan along its tail and bright blue at its head; the flash turns the ∞ a brighter blue
+      if (G > .02) { const wt = G * G, cr = 30 + 10 * wt, cg = 180 - 80 * wt, cb = 238 + 17 * wt; r += (cr - r) * G; gg += (cg - gg) * G; b += (cb - b) * G;
+        if (G > .35 && p.g < .12) glowsL.push(p.x, p.y, G); }
+      if (flash > .01) { const fl = flash * .55 * (.5 + .5 * p.lum); r += (45 - r) * fl; gg += (110 - gg) * fl; b += (250 - b) * fl; }
       cx.globalAlpha = Math.min(1, a + G * .6); cx.fillStyle = `rgb(${r | 0},${gg | 0},${b | 0})`;
-      cx.beginPath(); cx.arc(p.x, p.y, R * rr * (.75 + .45 * (1 - sh)) * (1 + G * .5), 0, 6.283); cx.fill();
+      cx.beginPath(); cx.arc(p.x, p.y, R * rr * (.75 + .45 * (1 - sh)) * (1 + G * .8 + flash * .25), 0, 6.283); cx.fill();
     }
     sky.ok = bx1 > bx0; Object.assign(sky, { x0: bx0, x1: bx1, y0: by0, y1: by1 });
-    drawSky(t, dark, S.alpha * (1 - S.out) * Math.min(1, S.gather) * (1 - S.fly * .8) * (1 - S.scatter), flash);
+    if (glowsL.length) { const hs = 13 * S.size;                             // the light's halo on white
+      for (let i = 0; i < glowsL.length; i += 3) { const G = glowsL[i + 2], s2 = hs * (.5 + G); cx.globalAlpha = G * .55 * (1 - S.out); cx.drawImage(haloL, glowsL[i] - s2, glowsL[i + 1] - s2, s2 * 2, s2 * 2); }
+      cx.globalAlpha = 1; }
+    drawSky(t, dark, kk, flash);
     if (dn) {                                                                 // the glitter adds up where it crowds
       cx.globalCompositeOperation = 'lighter';
       for (let ci = -1; ci < 4; ci++) {
