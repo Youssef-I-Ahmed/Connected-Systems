@@ -9,9 +9,10 @@ export function Field(canvas, { n = 6000 } = {}) {
   const T = {}, W = {}, maker = {}, live = {};
   // dim / color: the two colours a dot moves between (by its loop being lit); white: how far all dots go to white (dark sections)
   const S = { alpha: 1, gather: 0, color: [21, 30, 137], dim: [205, 208, 239], litL: 1, litR: 1, white: 0, size: 1, scatter: 0, out: 0, darkEls: [], rigid: 0, fly: 0, flyFrom: '', flyTo: '',
-    glow: 0, lamps: .06, sweep: 1 };
-  // glow: the illumination, 0..1. A share of the dots (lamps) light up in turn, each with a soft halo of the brand's
-  // signal blue, and a band of light passes slowly across the shape (sweep), lighting the dots it crosses
+    glow: 0, lap: 5.5, tail: .28 };
+  // glow: the illumination, 0..1: a light runs round the ∞, along the ribbon, lighting the dots it passes in the brand's
+  // signal blue, with a fading tail behind it. lap: seconds for one lap · tail: its length, as a share of the lap.
+  // Each dot knows where along the ∞ it sits (its phase, 0..1, the shapes' 6th value)
   const halo = document.createElement('canvas'); halo.width = halo.height = 64;
   { const h = halo.getContext('2d'), g = h.createRadialGradient(32, 32, 0, 32, 32, 32);
     g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.12, 'rgba(160,230,250,.95)'); g.addColorStop(.35, 'rgba(86,207,242,.45)'); g.addColorStop(1, 'rgba(86,207,242,0)');
@@ -49,16 +50,16 @@ export function Field(canvas, { n = 6000 } = {}) {
     const rep = 110, R = 1.25 * S.size;
     const dark = S.darkEls.map((el) => el.getBoundingClientRect()).filter((r) => r.bottom > 0 && r.top < Hd);
     glows.length = 0;
-    const band = ((t * .16) % 1.5 - .25) * Wd, bandW = Math.max(90, Wd * .07);  // the passing light, left to right every ~9 s
+    const head = (t / S.lap) % 1;                                             // where the light is along the ∞
     for (let i = 0; i < n; i++) {
-      const p = P[i]; let tx = 0, ty = 0, sh = 0, side = 0, rr = 0;
-      for (const k of keys) { const q = T[k][i]; tx += q[0] * W[k]; ty += q[1] * W[k]; sh += q[2] * W[k]; side += q[3] * W[k]; rr += (q[4] || 1) * W[k]; }
-      tx /= sum; ty /= sum; sh /= sum; side /= sum; rr /= sum;
+      const p = P[i]; let tx = 0, ty = 0, sh = 0, side = 0, rr = 0, ph = 0;
+      for (const k of keys) { const q = T[k][i]; tx += q[0] * W[k]; ty += q[1] * W[k]; sh += q[2] * W[k]; side += q[3] * W[k]; rr += (q[4] || 1) * W[k]; ph += (q[5] || 0) * W[k]; }
+      tx /= sum; ty /= sum; sh /= sum; side /= sum; rr /= sum; ph /= sum;
       if (S.fly > 0 && T[S.flyFrom] && T[S.flyTo]) {
         const A = T[S.flyFrom][i], B = T[S.flyTo][i], d0 = p.c * .3, k = Math.min(1, Math.max(0, (S.fly - d0) / .7)), e = k * k * (3 - 2 * k);
         const lift = Math.sin(e * Math.PI);                                   // mid-flight the dots come towards you: they spread and grow
         tx = A[0] + (B[0] - A[0]) * e + (p.sx * 2) * lift * 90; ty = A[1] + (B[1] - A[1]) * e + (p.sy * 2) * lift * 60 - lift * 40;
-        sh = A[2] + (B[2] - A[2]) * e; side = A[3]; rr = (A[4] + (B[4] - A[4]) * e) * (1 + lift * .6);
+        sh = A[2] + (B[2] - A[2]) * e; side = A[3]; rr = (A[4] + (B[4] - A[4]) * e) * (1 + lift * .6); ph = A[5] || 0;
       }
       const g = Math.min(1, Math.max(0, S.gather * 1.6 - p.a * .6));                  // gather in from a loose scatter
       const sc = (1 - g) + S.scatter;
@@ -75,13 +76,13 @@ export function Field(canvas, { n = 6000 } = {}) {
       let r = S.dim[0] + (S.color[0] - S.dim[0]) * k, gg = S.dim[1] + (S.color[1] - S.dim[1]) * k, b = S.dim[2] + (S.color[2] - S.dim[2]) * k;
       let wh = S.white; for (const d of dark) if (p.y > d.top && p.y < d.bottom) { wh = 1; break; }
       r += (255 - r) * wh; gg += (255 - gg) * wh; b += (255 - b) * wh;
-      // illumination: a lamp glows on its own slow beat; the band lights every dot it crosses, a little
+      // illumination: the light running round the ∞, bright at its head and fading along its tail
       let G = 0;
       if (S.glow > 0) {
-        if (p.g < S.lamps) G = Math.max(0, Math.sin(t * (.5 + p.b * .7) + p.g * 997)) ** 6;
-        const bd = Math.abs(p.x - band); if (bd < bandW) G = Math.max(G, (1 - bd / bandW) ** 2 * S.sweep * (p.g < .35 ? 1 : .35));
-        G *= S.glow * g * (1 - S.scatter);
-        if (G > .02) { r += (86 - r) * G * .7; gg += (207 - gg) * G * .7; b += (242 - b) * G * .7; if (G > .25 && p.g < S.lamps * 1.4) glows.push(p.x, p.y, G); } // only a few carry a halo
+        const behind = (head - ph + 1) % 1, ahead = (ph - head + 1) % 1;
+        if (behind < S.tail) G = (1 - behind / S.tail) ** 1.6; else if (ahead < .02) G = 1 - ahead / .02;
+        G *= S.glow * g * (1 - S.scatter) * (.55 + .45 * p.b);
+        if (G > .02) { r += (86 - r) * G * .8; gg += (207 - gg) * G * .8; b += (242 - b) * G * .8; if (G > .3 && p.g < .16) glows.push(p.x, p.y, G); } // only some carry a halo
       }
       cx.globalAlpha = Math.min(1, a + G * .6); cx.fillStyle = `rgb(${r | 0},${gg | 0},${b | 0})`;
       cx.beginPath(); cx.arc(p.x, p.y, R * rr * (.75 + .45 * (1 - sh)) * (1 + G * .5), 0, 6.283); cx.fill();
@@ -101,15 +102,23 @@ export const fieldImage = (img, box, { cols = 150 } = {}) => {
   const h = Math.round(cols * img.height / img.width), c = document.createElement('canvas'); c.width = cols; c.height = h;
   const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, cols, h);
   const d = g.getImageData(0, 0, cols, h).data, L = [];
-  for (let y = 0; y < h; y++) for (let x = 0; x < cols; x++) { const k = (y * cols + x) * 4; if (d[k + 3] > 150) L.push([x / cols, y / h, (d[k] * .3 + d[k + 1] * .59 + d[k + 2] * .11) / 255]); }
-  const A = img.width / img.height;
+  const A = img.width / img.height, path = markPath(A);
+  for (let y = 0; y < h; y++) for (let x = 0; x < cols; x++) { const k = (y * cols + x) * 4; if (d[k + 3] > 150) L.push([x / cols, y / h, (d[k] * .3 + d[k + 1] * .59 + d[k + 2] * .11) / 255, path((x + .5) / cols, (y + .5) / h)]); }
   return (P) => { const B = box(), bh = B.w / A, step = B.w / cols;
-    return P.map((p) => { const q = L[(p.a * L.length) | 0]; return [B.x + (q[0] - .5) * B.w + (p.b - .5) * step * .4, B.y + (q[1] - .5) * bh + (p.c - .5) * step * .4, q[2], q[0] > .5 ? 1 : 0, step / 3.2]; }); };
+    return P.map((p) => { const q = L[(p.a * L.length) | 0]; return [B.x + (q[0] - .5) * B.w + (p.b - .5) * step * .4, B.y + (q[1] - .5) * bh + (p.c - .5) * step * .4, q[2], q[0] > .5 ? 1 : 0, step / 3.2, q[3]]; }); };
 };
+// where a point of the mark (u, v in 0..1 of /assets/mark.png) sits along its ∞, 0..1: the nearest point of a figure-eight
+// fitted to the mark's ribbon (centred where the ribbons cross, tilted up to the right like the mark)
+function markPath(A) {
+  const n = 256, cx = .5, cy = .512, ax = .444, by = .64, rot = -.2, P = [];
+  for (let i = 0; i < n; i++) { const t = i / n * Math.PI * 2, s = Math.sin(t), c = Math.cos(t), d = 1 + s * s;
+    const x = ax * c / d * A, y = by * s * c / d; P.push([cx * A + x * Math.cos(rot) - y * Math.sin(rot), cy + x * Math.sin(rot) + y * Math.cos(rot)]); }
+  return (u, v) => { let best = 0, bd = 1e9; for (let i = 0; i < n; i++) { const dx = u * A - P[i][0], dy = v - P[i][1], dd = dx * dx + dy * dy; if (dd < bd) { bd = dd; best = i; } } return best / n; };
+}
 // the ∞ as a line: dots strung along a lemniscate in a box {x, y, w}
 export const fieldCurve = (box, { thick = 6 } = {}) => (P) => { const B = box();
   return P.map((p) => { const t = p.a * Math.PI * 2, s = 1 + Math.sin(t) ** 2, j = (p.b - .5) * thick;
-    return [B.x + B.w / 2 * Math.cos(t) / s + j, B.y + B.w / 2 * Math.sin(t) * Math.cos(t) / s + (p.c - .5) * thick, .2, Math.cos(t) > 0 ? 1 : 0, .9]; }); };
+    return [B.x + B.w / 2 * Math.cos(t) / s + j, B.y + B.w / 2 * Math.sin(t) * Math.cos(t) / s + (p.c - .5) * thick, .2, Math.cos(t) > 0 ? 1 : 0, .9, p.a]; }); };
 // the letters of an element's text, where the element sits when its section is pinned (rect() gives that box)
 export const fieldText = (el, rect = () => el.getBoundingClientRect()) => (P) => {
   const R = rect(), cs = getComputedStyle(el), w = Math.max(1, Math.ceil(R.width)), h = Math.max(1, Math.ceil(R.height));
