@@ -8,7 +8,11 @@
 .contact aside p { margin: 14px 0; }
 .contact form { justify-content: center; padding: calc(var(--header-h) + 24px) 7% 40px; }
 .contact .form-note:empty { display: none; }
-.contact aside h1, .contact aside p { position: relative; z-index: 1; }
+.contact aside h1, .contact aside p, .ct-list { position: relative; z-index: 1; }
+.ct-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; font-weight: 700; font-size: clamp(16px, 1.3vw, 19px); }
+.ct-list li { display: flex; align-items: center; gap: 16px; }
+.ct-list svg { flex: none; inline-size: 22px; block-size: 22px; fill: currentColor; }
+.ct-list a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .contact .dc { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; pointer-events: none; }
 /* the emblem's box, so the dots can sit exactly over it; the picture itself shows only without the motion */
 .contact .emb { position: relative; display: block; max-inline-size: none; margin-block-start: clamp(16px, 4vh, 40px); inline-size: min(106%, calc((100svh - 400px) * 1.9)); margin-inline: -3%; }
