@@ -40,7 +40,7 @@ const SCROLL = { length: 7, snap: true, glide: 1.1 };
 // every  seconds between passes · trace: seconds one pass over the ∞ takes
 // size   the traced figure, as a share of the building's width: a little inside its rings, so the trail stays on the emblem
 // trail  the trail's radius and how far its dots fly, against the mouse's (a finger's trail is smaller, and stays on the ∞)
-const AUTO = { every: 8, trace: 3, size: 0.43, trail: 0.6, push: 0.5 };
+const AUTO = { every: 8, trace: 3.6, size: 0.43, trail: 0.6, push: 0.5, heal: 0.016 }; // heal: slower, so more of the lap shows at once
 // ---- PHOTOS: one per screen shape. building = where the ∞ sits in that photo (image uv), used to aim the scene ----
 // The queries match journey.tsx, which restarts the scene when the screen crosses one (an iPad turning, say).
 export const PHOTOS = [
@@ -95,7 +95,7 @@ export async function startJourney(root, { services: SV = false } = {}) {
   ctx = gsap.context(() => {
     const setLens = () => { PU.uLensMode.value = 3; PU.uHole.value = LENS.fade; PU.uSmear.value = LENS.smear; // 3 = peel
       U.uPush.value = LENS.push; U.uLift.value = LENS.lift; U.uLensDot.value = LENS.dot; U.uPeel.value = LENS.density;
-      E.T.trailR = LENS.r * (finePointer ? 1 : AUTO.trail); E.T.heal = LENS.heal;
+      E.T.trailR = LENS.r * (finePointer ? 1 : AUTO.trail); E.T.heal = finePointer ? LENS.heal : AUTO.heal;
       if (!finePointer) U.uPush.value = LENS.push * AUTO.push;
       PU.uR.value = Math.min(E.L.Hw * 0.16, E.L.Ww * 0.2) * 0.45; };
     const setRR = () => { U.uRepelR.value = HOLE.r * U.uTS.value; U.uRepelK.value = HOLE.push; }; // the hole the cursor opens in the dots
@@ -279,13 +279,14 @@ export async function startJourney(root, { services: SV = false } = {}) {
         if (dead || document.hidden || heroK() < 0.5) return;
         // the emblem's right ring sits a little higher and wider than its left: the figure leans to match (tilt)
         const r = E.buildingRect(), w = r.r - r.l, h = r.b - r.t, cx = r.l + w * 0.505, cy = r.t + h * 0.5, a = w * AUTO.size, b = h * 0.4 / 0.354;
-        const o = { t: 0 };
+        // one whole lap at an even pace, starting and ending where the two rings cross (the lemniscate's middle, t = π/2),
+        // so the fade in and out land there and both rings are drawn all the way round
+        const at = (t) => { const sn = Math.sin(t), cs = Math.cos(t), d = 1 + sn * sn, x = a * cs / d; E.pointerTo(cx + x, cy + b * sn * cs / d - x * 0.07); };
+        const o = { t: Math.PI / 2 }; at(o.t);
         gsap.timeline()
-          .to(HP, { hover: 1, duration: 0.4 })
-          .to(o, { t: Math.PI * 2, duration: AUTO.trace, ease: 'sine.inOut', onUpdate: () => { // the lemniscate: the mark's own figure-eight
-            if (dead) return; const sn = Math.sin(o.t), cs = Math.cos(o.t), d = 1 + sn * sn;
-            const x = a * cs / d; E.pointerTo(cx + x, cy + b * sn * cs / d - x * 0.07); } }, 0)
-          .to(HP, { hover: 0, duration: 0.6 }, '-=0.5');
+          .to(HP, { hover: 1, duration: 0.15 })
+          .to(o, { t: Math.PI / 2 + Math.PI * 2, duration: AUTO.trace, ease: 'none', onUpdate: () => { if (!dead) at(o.t); } }, 0) // the mark's own figure-eight
+          .to(HP, { hover: 0, duration: 0.5 });
       };
       heroIntro.add(trace, 1.8);
       const iv = setInterval(trace, AUTO.every * 1000); offs.push(() => clearInterval(iv));
