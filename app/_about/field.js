@@ -5,10 +5,18 @@
 //   F.W.mark = 1;  gsap.to(F.W, { mark: 0, line: 1 })   F.S: alpha, color, lit (per loop), size
 export function Field(canvas, { n = 6000 } = {}) {
   const cx = canvas.getContext('2d');
-  const P = Array.from({ length: n }, () => ({ x: NaN, y: NaN, vx: 0, vy: 0, a: Math.random(), b: Math.random(), c: Math.random(), sx: Math.random() - .5, sy: Math.random() - .5 }));
+  const P = Array.from({ length: n }, () => ({ x: NaN, y: NaN, vx: 0, vy: 0, a: Math.random(), b: Math.random(), c: Math.random(), g: Math.random(), sx: Math.random() - .5, sy: Math.random() - .5 }));
   const T = {}, W = {}, maker = {}, live = {};
   // dim / color: the two colours a dot moves between (by its loop being lit); white: how far all dots go to white (dark sections)
-  const S = { alpha: 1, gather: 0, color: [21, 30, 137], dim: [205, 208, 239], litL: 1, litR: 1, white: 0, size: 1, scatter: 0, out: 0, darkEls: [], rigid: 0, fly: 0, flyFrom: '', flyTo: '' };
+  const S = { alpha: 1, gather: 0, color: [21, 30, 137], dim: [205, 208, 239], litL: 1, litR: 1, white: 0, size: 1, scatter: 0, out: 0, darkEls: [], rigid: 0, fly: 0, flyFrom: '', flyTo: '',
+    glow: 0, lamps: .06, sweep: 1 };
+  // glow: the illumination, 0..1. A share of the dots (lamps) light up in turn, each with a soft halo of the brand's
+  // signal blue, and a band of light passes slowly across the shape (sweep), lighting the dots it crosses
+  const halo = document.createElement('canvas'); halo.width = halo.height = 64;
+  { const h = halo.getContext('2d'), g = h.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.12, 'rgba(160,230,250,.95)'); g.addColorStop(.35, 'rgba(86,207,242,.45)'); g.addColorStop(1, 'rgba(86,207,242,0)');
+    h.fillStyle = g; h.fillRect(0, 0, 64, 64); }
+  const glows = [];
   // fly: 0→1, the home page's flight from one shape to another: each dot leaves at its own moment and arcs over, so the
   // shape stretches into a cloud along the way and gathers again at the other end
   // darkEls: sections with a dark background; a dot over one of them turns white, so the colour changes with the section's edge
@@ -40,6 +48,8 @@ export function Field(canvas, { n = 6000 } = {}) {
     if (!fine) { const s = 1 + Math.sin(t * .6) ** 2, r = Math.min(Wd, 700) * .16; mouse.x = Wd * (Wd <= 760 ? .5 : .72) + Math.cos(t * .6) * r / s; mouse.y = Hd * (Wd <= 760 ? .26 : .5) + Math.sin(t * .6) * Math.cos(t * .6) * r / s; }
     const rep = 110, R = 1.25 * S.size;
     const dark = S.darkEls.map((el) => el.getBoundingClientRect()).filter((r) => r.bottom > 0 && r.top < Hd);
+    glows.length = 0;
+    const band = ((t * .16) % 1.5 - .25) * Wd, bandW = Math.max(90, Wd * .07);  // the passing light, left to right every ~9 s
     for (let i = 0; i < n; i++) {
       const p = P[i]; let tx = 0, ty = 0, sh = 0, side = 0, rr = 0;
       for (const k of keys) { const q = T[k][i]; tx += q[0] * W[k]; ty += q[1] * W[k]; sh += q[2] * W[k]; side += q[3] * W[k]; rr += (q[4] || 1) * W[k]; }
@@ -65,9 +75,20 @@ export function Field(canvas, { n = 6000 } = {}) {
       let r = S.dim[0] + (S.color[0] - S.dim[0]) * k, gg = S.dim[1] + (S.color[1] - S.dim[1]) * k, b = S.dim[2] + (S.color[2] - S.dim[2]) * k;
       let wh = S.white; for (const d of dark) if (p.y > d.top && p.y < d.bottom) { wh = 1; break; }
       r += (255 - r) * wh; gg += (255 - gg) * wh; b += (255 - b) * wh;
-      cx.globalAlpha = a; cx.fillStyle = `rgb(${r | 0},${gg | 0},${b | 0})`;
-      cx.beginPath(); cx.arc(p.x, p.y, R * rr * (.75 + .45 * (1 - sh)), 0, 6.283); cx.fill();
+      // illumination: a lamp glows on its own slow beat; the band lights every dot it crosses, a little
+      let G = 0;
+      if (S.glow > 0) {
+        if (p.g < S.lamps) G = Math.max(0, Math.sin(t * (.5 + p.b * .7) + p.g * 997)) ** 6;
+        const bd = Math.abs(p.x - band); if (bd < bandW) G = Math.max(G, (1 - bd / bandW) ** 2 * S.sweep * (p.g < .35 ? 1 : .35));
+        G *= S.glow * g * (1 - S.scatter);
+        if (G > .02) { r += (86 - r) * G * .7; gg += (207 - gg) * G * .7; b += (242 - b) * G * .7; if (G > .25 && p.g < S.lamps * 1.4) glows.push(p.x, p.y, G); } // only a few carry a halo
+      }
+      cx.globalAlpha = Math.min(1, a + G * .6); cx.fillStyle = `rgb(${r | 0},${gg | 0},${b | 0})`;
+      cx.beginPath(); cx.arc(p.x, p.y, R * rr * (.75 + .45 * (1 - sh)) * (1 + G * .5), 0, 6.283); cx.fill();
     }
+    // the lit dots' halos, drawn over the field
+    const hs = 12 * S.size;
+    for (let i = 0; i < glows.length; i += 3) { const G = glows[i + 2], s2 = hs * (.6 + G); cx.globalAlpha = G * .6 * (1 - S.out); cx.drawImage(halo, glows[i] - s2, glows[i + 1] - s2, s2 * 2, s2 * 2); }
     cx.globalAlpha = 1;
   }
   raf = requestAnimationFrame(() => { size(); raf = requestAnimationFrame(frame); });

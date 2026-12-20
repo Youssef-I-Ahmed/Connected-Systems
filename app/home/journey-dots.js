@@ -271,11 +271,11 @@ export async function createJourney({ canvas, stacked, stackTop, photoSrc, markS
         gl_PointSize = sz * uDpr * (10. / -mv.z);
 
         vec3 brand = aRand.w > .9 ? vec3(.337,.812,.949) : vec3(.082,.118,.537);
-        brand = mix(brand, aBC, m1 * aG);                  // in the ∞ the dots wear the logo's own shading
+        brand = mix(brand, aBC, max(m1, isoA) * aG);       // in the ∞ (already on the building: "Look closer") the dots wear the logo's own blue
         brand = mix(brand, aBC, hubF);
         brand = mix(brand, vec3(.337,.812,.949), lit * .55);
         brand = mix(brand, aG > .5 ? aBC : vec3(.082,.118,.537), e1 * .85);
-        vCol = mix(src, brand, max(m1, 1. - as) * uTint);
+        vCol = mix(src, brand, max(max(m1, 1. - as), isoA) * uTint);
         float peel = uLensMode > 2.5 ? step(aRand.w, lens * uPeel) : 1.;            // peel: a random share of the dots, more where the trail is strong
         float shown = aG > .5 ? smoothstep(aRand.x * .6, aRand.x * .6 + .4, uIso) : smoothstep(.45, 1., m1); // the rest only shows once it has left the photo
         vVis = clamp(max(max(uDots, shown), lens * uLensDots * peel), 0., 1.) * (1. - uScatter);

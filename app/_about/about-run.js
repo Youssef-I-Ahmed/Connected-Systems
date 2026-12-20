@@ -1,4 +1,5 @@
-// About page · the ∞ in dots beside the About text; it moves aside for VISION (on blue, the dots turn white) and MISSION
+// About page · the ∞ in dots beside the About text, some of them lit (lamps that glow in turn, and a band of light that
+// passes across it); it moves aside for VISION (on blue, the dots turn white) and MISSION
 // (on white, indigo again: each dot takes the colour of the section under it), then, as on the home page, each dot flies
 // down into the footer's logo. Tuned in public/about-lab/g-lobes.html.
 import { gsap } from 'gsap';
@@ -49,6 +50,7 @@ export async function startAbout(root, cancelled = () => false) {
     F.S.flyFrom = 'side'; F.S.flyTo = 'foot';
 
     gsap.to(F.S, { gather: 1, duration: 1.6, ease: 'power2.out', delay: .2 });
+    gsap.to(F.S, { glow: 1, duration: 1.4, ease: 'power1.inOut', delay: 1.4 });     // then the dots start to light up
     gsap.from(root.querySelectorAll('.ab-about h1, .ab-about .ab-eyebrow'), { y: 40, opacity: 0, stagger: .1, duration: 1.1, ease: 'expo.out', delay: .1 });
     gsap.from(words(root.querySelector('.ab-about .ab-copy')), { opacity: 0, y: 10, stagger: .006, duration: .6, ease: 'power2.out', delay: .35 });
 

@@ -1,34 +1,55 @@
-/* Subsidiaries. Without the motion: the title, then the eight logos as a plain grid. With it (.live): a tall section
-   whose pinned screen holds the dot canvas and the company in front; the list stays only for screen readers. */
+/* Subsidiaries. A tall section whose pinned screen holds the heading, the real logo mark of the company in front, the dot
+   canvas (seen only between two marks, or under the cursor) and the company's name. It is laid out this way from the
+   first paint, so a refresh shows the first mark at once. The list is for screen readers; with reduced motion it is
+   the page: the title, then the eight logos as a plain grid. */
 .sb { position: relative; }
-.sb-head { display: flex; justify-content: space-between; align-items: start; gap: 20px; max-inline-size: calc(var(--max) + 2 * var(--gutter)); margin-inline: auto;
-  padding: calc(var(--header-h) + 8vh) var(--gutter) 0; }
+.sb-head { position: absolute; z-index: 2; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: start; gap: 20px;
+  max-inline-size: calc(var(--max) + 2 * var(--gutter)); margin-inline: auto; padding: calc(var(--header-h) + 3vh) var(--gutter) 0; pointer-events: none; }
 .sb-eyebrow { display: inline-flex; align-items: center; gap: 10px; margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .16em; color: var(--cs-indigo); }
 .sb-eyebrow::before { content: ""; inline-size: 22px; block-size: 2px; border-radius: 2px; background: currentColor; }
 .sb-head h1 { margin: 14px 0 0; font-size: clamp(34px, 4.2vw, 60px); line-height: .9; letter-spacing: -.05em; font-weight: 800; color: var(--cs-ink); }
 .sb-count { margin: 34px 0 0; font-size: 13px; letter-spacing: .12em; color: var(--cs-muted); font-variant-numeric: tabular-nums; }
 .sb-count b { color: var(--cs-ink); font-weight: 700; }
 
-.sb-list { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 18px;
-  max-inline-size: calc(var(--max) + 2 * var(--gutter)); margin: 0 auto; padding: clamp(40px, 7vh, 72px) var(--gutter) 14vh; }
-.sb-list li { display: grid; gap: 4px; justify-items: start; padding: 28px; border-radius: 22px; background: #fff; box-shadow: 0 1px 0 rgb(17 23 39 / .04), 0 24px 50px -30px rgb(17 23 39 / .25); }
-.sb-list img { inline-size: min(100%, 220px); block-size: auto; margin-block-end: 18px; }
-.sb-list h2 { margin: 0; font-family: var(--font-brand); font-size: 20px; letter-spacing: -.02em; color: var(--cs-ink); }
-.sb-list p { margin: 0; font-size: 14px; color: var(--cs-muted); }
-
-.sb-run { display: none; }
-.sb.live .sb-run { display: block; block-size: calc(100svh + 7 * 70svh); }
-.sb.live .sb-head { position: absolute; z-index: 2; inset: 0 0 auto; padding-block-start: calc(var(--header-h) + 3vh); pointer-events: none; }
-.sb.live .sb-list { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; padding: 0; }
+.sb-run { position: relative; block-size: calc(100svh + 7 * 70svh); }
 .sb-pin { position: sticky; inset-block-start: 0; block-size: 100svh; overflow: hidden; }
-.sb-pin canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
+.sb-pin canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; pointer-events: none; }
+/* the marks: all stacked in the middle, the one in front shown. subs-run.js sizes and fades them with the dots;
+   before it runs, the CSS sizes match its layout closely */
+.sb-marks img { position: absolute; inset-inline-start: 50%; inset-block-start: 46%; inline-size: calc(var(--w) * min(103.3vw, 133.3vh, 1500px)); block-size: auto;
+  translate: -50% -50%; opacity: 0; user-select: none; -webkit-user-drag: none; }
+.sb-marks img.on { opacity: 1; }
+@media (max-width: 699px) { .sb-marks img { inline-size: calc(var(--w) * min(143.3vw, 133.3vh, 1500px)); } }
 .sb-now { position: absolute; z-index: 2; inset-inline: var(--gutter); inset-block-end: clamp(70px, 13vh, 130px); text-align: center; pointer-events: none; }
 .sb-name { margin: 0; font-family: var(--font-brand); font-weight: 800; font-size: clamp(30px, 4.4vw, 64px); line-height: 1; letter-spacing: -.03em; color: var(--cs-ink); }
 .sb-line { margin: 12px 0 0; font-size: clamp(14px, 1.15vw, 17px); font-weight: 600; letter-spacing: .01em; transition: color .5s; }
 
-/* phones held sideways: the name low, under the smaller logo */
+.sb-list { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; padding: 0; margin: 0; }
+.sb-list li { display: grid; gap: 4px; justify-items: start; padding: 28px; border-radius: 22px; background: #fff; box-shadow: 0 1px 0 rgb(17 23 39 / .04), 0 24px 50px -30px rgb(17 23 39 / .25); }
+.sb-list img { inline-size: min(100%, 200px); block-size: auto; margin-block-end: 18px; }
+.sb-list h2 { margin: 0; font-family: var(--font-brand); font-size: 20px; letter-spacing: -.02em; color: var(--cs-ink); }
+.sb-list p { margin: 0; font-size: 14px; color: var(--cs-muted); }
+
+/* phones held sideways: the name low, under the smaller mark */
 @media (max-height: 480px) and (orientation: landscape) {
+  .sb-marks img { inset-block-start: 50%; inline-size: calc(var(--w) * min(103.3vw, 108.3vh, 1500px)); }
   .sb-now { inset-block-end: 22px; }
   .sb-name { font-size: 28px; }
   .sb-line { margin-block-start: 6px; }
 }
+
+/* Static (reduced motion, or no WebGL): the title, then the eight logos as a grid */
+@media (prefers-reduced-motion: reduce) {
+  .sb-run { block-size: auto; } .sb-pin { position: relative; block-size: auto; overflow: visible; }
+  .sb-marks, .sb-pin canvas, .sb-now, .sb-count { display: none; }
+  .sb-head { position: static; padding-block-start: calc(var(--header-h) + 8vh); }
+  .sb-list { position: static; inline-size: auto; block-size: auto; overflow: visible; clip-path: none; white-space: normal; list-style: none; display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 18px; max-inline-size: calc(var(--max) + 2 * var(--gutter));
+    margin: 0 auto; padding: clamp(40px, 7vh, 72px) var(--gutter) 14vh; }
+}
+.sb.static .sb-run { block-size: auto; } .sb.static .sb-pin { position: relative; block-size: auto; overflow: visible; }
+.sb.static .sb-marks, .sb.static .sb-pin canvas, .sb.static .sb-now, .sb.static .sb-count { display: none; }
+.sb.static .sb-head { position: static; padding-block-start: calc(var(--header-h) + 8vh); }
+.sb.static .sb-list { position: static; inline-size: auto; block-size: auto; overflow: visible; clip-path: none; white-space: normal; list-style: none; display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 18px; max-inline-size: calc(var(--max) + 2 * var(--gutter));
+  margin: 0 auto; padding: clamp(40px, 7vh, 72px) var(--gutter) 14vh; }

@@ -1,8 +1,8 @@
 'use client';
-// Subsidiaries: one cloud of fine dots draws each company's logo in turn, in its own colours; scrolling, the dots let go
-// of one logo and gather into the next, and they give way around the cursor. The motion lives in ./subs-run.js
-// (WebGL); with reduced motion, or before it starts, the page is a plain list of the eight logos. Names and lines are
-// the ones the logos carry. Tuned in public/subs-lab/d-morph.html.
+// Subsidiaries: each company's real logo mark (public/assets/subs/mark-N.svg, redrawn sharp from the logo files), one
+// at a time; scrolling, the mark breaks into fine dots in its own colours, the dots gather into the next mark, and the
+// real mark takes over again. Under the cursor the mark gives way in dots. The motion lives in ./subs-run.js (WebGL);
+// with reduced motion the page is a plain list of the eight logos. Names and lines are the ones the logos carry.
 import {useEffect, useRef} from 'react';
 import './subs.css';
 
@@ -17,6 +17,9 @@ const SUBS: [string, string, string][] = [
   ['Systems', 'Technology & Digital Innovation', '#151E89'],
 ];
 
+// each mark's width, in the units subs-run.js lays them out in (its width in the logo file's pixels / 250)
+const MARK_W = [0.628, 0.536, 0.548, 0.524, 0.532, 0.532, 0.536, 0.56];
+
 export function SubsidiariesPage() {
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -24,23 +27,26 @@ export function SubsidiariesPage() {
     import('./subs-run').then(({startSubs}) => root.current && startSubs(root.current, () => dead)).then((s) => { if (!s) return; if (dead) s(); else stop = s; });
     return () => { dead = true; stop?.(); };
   }, []);
+  // The pinned screen is in the page from the start, showing the first company's mark, so a refresh never flashes the
+  // list or a blank screen while the dots get ready.
   return (
     <div ref={root} className="sb">
-      <section className="sb-run" aria-hidden="true">
+      <section className="sb-run" aria-labelledby="sb-t">
         <div className="sb-pin">
-          <canvas/>
-          <div className="sb-now"><p className="sb-name"/><p className="sb-line"/></div>
+          <div className="sb-head"><div><p className="sb-eyebrow">CONNECTED SYSTEMS</p><h1 id="sb-t">SUBSIDIARIES</h1></div><p className="sb-count" aria-hidden="true"><b>01</b> / 08</p></div>
+          <div className="sb-marks" aria-hidden="true">{SUBS.map(([n], i) => <img key={n} src={'/assets/subs/mark-' + i + '.svg'} alt="" className={i ? undefined : 'on'} decoding="async" style={{'--w': MARK_W[i]} as React.CSSProperties}/>)}</div>
+          <canvas aria-hidden="true"/>
+          <div className="sb-now" aria-hidden="true"><p className="sb-name">{'Connected ' + SUBS[0][0]}</p><p className="sb-line" style={{color: SUBS[0][2]}}>{SUBS[0][1]}</p></div>
         </div>
-      </section>
-      <div className="sb-head"><div><p className="sb-eyebrow">CONNECTED SYSTEMS</p><h1>SUBSIDIARIES</h1></div><p className="sb-count" aria-hidden="true"/></div>
-      <ul className="sb-list">
+        <ul className="sb-list">
         {SUBS.map(([n, line, color], i) => (
           <li key={n} data-color={color}>
-            <img src={'/assets/subs/logo-' + i + '.png'} alt="" width={240} height={97}/>
+            <img src={'/assets/subs/mark-' + i + '.svg'} alt="" width={157} height={68}/>
             <h2>Connected {n}</h2><p>{line}</p>
           </li>
         ))}
-      </ul>
+        </ul>
+      </section>
     </div>
   );
 }
