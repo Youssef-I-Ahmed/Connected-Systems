@@ -11,18 +11,30 @@
 --gutter:clamp(20px,3.4vw,48px);--max:1240px;--ease-out:cubic-bezier(.16,1,.3,1);--header-h:76px}
 body{-webkit-font-smoothing:antialiased;overflow-x:clip}
 
-/* ---------- Header: fixed, the logo on the left, the nav in the middle ---------- */
-.site-header{position:fixed;inset-block-start:0;inset-inline:0;z-index:50;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding:14px var(--gutter);pointer-events:none}
+/* ---------- Header: fixed, the logo on the left, the nav in the middle ----------
+   Same sizes as Connected Group and Ammar Omar. Desktop numbers are design units of the 1280 frame (--hu, the same
+   scale Connected Group's header uses); on phones they are units of a 390 wide screen (--hm). */
+.site-header{--hu:min(100vw / 1280,max(.9px,min(1.2px,100vh / 812)));position:fixed;inset-block-start:0;inset-inline:0;z-index:50;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding:calc(36 * var(--hu)) calc(40 * var(--hu)) calc(36 * var(--hu)) calc(30 * var(--hu));pointer-events:none}
+@media(any-pointer:coarse){.site-header{--hu:min(100vw / 1280,max(.9px,min(1.2px,100lvh / 812)))}}
 .site-header>*{pointer-events:auto}
-.site-header .brand{display:inline-flex;justify-self:start;padding:8px 12px;border-radius:999px;background:rgb(255 255 255/.72);border:1px solid rgb(21 30 137/.09);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4)}.site-header .brand img{width:46px;height:auto;display:block} /* a frosted pill like the nav: page text scrolling under it no longer shows through */
-.site-header .nav{display:flex;gap:2px;padding:5px;background:rgb(255 255 255/.72);border:1px solid rgb(21 30 137/.09);border-radius:999px;backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);box-shadow:0 6px 24px -12px rgb(17 23 39/.25)}
-.site-header .nav a{padding:8px 11px;border-radius:999px;font-size:12.5px;font-weight:500;letter-spacing:.04em;color:var(--cs-ink);transition:color .2s var(--ease-out),background-color .2s var(--ease-out)}
+/* the logo sits on the page with no frame around it */
+.site-header .brand{display:inline-flex;justify-self:start}.site-header .brand img{width:calc(77 * var(--hu));height:auto;display:block}
+.site-header .nav{display:flex;align-items:center;gap:calc(12 * var(--hu));height:calc(47 * var(--hu));padding:0 calc(26 * var(--hu));background:rgb(255 255 255/.72);border:1px solid rgb(21 30 137/.09);border-radius:calc(40 * var(--hu));backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);box-shadow:0 6px 24px -12px rgb(17 23 39/.25)}
+/* 12 / 400 / uppercase like the other two; padding 14 + gap 12 + padding 14 = the same 40 between words */
+.site-header .nav a{padding:calc(8 * var(--hu)) calc(14 * var(--hu));border-radius:999px;font-size:calc(12 * var(--hu));font-weight:400;line-height:calc(15 * var(--hu));letter-spacing:normal;text-transform:uppercase;white-space:nowrap;color:var(--cs-ink);transition:color .2s var(--ease-out),background-color .2s var(--ease-out)}
 .site-header .nav a:hover,.site-header .nav a[aria-current=page]{background:var(--cs-cloud-deep);color:var(--cs-indigo)}
 .site-header .header-end{justify-self:end;display:flex;align-items:center;gap:12px}
-.site-header .menu{display:none;border:0;border-radius:999px;background:rgb(255 255 255/.8);border:1px solid rgb(21 30 137/.12);padding:9px 18px;cursor:pointer;color:var(--cs-ink);font-size:14px;font-weight:600}
-@media(max-width:960px){.site-header{grid-template-columns:1fr auto}.site-header .header-cta{display:none}.site-header .menu{display:block}
-.site-header .nav{display:none;position:absolute;inset-inline-end:var(--gutter);inset-block-start:70px;flex-direction:column;border-radius:18px;min-width:210px;background:rgb(255 255 255/.94)}
-.site-header .nav.open{display:flex}.site-header .nav a{padding:11px 14px;font-size:14px}}
+/* the pill on the right has the size of the other sites' language pill */
+.site-header .header-cta{padding:calc(10 * var(--hu)) calc(16 * var(--hu));border-radius:999px;font-size:calc(12 * var(--hu));font-weight:500;line-height:1}
+/* menu: a round burger, as on the other two */
+.site-header .menu{display:none;place-content:center;gap:calc(5 * var(--hm));width:calc(44 * var(--hm));height:calc(44 * var(--hm));padding:0;border-radius:999px;background:rgb(255 255 255/.72);border:1px solid rgb(21 30 137/.09);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);cursor:pointer}
+.site-header .menu span{display:block;width:calc(20 * var(--hm));height:2px;border-radius:2px;background:var(--cs-ink);transition:transform .3s,opacity .3s}
+.site-header .menu[aria-expanded=true] span:nth-child(1){transform:translateY(calc(5 * var(--hm) + 2px)) rotate(45deg)}
+.site-header .menu[aria-expanded=true] span:nth-child(2){opacity:0}
+.site-header .menu[aria-expanded=true] span:nth-child(3){transform:translateY(calc(-5 * var(--hm) - 2px)) rotate(-45deg)}
+@media(max-width:767px){.site-header{--hm:calc(100vw / 390);grid-template-columns:1fr auto;padding:calc(22 * var(--hm)) calc(20 * var(--hm))}.site-header .brand img{width:calc(64 * var(--hm))}.site-header .header-cta{display:none}.site-header .menu{display:grid}
+.site-header .nav{display:none;position:absolute;inset-inline-end:calc(20 * var(--hm));inset-block-start:calc(80 * var(--hm));height:auto;padding:5px;flex-direction:column;align-items:stretch;gap:2px;border-radius:18px;min-width:210px;background:rgb(255 255 255/.94)}
+.site-header .nav.open{display:flex}.site-header .nav a{padding:11px 14px;font-size:14px;line-height:1.2}}
 
 /* ---------- Primary button ---------- */
 .btn{position:relative;isolation:isolate;overflow:hidden;display:inline-flex;align-items:center;gap:12px;height:50px;padding-inline:22px 18px;border-radius:12px;background:var(--cs-indigo);color:#fff;font-weight:600;font-size:15px;box-shadow:0 10px 24px -12px rgb(21 30 137/.7);transition:box-shadow .22s var(--ease-out),background-color .22s}
@@ -30,35 +42,54 @@ body{-webkit-font-smoothing:antialiased;overflow-x:clip}
 .btn .arrow{position:relative;width:18px;height:18px;overflow:hidden}.btn .arrow svg{position:absolute;inset:0;transition:transform .35s var(--ease-out)}
 .btn .arrow svg+svg{transform:translateX(-120%)}.btn:hover .arrow svg:first-child{transform:translateX(120%)}.btn:hover .arrow svg+svg{transform:translateX(0)}
 
-/* ---------- Footer: after Connected Group's (sizes and spacing), Figma's words ---------- */
-.ft{position:relative;z-index:2;overflow:hidden;padding:clamp(72px,10vw,120px) var(--gutter) 0;color:var(--cs-ink)}
-.ft-in{max-width:var(--max);margin-inline:auto;border-top:1px solid var(--cs-indigo-tint);padding-top:clamp(48px,4.4vw,72px)}
-.ft-top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:48px 64px;padding-inline:clamp(0px,3.4vw,50px)}
-.ft-brand{display:flex;align-items:center;gap:clamp(14px,1.5vw,24px);font-family:var(--font-brand);font-weight:800;font-size:clamp(30px,3.4vw,40px);letter-spacing:-.03em;line-height:2;white-space:nowrap}
-@media(max-width:1024px){.ft-brand{font-size:clamp(21px,3.4vw,30px)}.ft-mark{width:clamp(48px,7vw,64px)}} /* one line on phones and tablets */
-.ft-mark{width:clamp(64px,6vw,112px);height:auto;display:block;flex:none}
-.ft-tag{margin:clamp(18px,2vw,30px) 0 0;font-size:clamp(15px,1.3vw,24px);font-weight:400;letter-spacing:.06em;line-height:1.2;color:rgb(17 23 39/.62)}
-.ft-group{display:inline-flex;align-items:center;gap:6px;margin-top:clamp(14px,1.2vw,20px);font-size:clamp(14px,1vw,16px);font-weight:600;color:var(--cs-indigo)}
-.ft-group svg{width:12px;height:12px;transition:translate .3s var(--ease-out)}.ft-group:hover svg{translate:2px -2px}
-.ft-social{display:flex;gap:clamp(12px,1.2vw,20px);margin-top:clamp(28px,3vw,52px)}
-.ft-social a{width:clamp(46px,3.6vw,58px);height:clamp(46px,3.6vw,58px);border-radius:50%;display:grid;place-items:center;border:1px solid var(--cs-indigo-tint);color:var(--cs-ink);transition:background .25s,color .25s,border-color .25s}
-.ft-social a:hover{background:var(--cs-indigo);color:#fff;border-color:var(--cs-indigo)}.ft-social svg{width:clamp(20px,1.6vw,26px);height:clamp(20px,1.6vw,26px)}
-.ft-cols{display:grid;grid-template-columns:auto auto;column-gap:clamp(36px,4.4vw,72px)}
-.ft-cols>div:first-child{min-width:clamp(170px,13vw,220px)}
-/* footer lists: Inter, 14.9u (1280 ≈ 14.6px, 1440 ≈ 16.5px, 1920 ≈ 19.8px, phones ≈ 8.6px). Gap 7u, space under the heading 15u. */
-.ft-cols{--ft-fs:clamp(8.6px,1.146vw,19.8px)}
-.ft-cols h3{margin:0 0 1em;font-family:var(--font-en);font-size:var(--ft-fs);font-weight:800;line-height:1.45;letter-spacing:-.005em;color:#000}
-.ft-cols ul{list-style:none;margin:0;padding:0;display:grid;gap:.47em;font-size:var(--ft-fs)}
-.ft-cols a{--c:var(--cs-indigo);display:inline-flex;flex-direction:column;font-family:var(--font-en);font-size:var(--ft-fs);font-weight:500;line-height:1.45;letter-spacing:-.005em;color:rgba(0,0,0,.55);transition:color .2s}
+/* ---------- Footer: the same sizes, spacing and type as Connected Group's and Ammar Omar's footer (their footer kit),
+   Figma's words. --fu = the kit's unit: desktop drawn at 1280 x 814, phones at 375 wide. ---------- */
+.ft{--fu:max(100vw / 1280 * .8,min(100vw / 1280,100svh / 814));position:relative;z-index:2;overflow:hidden;padding:clamp(72px,10vw,120px) 0 0;color:var(--cs-ink)}
+.ft-in{max-width:calc(1177 * var(--fu));margin-inline:auto;border-top:1px solid var(--cs-indigo-tint);padding-top:calc(55 * var(--fu))}
+.ft-top{display:flex;justify-content:space-around;align-items:flex-start;gap:calc(40 * var(--fu));padding-bottom:calc(30 * var(--fu))}
+.ft-brand{display:flex;align-items:center;gap:calc(18 * var(--fu));font-family:var(--font-brand);font-weight:800;font-size:calc(52 * var(--fu));letter-spacing:-.03em;line-height:1.1;white-space:nowrap}
+.ft-mark{width:calc(96 * var(--fu));height:auto;display:block;flex:none}
+.ft-tag{margin:calc(18 * var(--fu)) 0 0;font-size:calc(21 * var(--fu));font-weight:500;letter-spacing:.04em;line-height:1.45;color:rgb(17 23 39/.55)}
+.ft-group{display:inline-flex;align-items:center;gap:6px;margin-top:calc(14 * var(--fu));font-size:calc(14.9 * var(--fu));font-weight:600;line-height:1.45;color:var(--cs-indigo)}
+.ft-group svg{width:calc(12 * var(--fu));height:calc(12 * var(--fu));transition:translate .3s var(--ease-out)}.ft-group:hover svg{translate:2px -2px}
+.ft-social{display:flex;gap:calc(16 * var(--fu));margin-top:calc(44 * var(--fu))}
+.ft-social a{width:calc(50 * var(--fu));height:calc(50 * var(--fu));border-radius:50%;display:grid;place-items:center;border:1px solid var(--cs-indigo-tint);color:var(--cs-ink);transition:background .25s,color .25s,border-color .25s}
+.ft-social a:hover{background:var(--cs-indigo);color:#fff;border-color:var(--cs-indigo)}.ft-social svg{width:calc(26 * var(--fu));height:calc(26 * var(--fu))}
+.ft-cols{display:flex;gap:calc(37 * var(--fu))}
+.ft-cols>div{min-width:calc(121 * var(--fu))}
+/* footer lists: Inter 14.9u, headings 600 and links 500; 15u under the heading, 7u between links */
+.ft-cols h3{margin:0 0 calc(22 * var(--fu));font-family:var(--font-en);font-size:calc(14.9 * var(--fu));font-weight:600;line-height:1.45;letter-spacing:-.005em;white-space:nowrap;color:#000}
+.ft-cols ul{list-style:none;margin:0;padding:0;display:grid;gap:calc(7 * var(--fu))}
+.ft-cols li{display:flex}
+.ft-cols a{--c:var(--cs-indigo);display:inline-flex;flex-direction:column;font-family:var(--font-en);font-size:calc(14.9 * var(--fu));font-weight:500;line-height:1.45;letter-spacing:-.005em;white-space:nowrap;color:rgba(0,0,0,.55);transition:color .2s}
 /* the bold width is reserved, so the words don't shift when they turn bold */
 .ft-cols a::after{content:attr(data-text);font-weight:800;height:0;overflow:hidden;visibility:hidden;pointer-events:none;user-select:none}
 .ft-cols a:hover,.ft-cols a:focus-visible{font-weight:800;color:var(--c)}
-@media(max-width:760px){.ft-cols h3{margin-bottom:.72em}}
-.ft-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:clamp(28px,2.6vw,40px);padding-top:clamp(18px,1.4vw,22px);border-top:1px solid var(--cs-indigo-tint);font-size:clamp(13px,.9vw,16px);color:var(--cs-muted)}
-.ft-top-btn{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;border:1px solid var(--cs-indigo-tint);color:var(--cs-ink);background:none;cursor:pointer;font:inherit;font-size:inherit;transition:border-color .2s,color .2s}
+.ft-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:calc(18 * var(--fu)) 0 calc(22 * var(--fu));border-top:1px solid var(--cs-indigo-tint);font-size:max(12px,calc(13.5 * var(--fu)));color:var(--cs-muted)}
+.ft-top-btn{flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:.5em;padding:.5em .9em;border-radius:999px;border:1px solid var(--cs-indigo-tint);color:var(--cs-ink);background:none;cursor:pointer;font:inherit;font-size:inherit;transition:border-color .2s,color .2s}
+.ft-top-btn svg{width:1.1em;height:1.1em}
 .ft-top-btn:hover{border-color:var(--cs-indigo);color:var(--cs-indigo)}
-/* the big dotted wordmark. In the inspector: font-size = size, margin = space above / below, height = how much of the letters shows
+@media(any-pointer:coarse){.ft-cols :is(h3,a),.ft-bar{font-size:max(12px,calc(14.9 * var(--fu)))}}
+/* the big dotted wordmark: as wide as CONNECTED GROUP / AMMAR OMAR (117u for 15 letters → 103u for these 17).
+   In the inspector: font-size = size, margin = space above / below, height = how much of the letters shows
    (the dots are drawn when the page loads or resizes: after changing these, resize the window once to redraw) */
-.ft-word{position:relative;margin:clamp(6px,1vw,16px) clamp(-40px,-2vw,0px) clamp(20px,2.4vw,40px);height:.8em;overflow:hidden;font-family:var(--font-brand);font-weight:800;font-size:clamp(22px,calc((100vw - 2 * var(--gutter)) / 11),116px);letter-spacing:-.04em;line-height:.9;color:var(--cs-cloud-deep);white-space:nowrap;text-align:center;user-select:none}
+.ft-word{position:relative;margin:calc(10 * var(--fu)) 0 calc(18 * var(--fu));height:.8em;overflow:hidden;font-family:var(--font-brand);font-weight:800;font-size:calc(103 * var(--fu));letter-spacing:-.04em;line-height:.9;color:var(--cs-cloud-deep);white-space:nowrap;text-align:center;user-select:none}
 .ft-word.is-dots{color:transparent}.ft-word-cv{position:absolute;inset:0;display:block}
-@media(max-width:760px){.ft-top{grid-template-columns:1fr;padding-inline:0}.ft-bar{flex-wrap:wrap}}
+/* phones: the kit's phone footer, brand on the left and the lists beside it */
+@media(max-width:767px){.ft{--fu:min(100vw / 375,1.6px)}
+.ft-in{max-width:none;margin:0 calc(19 * var(--fu));border-top:0;padding-top:calc(20 * var(--fu))}
+.ft-top{justify-content:space-between;gap:calc(20 * var(--fu));padding-bottom:calc(40 * var(--fu))}
+.ft-top>div:first-child{width:calc(130 * var(--fu));flex:none}
+.ft-brand{flex-direction:column;align-items:flex-start;gap:calc(8 * var(--fu));font-size:calc(11 * var(--fu))}
+.ft-mark{width:calc(40 * var(--fu))}
+.ft-tag{font-size:max(10px,calc(9.5 * var(--fu)));margin-top:calc(6 * var(--fu));letter-spacing:0}
+.ft-group{font-size:max(10px,calc(8.3 * var(--fu)));margin-top:calc(6 * var(--fu));white-space:nowrap;gap:3px}.ft-group svg{width:8px;height:8px}
+.ft-social{margin-top:calc(14 * var(--fu));gap:calc(8 * var(--fu))}
+.ft-social a{width:calc(26 * var(--fu));height:calc(26 * var(--fu))}.ft-social svg{width:calc(14 * var(--fu));height:calc(14 * var(--fu))}
+.ft-cols{gap:calc(10 * var(--fu));flex:1;justify-content:flex-end}
+.ft-cols>div{min-width:0}.ft-cols>div:first-child{flex:0 0 calc(121 * var(--fu))}.ft-cols>div+div{flex:1 1 0}
+.ft-cols h3{white-space:normal;font-size:max(10px,calc(8.3 * var(--fu)));margin-bottom:calc(10 * var(--fu))}
+.ft-cols ul{gap:calc(4 * var(--fu))}
+.ft-cols a{font-size:max(10px,calc(8.3 * var(--fu)))}
+.ft-bar{font-size:11px}
+.ft-word{font-size:calc(26.7 * var(--fu))}}
