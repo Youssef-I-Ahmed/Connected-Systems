@@ -1,0 +1,60 @@
+/* ================= The shared site standard (switches: app/standard.ts) ================= */
+
+/* ---------- Active tab: a soft pill behind the word, 33 high with 14 each side; hover scales ---------- */
+.std-tab .nav a{padding-block:calc(9 * var(--hu));transition:scale .3s cubic-bezier(.34,1.56,.64,1),background-color .3s}
+.std-tab .nav a:hover{scale:1.1;background:none;color:var(--cs-ink)}
+.std-tab .nav a[aria-current=page],.std-tab .nav a[aria-current=page]:hover{background:rgb(21 30 137/.16);color:var(--cs-ink)}
+
+/* ---------- The header hides on the way down and comes back on the way up, all of it together ---------- */
+.std-hide{transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.std-hide[data-away]{transform:translateY(-105%)}
+/* nothing is ever drawn behind the logo: over a dark section it turns white (data-light, set in app/site.tsx) */
+.std-hide .brand img{transition:filter .35s}
+.std-hide[data-light] .brand img{filter:brightness(0) invert(1)}
+@media(min-width:768px){.std-hide .nav{transition:background-color .35s}.std-hide[data-solid] .nav{background:rgb(255 255 255/.9)}}
+
+/* ---------- Phone menu: the whole screen ---------- */
+@media(max-width:767px){
+.std-menu .brand,.std-menu .menu{position:relative;z-index:2}
+.std-menu .nav{display:flex;z-index:1;inset:0 0 auto;height:100vh;height:100dvh;padding:calc(110 * var(--hm)) calc(28 * var(--hm)) calc(40 * var(--hm));gap:0;overflow-y:auto;overscroll-behavior:contain;background:var(--cs-cloud);border:0;border-radius:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
+.std-menu .nav.open{opacity:1;visibility:visible}
+.std-menu .nav a,.std-menu .nav a:hover{flex:none;padding:calc(14 * var(--hm)) 0;border-radius:0;border-bottom:1px solid rgb(21 30 137/.18);background:none;scale:none;font-family:var(--font-brand);font-size:calc(22 * var(--hm));font-weight:800;line-height:1.21;letter-spacing:-.01em;opacity:0;translate:0 calc(12 * var(--hm));transition:opacity .4s,translate .4s;transition-delay:calc(var(--i,0) * 45ms)}
+.std-menu .nav.open a{opacity:1;translate:0 0}
+.std-menu .nav a[aria-current=page],.std-menu .nav a[aria-current=page]:hover{background:none;color:var(--cs-indigo)}
+/* home keeps its logo back until the dots bring it; the open menu shows it anyway */
+.std-menu[data-menu] .brand{visibility:visible!important;opacity:1!important}
+.std-menu[data-menu] .brand img{filter:none}
+html:has(.std-menu[data-menu]){overflow:hidden}
+}
+
+/* ---------- Desktop footer, top row: 1177 wide, columns 1fr / 268 / 55; plain px from 1280 up ---------- */
+@media(min-width:768px){
+.std-foot .ft-in{border-top:0;padding-top:0}
+.std-foot .ft-top{--fu:min(1px,100vw / 1280);max-width:calc(1177 * var(--fu));margin-inline:auto;display:grid;grid-template-columns:minmax(0,1fr) calc(268 * var(--fu)) calc(55 * var(--fu));gap:0;padding:calc(55 * var(--fu)) 0 calc(30 * var(--fu));border-top:1px solid var(--cs-indigo-tint)}
+.std-foot .ft-cols{display:contents}
+.std-foot .ft-cols>div{min-width:0;padding-top:calc(7 * var(--fu))}
+.std-foot .ft-cols h3{margin-bottom:calc(19 * var(--fu))}
+.std-foot .ft-brand{font-size:calc(49 * var(--fu))}
+.std-foot .ft-tag{margin-top:calc(15 * var(--fu))}
+.std-foot .ft-social{margin-top:calc(40 * var(--fu))}
+}
+
+/* ---------- Big wordmark: same letter size as CONNECTED GROUP (117 / 30.3), over the whole screen width.
+   The word is 11.08em wide, so 8.66vw keeps it inside 96% of the screen ---------- */
+.std-word .ft-word{width:100vw;margin-inline:calc(50% - 50vw);font-size:min(calc(117 * var(--fu)),8.66vw);letter-spacing:-.035em}
+@media(max-width:767px){.std-word .ft-word{font-size:min(calc(30.3 * var(--fu)),8.66vw)}}
+
+/* ---------- Footer reveal: the page slides up off a footer that waits underneath. Only when the footer fits the screen
+   (data-tall is set in app/site.tsx). <main> wears the page's own background, so the footer stays covered until then;
+   its canvases are inside it, above the footer, so the mark's dots still fly down into the footer's logo. ---------- */
+@media(min-height:560px){
+.std-main{position:relative;z-index:1;border-radius:0 0 28px 28px;background:radial-gradient(ellipse at 18% 37%,#d8edfc 0,transparent 57%),linear-gradient(125deg,#f4fbff,#fff 70%,#f2f4ff);box-shadow:0 30px 50px -20px rgb(21 30 137/.2)}
+.std-reveal:not([data-tall]){position:sticky;bottom:0;z-index:0;padding-top:0}
+}
+
+/* ---------- Touch screens: each company name lights up in its colour, one after another, every 8s ---------- */
+@keyframes cs-co-pass{0%,9%,100%{color:rgba(0,0,0,.55);font-weight:500}2%,7%{color:var(--c);font-weight:800}}
+@media(hover:none) and (prefers-reduced-motion:no-preference){
+.std-loop .ft-cols a[style]{animation:cs-co-pass 8s ease calc(4.2s + var(--i,0) * .45s) infinite}
+}
+@media(prefers-reduced-motion:reduce){.std-hide,.std-menu .nav,.std-menu .nav a{transition:none!important}}

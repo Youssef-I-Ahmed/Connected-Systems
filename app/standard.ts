@@ -1,0 +1,11 @@
+// The shared site standard, taken from Connected Group (docs/SITE-STANDARDS.md in connectedgroup-web).
+// One switch per part; false brings back what this site had before. Styles: app/standard.css.
+export const STANDARD = {
+  activeTab: true, // the current tab sits on a soft indigo pill; hover scales 1.1. false = hover and current share a pale background
+  navHide: true, // the whole header (logo, nav, button) leaves on scroll down and is back on any scroll up. false = always there
+  fullMenu: true, // the phone menu fills the screen, 22px links. false = the small card
+  footerSizes: true, // the desktop footer's top row in the shared sizes (name 49px, columns 268 / 55)
+  footerWord: true, // the big dotted name has the same letter size as Connected Group's, up to 96% of the screen. false = as wide as it
+  footerReveal: true, // the page slides up and uncovers the footer waiting underneath
+  touchLoop: true, // touch screens: the wordmark's effect and the company colours play every 8s. false = the wordmark never rests
+};

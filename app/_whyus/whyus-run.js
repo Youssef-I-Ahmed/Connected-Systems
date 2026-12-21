@@ -37,7 +37,7 @@ const load = (src) => new Promise((ok) => { const i = new Image(); i.onload = ()
 
 export async function startWhyUs(root, cancelled = () => false) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {};
-  const ftMark = document.querySelector('.ft .ft-mark'), ft = ftMark && ftMark.closest('.ft');
+  const ftMark = document.querySelector('.ft .ft-mark'), ft = ftMark && ftMark.closest('.ft'), line0 = document.querySelector('.ft-line'); // .ft-line: where the page ends and the footer begins
   const [mark, logo] = await Promise.all([load('/assets/mark.png'), load('/assets/logo.png')]);
   if (!mark || !logo || !ft || cancelled() || !root.isConnected) return () => {};   // nothing started: the page left (or remounted) meanwhile
 
@@ -115,7 +115,7 @@ export async function startWhyUs(root, cancelled = () => false) {
   function frame(ms) {
     raf = requestAnimationFrame(frame); const t = ms / 1000, dt = Math.min(.05, t - lastT || .016); lastT = t; boost *= .95;
     const rdt = Math.min(.25, t - (prevT || t)); prevT = t;
-    const rect = s.getBoundingClientRect(), fr = ft.getBoundingClientRect();
+    const rect = s.getBoundingClientRect(), fr = { top: line0.getBoundingClientRect().top, height: ft.offsetHeight };
     cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H);
     if (rect.top > H || fr.top < -fr.height) return;
     const oy = rect.top, total = M.total;
