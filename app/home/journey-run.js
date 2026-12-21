@@ -48,7 +48,7 @@ const AUTO = { every: 8, trace: 3.6, size: 0.43, trail: 0.6, push: 0.5, heal: 0.
 // ---- PHOTOS: one per screen shape. building = where the ∞ sits in that photo (image uv), used to aim the scene ----
 // The queries match journey.tsx, which restarts the scene when the screen crosses one (an iPad turning, say).
 export const PHOTOS = [
-  { media: '(max-aspect-ratio: 13/20)', src: '/assets/hero-mobile.webp', building: { l: 0.276, r: 0.94, t: 0.66, b: 0.85 } },  // phones, 9:16
+  { media: '(max-aspect-ratio: 13/20)', src: '/assets/hero-mobile.webp', building: { l: 0.276, r: 0.94, t: 0.614, b: 0.83 } }, // phones (the top of the sky cropped off)
   { media: '(max-aspect-ratio: 1/1)', src: '/assets/hero-tablet.webp', building: { l: 0.276, r: 0.941, t: 0.597, b: 0.836 } }, // tablets upright, 3:4
   { media: 'all', src: '/assets/hero-original.jpg', building: { l: 0.277, r: 0.942, t: 0.245, b: 0.79 } },                       // wide screens
 ];
@@ -375,7 +375,9 @@ export async function startJourney(root, { services: SV = false } = {}) {
         P.z += Math.sin(f * Math.PI) * (seg === 0 || seg === 5 ? 0 : SCROLL.swoop * U.uTS.value);
         const e = U.uEnd.value; P.lerp(base.pos, e); Lk.lerp(base.look, e);
       } else {
-        const m = gsap.utils.clamp(0, 1, U.uMorph.value - 1), k = m * m * (3 - 2 * m); P.lerpVectors(base.pos, K[0].pos, k); Lk.lerpVectors(base.look, K[0].look, k);
+        // the camera waits until the logo has handed over to the header's (uLogoFade, done by uMorph ≈ 1.55): moving it
+        // earlier carried the landed logo off the header's, and phones showed two logos
+        const m = gsap.utils.clamp(0, 1, (U.uMorph.value - 1.6) / 0.4), k = m * m * (3 - 2 * m); P.lerpVectors(base.pos, K[0].pos, k); Lk.lerpVectors(base.look, K[0].look, k);
       }
       camera.position.copy(P); camera.lookAt(Lk);
 

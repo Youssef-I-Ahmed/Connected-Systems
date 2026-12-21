@@ -1,5 +1,7 @@
 /* Home journey (app/home/journey.tsx). Tuned in public/hero-lab/g-journey.html. */
-.jy-gl { position: fixed; inset: 0; inline-size: 100%; block-size: 100svh; z-index: 1; pointer-events: none; display: block; }
+/* lvh: as tall as the screen with the browser's bars away, so the scene reaches under Safari's floating toolbar and no
+   gap opens at the bottom when Chrome's address bar slides off on the first scroll */
+.jy-gl { position: fixed; inset: 0 0 auto; inline-size: 100%; block-size: 100vh; block-size: 100lvh; z-index: 1; pointer-events: none; display: block; }
 .jy-gl.hot { cursor: pointer; }
 .jy-hero { position: relative; z-index: 2; }
 .jy-pin { position: relative; block-size: 100svh; min-block-size: 560px; overflow: hidden; }
