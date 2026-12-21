@@ -68,7 +68,7 @@ export async function startAbout(root, cancelled = () => false) {
     // the footer: as on the home page, the mark comes down and settles into the footer's logo, then the real logo takes over
     if (ftMark) {
       gsap.set(ftMark, { opacity: 0 });
-      gsap.timeline({ scrollTrigger: { trigger: ftMark.closest('.ft'), start: 'top bottom', end: 'bottom bottom', scrub: .6 } })
+      gsap.timeline({ scrollTrigger: { trigger: document.querySelector('.ft-line'), start: 'top bottom', end: () => '+=' + ftMark.closest('.ft').offsetHeight, scrub: .6 } })
         // timed and eased as on the home page, and the dots hold their places in the shape, so it travels whole, not as a trail
         .to(F.S, { rigid: 1, duration: .06 }, 0)
         .to(F.S, { fly: 1, duration: 1, ease: 'power2.inOut' }, 0)

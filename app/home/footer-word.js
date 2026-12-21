@@ -2,7 +2,8 @@
 // Three behaviours (mode): 1 · dots give way to the cursor and spring back
 //                          2 · wave: the letters near the cursor rise and a ripple runs along the word
 //                          3 · loop: dots near the cursor each trace a small ∞, the mark's own path
-// Desktop answers the pointer; on touch screens a virtual cursor wanders through the word by itself.
+// Desktop answers the pointer; on touch screens a virtual cursor crosses the word by itself,
+// every `every` seconds (0 = it wanders through it without a rest).
 // Module → FooterWord.init(el, () => mode) returns a stop() function. Ported from public/hero-lab/footer-word.js.
 //
 // ---- DOT SIZE: the two numbers to change ----
@@ -13,7 +14,7 @@
 export const FooterWord = {
   SIZE: { step: [3, 3], dot: 0.4, alpha: 1 }, // 3px apart, dots 0.4 of that (was 0.6, where they overlapped), full opacity
   set(o) { Object.assign(this.SIZE, o); this._rebuild && this._rebuild(); },
-  init(el, getMode) {
+  init(el, getMode, { every = 0 } = {}) {
     const SIZE = this.SIZE;
     const cv = document.createElement('canvas'); cv.className = 'ft-word-cv'; cv.setAttribute('aria-hidden', 'true');
     el.appendChild(cv); el.classList.add('is-dots');
@@ -43,7 +44,10 @@ export const FooterWord = {
 
     function draw(now) {
       const mode = +getMode(), t = (now - t0) / 1000;
-      if (touch) { // a cursor that wanders through the word by itself
+      if (touch && every) { // one pass from left to right in 3s, then a rest
+        const k = (t % every) / 3; ptr.on = k < 1 ? 1 : 0;
+        if (k < 1) { ptr.tx = W * (-0.05 + 1.1 * k); ptr.ty = H * (0.55 + 0.25 * Math.sin(k * 9)); if (k < 0.02) { ptr.x = ptr.tx; ptr.y = ptr.ty; } }
+      } else if (touch) { // a cursor that wanders through the word by itself
         ptr.tx = W * (0.5 + 0.44 * Math.sin(t * 0.42)); ptr.ty = H * (0.55 + 0.3 * Math.sin(t * 1.1 + 1)); ptr.on = 1;
       }
       ptr.x += (ptr.tx - ptr.x) * 0.18; ptr.y += (ptr.ty - ptr.y) * 0.18;
@@ -88,7 +92,7 @@ export const FooterWord = {
         if (ptr.on === 0) { ptr.x = ptr.tx; ptr.y = ptr.ty; } ptr.on = 1; });
       el.addEventListener('pointerleave', () => { ptr.on = 0; });
     }
-    const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting)); io.observe(el);
+    const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting)); io.observe(document.querySelector('.ft-line') || el); // the page's end: with the footer reveal the word itself is always "on screen", under the page
     const rebuild = () => { build(); draw(performance.now()); };
     this._rebuild = rebuild;
     let lastW = innerWidth; const onResize = () => { if (innerWidth !== lastW) { lastW = innerWidth; rebuild(); } }; // a phone's address bar only changes the height

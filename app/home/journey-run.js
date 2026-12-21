@@ -110,7 +110,8 @@ export async function startJourney(root, { services: SV = false } = {}) {
     // ---------- where the logo lands: the header's logo slot, in world units at z = 0 ----------
     function aimLogo() {
       const r = brandImg.getBoundingClientRect(), L = E.L;
-      U.uLogoTo.value.set(((r.left + r.width / 2) / L.W - 0.5) * L.Ww, (0.5 - (r.top + r.height / 2) / L.H) * L.Hw, 0);
+      const away = new DOMMatrix(getComputedStyle(brand.parentElement).transform).m42; // the header may be hidden above the screen: aim at its place
+      U.uLogoTo.value.set(((r.left + r.width / 2) / L.W - 0.5) * L.Ww, (0.5 - (r.top - away + r.height / 2) / L.H) * L.Hw, 0);
       U.uLogoS.value = (r.width / L.W * L.Ww) / (E.LOGO_W * U.uTS.value);
     }
     const W3 = (p) => p.clone().multiplyScalar(U.uTS.value);
@@ -326,7 +327,7 @@ export async function startJourney(root, { services: SV = false } = {}) {
       .to({}, { duration: 0.5 }, TOUR + 6 * G + 1.35);
 
     // ---------- the footer: the mark comes down and settles into the footer's logo ----------
-    if (ft && ftMark) gsap.timeline({ scrollTrigger: { trigger: ft, start: 'top bottom', end: 'bottom bottom', scrub: 0.6 } })
+    if (ft && ftMark) gsap.timeline({ scrollTrigger: { trigger: document.querySelector('.ft-line'), start: 'top bottom', end: () => '+=' + ft.offsetHeight, scrub: 0.6, invalidateOnRefresh: true } })
       .to(U.uEndT, { value: 1, duration: 1, ease: 'power2.inOut' }, 0)                    // the big mark settles into the footer's
       .to(U.uEndFade, { value: 1, duration: 0.12 }, 0.98)
       .to(ftMark, { opacity: 1, duration: 0.12 }, 0.96);
