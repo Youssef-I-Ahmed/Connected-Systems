@@ -39,6 +39,11 @@ html:has(.std-menu[data-menu]){overflow:hidden}
 .std-foot .ft-social{margin-top:calc(40 * var(--fu))}
 }
 
+/* ---------- Big wordmark: same letter size as CONNECTED GROUP (117 / 30.3), over the whole screen width.
+   The word is 11.08em wide, so 8.66vw keeps it inside 96% of the screen ---------- */
+.std-word .ft-word{width:100vw;margin-inline:calc(50% - 50vw);font-size:min(calc(117 * var(--fu)),8.66vw);letter-spacing:-.035em}
+@media(max-width:767px){.std-word .ft-word{font-size:min(calc(30.3 * var(--fu)),8.66vw)}}
+
 /* ---------- Footer reveal: the page slides up off a footer that waits underneath. Only when the footer fits the screen
    (data-tall is set in app/site.tsx). <main> wears the page's own background, so the footer stays covered until then;
    its canvases are inside it, above the footer, so the mark's dots still fly down into the footer's logo. ---------- */

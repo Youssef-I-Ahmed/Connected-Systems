@@ -35,7 +35,7 @@ useEffect(()=>{const el=foot.current;if(!STD.footerReveal||!el)return;const fit=
 useEffect(()=>{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;let stop:(()=>void)|undefined,dead=false;import('./home/footer-word').then(({FooterWord})=>{if(!dead&&word.current)stop=FooterWord.init(word.current,()=>3,{every:STD.touchLoop?8:0});});return()=>{dead=true;stop?.();};},[]);
 const toTop=()=>{const l=(window as unknown as {__csLenis?:{scrollTo:(y:number,o:object)=>void}}).__csLenis;if(l)l.scrollTo(0,{duration:2});else window.scrollTo({top:0,behavior:'smooth'});};
 // .ft-line marks where the page ends: with the reveal on, the footer itself is always at the bottom of the screen
-return <><div className="ft-line" aria-hidden="true"/><footer ref={foot} className={'ft'+(STD.footerSizes?' std-foot':'')+(STD.footerReveal?' std-reveal':'')+(STD.touchLoop?' std-loop':'')}><div className="ft-in"><div className="ft-top"><div>
+return <><div className="ft-line" aria-hidden="true"/><footer ref={foot} className={'ft'+(STD.footerSizes?' std-foot':'')+(STD.footerWord?' std-word':'')+(STD.footerReveal?' std-reveal':'')+(STD.touchLoop?' std-loop':'')}><div className="ft-in"><div className="ft-top"><div>
 <div className="ft-brand"><img className="ft-mark" src="/assets/logo.png" alt="" width={357} height={188}/><span>CONNECTED SYSTEMS</span></div>
 <p className="ft-tag">CONNECTIONS THAT REVOLUTIONISE.</p>
 <a className="ft-group" href="https://www.connected.group" target="_blank" rel="noopener noreferrer">Part of Connected Group{NE}</a>
