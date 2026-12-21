@@ -8,15 +8,13 @@
 /* ---------- The header hides on the way down and comes back on the way up, all of it together ---------- */
 .std-hide{transition:transform .5s cubic-bezier(.2,.8,.2,1)}
 .std-hide[data-away]{transform:translateY(-105%)}
-/* back in the middle of a page the logo takes the nav's own backdrop, so it reads over any section */
-.std-hide .brand{position:relative;isolation:isolate}
-.std-hide .brand::before{content:"";position:absolute;z-index:-1;inset:calc(-3.3 * var(--hu)) calc(-14 * var(--hu));border-radius:999px;background:rgb(255 255 255/.9);border:1px solid rgb(21 30 137/.09);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);box-shadow:0 6px 24px -12px rgb(17 23 39/.25);opacity:0;transition:opacity .35s}
-.std-hide[data-solid] .brand::before{opacity:1}
+/* nothing is ever drawn behind the logo: over a dark section it turns white (data-light, set in app/site.tsx) */
+.std-hide .brand img{transition:filter .35s}
+.std-hide[data-light] .brand img{filter:brightness(0) invert(1)}
 @media(min-width:768px){.std-hide .nav{transition:background-color .35s}.std-hide[data-solid] .nav{background:rgb(255 255 255/.9)}}
 
 /* ---------- Phone menu: the whole screen ---------- */
 @media(max-width:767px){
-.std-hide .brand::before{inset:calc(-6 * var(--hm)) calc(-12 * var(--hm))}
 .std-menu .brand,.std-menu .menu{position:relative;z-index:2}
 .std-menu .nav{display:flex;z-index:1;inset:0 0 auto;height:100vh;height:100dvh;padding:calc(110 * var(--hm)) calc(28 * var(--hm)) calc(40 * var(--hm));gap:0;overflow-y:auto;overscroll-behavior:contain;background:var(--cs-cloud);border:0;border-radius:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
 .std-menu .nav.open{opacity:1;visibility:visible}
@@ -25,7 +23,7 @@
 .std-menu .nav a[aria-current=page],.std-menu .nav a[aria-current=page]:hover{background:none;color:var(--cs-indigo)}
 /* home keeps its logo back until the dots bring it; the open menu shows it anyway */
 .std-menu[data-menu] .brand{visibility:visible!important;opacity:1!important}
-.std-menu[data-menu] .brand::before{opacity:0}
+.std-menu[data-menu] .brand img{filter:none}
 html:has(.std-menu[data-menu]){overflow:hidden}
 }
 
