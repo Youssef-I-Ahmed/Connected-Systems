@@ -1,0 +1,7 @@
+/* the glitter cursor (glitter.js): on a mouse only, the system pointer gives way to a dot that sheds glitter */
+.cs-cursor { position: fixed; inset: 0; inline-size: 100vw; block-size: 100vh; pointer-events: none; z-index: 1001; }
+@media (pointer: fine) {
+  html.cs-cursor-on, html.cs-cursor-on * { cursor: none !important; }
+  html.cs-cursor-on :is(input, textarea, select, [contenteditable]) { cursor: text !important; }
+}
+@media (pointer: coarse) { .cs-cursor { display: none; } }
