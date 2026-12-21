@@ -8,6 +8,9 @@
   background: radial-gradient(120% 90% at 50% 45%, #1A2391 0%, #0E1462 55%, #080C3D 100%);
   border-end-start-radius: 48px; border-end-end-radius: 48px; }
 .cs-seen .cur { transform: translateY(-101%); }
+/* once it is up, the cover leaves the page: iPhone Safari tints its toolbar from fixed elements at the screen's edge,
+   and took the lifted indigo cover's colour (a dark blue band under the page) */
+.cs-seen .cur-ov:not(.live) { display: none; }
 .cur { grid-template: 100% / 100%; }
 .cur > * { grid-area: 1 / 1; }
 

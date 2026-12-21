@@ -33,7 +33,7 @@ export function Journey({services = false}: {services?: boolean}) {
         <div className="jy-pin">
           {!services && <>
           <picture>
-            <source media="(max-aspect-ratio: 13/20)" srcSet="/assets/hero-mobile.webp" width={941} height={1672}/>
+            <source media="(max-aspect-ratio: 13/20)" srcSet="/assets/hero-mobile.webp" width={941} height={1472}/>
             <source media="(max-aspect-ratio: 1/1)" srcSet="/assets/hero-tablet.webp" width={1086} height={1448}/>
             <img className="jy-photo" src="/assets/hero-original.jpg" width={2560} height={1440}
                  alt="Architectural visualisation of the Connected Systems ∞ mark as a building in a city"/>
