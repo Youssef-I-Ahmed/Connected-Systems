@@ -28,6 +28,7 @@ export async function startAbout(root, cancelled = () => false) {
 
   const canvas = root.querySelector('.ab-dots');
   const narrow = () => innerWidth <= 760;
+  const rtl = document.documentElement.dir === 'rtl', side = (x) => innerWidth * (rtl ? 1 - x : x);   // Arabic: the words on the right, the mark on the left
   const F = Field(canvas, { n: narrow() ? 7000 : 12000 });
   const sec = { v: root.querySelector('.ab-vm.v'), m: root.querySelector('.ab-vm.m') };
 
@@ -38,10 +39,10 @@ export async function startAbout(root, cancelled = () => false) {
     F.add('mark', fieldImage(img, () => { const w = narrow() ? innerWidth * .86 : Math.min(innerWidth * .44, 640);
       if (narrow()) { const r = about.getBoundingClientRect(), pt = parseFloat(getComputedStyle(about).paddingTop) || innerHeight * .46;
         return { x: innerWidth / 2, y: r.top + pt * .52, w }; }
-      return { x: innerWidth * .72, y: innerHeight * .52, w }; }), { live: narrow() });
+      return { x: side(.72), y: innerHeight * .52, w }; }), { live: narrow() });
     // VISION / MISSION: the mark keeps the right, the words the left
     F.add('side', fieldImage(img, () => { const w = narrow() ? innerWidth * .8 : Math.min(innerWidth * .4, 600);
-      return { x: narrow() ? innerWidth / 2 : innerWidth * .73, y: narrow() ? innerHeight * .3 : innerHeight * .52, w }; }));
+      return { x: narrow() ? innerWidth / 2 : side(.73), y: narrow() ? innerHeight * .3 : innerHeight * .52, w }; }));
     // the footer's logo: follows the page as it scrolls
     F.add('foot', fieldImage(img, () => { const r = ftMark.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width }; }), { live: true });
     F.W.mark = 1;
@@ -59,7 +60,7 @@ export async function startAbout(root, cancelled = () => false) {
     // VISION / MISSION: the outline fills, the sentence rises
     root.querySelectorAll('.ab-vm').forEach((s) => {
       gsap.timeline({ scrollTrigger: { trigger: s, start: 'top top', end: 'bottom bottom', scrub: .6 } })
-        .to(s.querySelector('.fill'), { clipPath: 'inset(0 0% 0 0)', ease: 'none', duration: 1 }, 0)
+        .to(s.querySelector('.fill'), { clipPath: 'inset(0 0% 0 0%)', ease: 'none', duration: 1 }, 0)
         .from(words(s.querySelector('p')), { opacity: 0, y: 14, stagger: .03, duration: .3 }, .35);
     });
     // the mark moves aside as VISION comes up

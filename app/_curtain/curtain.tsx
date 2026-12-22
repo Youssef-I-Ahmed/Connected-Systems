@@ -8,17 +8,22 @@
 import {useEffect, useRef} from 'react';
 import {usePathname, useRouter} from 'next/navigation';
 import {gsap} from 'gsap';
+import {useLang} from '../i18n';
+import {hrefFor} from '../lang';
 import './curtain.css';
 
 const NAMES: Record<string, string> = {'/': 'HOME', '/about': 'ABOUT', '/subsidiaries': 'SUBSIDIARIES', '/services': 'SERVICES', '/why-us': 'WHY US', '/careers': 'CAREERS', '/contact': 'CONNECT'};
 const KEYS = new Set([' ', 'PageDown', 'PageUp', 'ArrowDown', 'ArrowUp', 'Home', 'End']);
 
 export function Curtain() {
+  const {lang, t} = useLang();
   const ov = useRef<HTMLDivElement>(null), router = useRouter(), path = usePathname();
   const arrived = useRef<(() => void) | null>(null);
   useEffect(() => { arrived.current?.(); arrived.current = null; }, [path]);
 
   useEffect(() => {
+    // the pages of this language, by address; the link to the other language is not among them: it loads that page afresh
+    const names = Object.fromEntries(Object.entries(NAMES).map(([p, n]) => [hrefFor(lang, p), t(n)]));
     const root = ov.current!, cur = root.firstElementChild as HTMLElement, html = document.documentElement;
     const $ = <T extends Element>(s: string) => cur.querySelector(s) as T;
     const word = $<HTMLElement>('.cur-word'), ghost = $<HTMLCanvasElement>('.cur-ghost'), lit = $<HTMLCanvasElement>('.cur-lit');
@@ -111,9 +116,9 @@ export function Curtain() {
       const a = (e.target as Element)?.closest?.('a[href]') as HTMLAnchorElement | null;
       if (!a || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
       const u = new URL(a.href, location.href);
-      if (u.origin !== location.origin || !(u.pathname in NAMES) || u.pathname === location.pathname) return;
+      if (u.origin !== location.origin || !(u.pathname in names) || u.pathname === location.pathname) return;
       e.preventDefault(); if (busy) return;
-      go(u.pathname + u.search + u.hash, NAMES[u.pathname]);
+      go(u.pathname + u.search + u.hash, names[u.pathname]);
     };
     document.addEventListener('click', onClick, true);
     const onResize = () => { if (built) build(); }; addEventListener('resize', onResize);
@@ -126,7 +131,7 @@ export function Curtain() {
       removeEventListener('wheel', block, true); removeEventListener('touchmove', block, true); removeEventListener('keydown', block, true);
       gsap.killTweensOf([cur, nm, halo]);
     };
-  }, [router]);
+  }, [router, lang]);
 
   return (
     <div ref={ov} className="cur-ov" aria-hidden="true">

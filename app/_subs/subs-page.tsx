@@ -4,6 +4,7 @@
 // real mark takes over again. Under the cursor the mark gives way in dots. The motion lives in ./subs-run.js (WebGL);
 // with reduced motion the page is a plain list of the eight logos. Names and lines are the ones the logos carry.
 import {useEffect, useRef} from 'react';
+import {useLang} from '../i18n';
 import './subs.css';
 
 const SUBS: [string, string, string][] = [
@@ -21,6 +22,7 @@ const SUBS: [string, string, string][] = [
 const MARK_W = [0.7113, 0.602, 0.6207, 0.5947, 0.5987, 0.602, 0.602, 0.6347];
 
 export function SubsidiariesPage() {
+  const {t} = useLang();
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let stop: (() => void) | undefined, dead = false;
@@ -33,16 +35,16 @@ export function SubsidiariesPage() {
     <div ref={root} className="sb">
       <section className="sb-run" aria-labelledby="sb-t">
         <div className="sb-pin">
-          <div className="sb-head"><div><p className="sb-eyebrow">CONNECTED SYSTEMS</p><h1 id="sb-t">SUBSIDIARIES</h1></div><p className="sb-count" aria-hidden="true"><b>01</b> / 08</p></div>
+          <div className="sb-head"><div><p className="sb-eyebrow">{t('CONNECTED SYSTEMS')}</p><h1 id="sb-t">{t('SUBSIDIARIES')}</h1></div><p className="sb-count" dir="ltr" aria-hidden="true"><b>01</b> / 08</p></div>
           <div className="sb-marks" aria-hidden="true">{SUBS.map(([n], i) => <img key={n} src={'/assets/subs/mark-' + i + '.svg'} alt="" className={i ? undefined : 'on'} decoding="async" style={{'--w': MARK_W[i]} as React.CSSProperties}/>)}</div>
           <canvas aria-hidden="true"/>
-          <div className="sb-now" aria-hidden="true"><p className="sb-name">{'Connected ' + SUBS[0][0]}</p><p className="sb-line" style={{color: SUBS[0][2]}}>{SUBS[0][1]}</p></div>
+          <div className="sb-now" aria-hidden="true"><p className="sb-name">{t('Connected ' + SUBS[0][0])}</p><p className="sb-line" style={{color: SUBS[0][2]}}>{t(SUBS[0][1])}</p></div>
         </div>
         <ul className="sb-list">
         {SUBS.map(([n, line, color], i) => (
           <li key={n} data-color={color}>
             <img src={'/assets/subs/mark-' + i + '.svg'} alt="" width={157} height={68}/>
-            <h2>Connected {n}</h2><p>{line}</p>
+            <h2>{t('Connected ' + n)}</h2><p>{t(line)}</p>
           </li>
         ))}
         </ul>

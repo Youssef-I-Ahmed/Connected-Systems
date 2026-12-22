@@ -18,7 +18,7 @@
 .std-menu .brand,.std-menu .menu{position:relative;z-index:2}
 .std-menu .nav{display:flex;z-index:1;inset:0 0 auto;height:100vh;height:100dvh;padding:calc(110 * var(--hm)) calc(28 * var(--hm)) calc(40 * var(--hm));gap:0;overflow-y:auto;overscroll-behavior:contain;background:var(--cs-cloud);border:0;border-radius:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
 .std-menu .nav.open{opacity:1;visibility:visible}
-.std-menu .nav a,.std-menu .nav a:hover{flex:none;padding:calc(14 * var(--hm)) 0;border-radius:0;border-bottom:1px solid rgb(21 30 137/.18);background:none;scale:none;font-family:var(--font-brand);font-size:calc(22 * var(--hm));font-weight:800;line-height:1.21;letter-spacing:-.01em;opacity:0;translate:0 calc(12 * var(--hm));transition:opacity .4s,translate .4s;transition-delay:calc(var(--i,0) * 45ms)}
+.std-menu .nav a,.std-menu .nav a:hover{flex:none;padding:calc(14 * var(--hm)) 0;border-radius:0;border-bottom:1px solid rgb(21 30 137/.18);background:none;scale:none;font-family:var(--menu-font,Inter,sans-serif);font-size:calc(22 * var(--hm));font-weight:800;line-height:1.21;letter-spacing:-.01em;opacity:0;translate:0 calc(12 * var(--hm));transition:opacity .4s,translate .4s;transition-delay:calc(var(--i,0) * 45ms)}
 .std-menu .nav.open a{opacity:1;translate:0 0}
 .std-menu .nav a[aria-current=page],.std-menu .nav a[aria-current=page]:hover{background:none;color:var(--cs-indigo)}
 /* home keeps its logo back until the dots bring it; the open menu shows it anyway */
@@ -26,6 +26,13 @@
 .std-menu[data-menu] .brand img{filter:none}
 html:has(.std-menu[data-menu]){overflow:hidden}
 }
+
+/* ---------- Language button: the size of Connected Group's, 32 high, 16 each side; on phones it closes the menu ---------- */
+.site-header .lang{display:inline-flex;align-items:center;justify-content:center;height:calc(32 * var(--hu));padding-inline:calc(16 * var(--hu));border-radius:999px;background:rgb(255 255 255/.72);border:1px solid rgb(21 30 137/.09);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);font-family:var(--font-brand);font-size:calc(12 * var(--hu));font-weight:500;line-height:1;color:var(--cs-ink);transition:scale .3s cubic-bezier(.34,1.56,.64,1)}
+.site-header .lang:hover{scale:1.1}
+.site-header .nav .lang-m{display:none}
+@media(max-width:767px){.site-header .lang{display:none}
+.std-menu .nav .lang-m,.std-menu .nav .lang-m:hover{display:block;align-self:flex-start;flex:none;margin-top:auto;padding:calc(10 * var(--hm)) calc(20 * var(--hm));border:0;border-radius:999px;background:var(--cs-indigo);color:#fff;font-family:var(--font-brand);font-size:calc(15 * var(--hm));font-weight:500;letter-spacing:0;text-transform:none;transition-delay:calc(7 * 45ms)}}
 
 /* ---------- Desktop footer, top row: 1177 wide, columns 1fr / 268 / 55; plain px from 1280 up ---------- */
 @media(min-width:768px){

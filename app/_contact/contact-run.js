@@ -13,7 +13,7 @@ export async function startContact(root, cancelled = () => false) {
   const fine = matchMedia('(pointer: fine)').matches, cx = cv.getContext('2d');
   root.classList.add('live');
   const ctx = gsap.context(() => {
-    gsap.from(aside.querySelectorAll('h1, p'), { x: -24, opacity: 0, duration: .9, ease: 'expo.out', stagger: .08, delay: .15 });
+    gsap.from(aside.querySelectorAll('h1, p'), { x: document.documentElement.dir === 'rtl' ? 24 : -24, opacity: 0, duration: .9, ease: 'expo.out', stagger: .08, delay: .15 });
     gsap.from(form.children, { y: 26, opacity: 0, duration: 1, ease: 'expo.out', stagger: .07, delay: .35, clearProps: 'transform,opacity' });
   }, root);
 
