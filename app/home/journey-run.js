@@ -124,8 +124,15 @@ export async function startJourney(root, { services: SV = false, lang = 'en' } =
       // stays clear of the SERVICES heading
       // phones held sideways: the node nearer the middle, so a name beside it on the right stays on the screen
       const sx = matchMedia('(max-height: 480px)').matches ? -0.8 : -1.45, side = rtl ? -0.72 : 1; // Arabic: nearer the middle, as the left-hand names run on to the left
+      // short screens: a name under its node must end above the card, so the node goes further up. 0.95: from the node to the
+      // bottom of its name; 6.4: the camera's distance
+      const clearOfCard = (i) => {
+        const card = root.querySelectorAll('.jy-card')[i], view = 2 * 6.4 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+        const top = card.offsetParent.getBoundingClientRect().top + card.offsetTop - canvas.getBoundingClientRect().top - 12;
+        return 0.95 - (top / E.L.H - 0.5) * view;
+      };
       const visit = (n, i) => {
-        const w = W3(n), d = SIDES_ST[i] === 'top' ? 0.1 : 0.85, off = st ? new THREE.Vector3(0, -d * ts, 0) : new THREE.Vector3(side * sx * ts, -0.15 * ts, 0);
+        const w = W3(n), d = SIDES_ST[i] === 'top' ? 0.1 : Math.max(0.85, clearOfCard(i)), off = st ? new THREE.Vector3(0, -d * ts, 0) : new THREE.Vector3(side * sx * ts, -0.15 * ts, 0);
         return { pos: w.clone().add(new THREE.Vector3(w.x * 0.12, w.y * 0.12 - (st ? d : 0.4) * ts, (st ? 6.4 : SCROLL.near) * ts)), look: w.clone().add(off) };
       };
       // stacked overview: the whole pentagon and its names with room to spare (10.6 units across the screen)
@@ -203,9 +210,13 @@ export async function startJourney(root, { services: SV = false, lang = 'en' } =
         });
       }
       document.fonts.ready.then(build); on(window, 'jy-resize', build); offs.push(clear);
-      return { boxes, frame(net, cur, hot) {
+      // stacked: the screen is only as wide as one name, so a name shows while the camera is at its node and is gone before the
+      // screen's edge can cut it; in the overview (0 and 6) all five show. `at`: where the camera is on the tour
+      const inView = (at, i) => 1 - THREE.MathUtils.smoothstep(Math.min(Math.abs(at - i - 1), at, 6 - at), 0.03, 0.12);
+      return { boxes, frame(net, cur, hot, at) {
         group.scale.setScalar(U.uTS.value);
-        mats.forEach((m, i) => { m.uVis.value = net; m.uShow.value += ((net > 0.95 ? 1 : 0) - m.uShow.value) * 0.06; m.uLit.value += ((i === cur || i === hot ? 1 : 0) - m.uLit.value) * 0.1;
+        const st = stacked();
+        mats.forEach((m, i) => { m.uVis.value = net * (st ? inView(at, i) : 1); m.uShow.value += ((net > 0.95 ? 1 : 0) - m.uShow.value) * 0.06; m.uLit.value += ((i === cur || i === hot ? 1 : 0) - m.uLit.value) * 0.1;
           m.uDots.value += ((i === hot ? 1 : 0) - m.uDots.value) * 0.12; });
       } };
     })();
@@ -386,7 +397,7 @@ export async function startJourney(root, { services: SV = false, lang = 'en' } =
       const net = gsap.utils.clamp(0, 1, (U.uMorph.value - 1.7) / 0.3) * (1 - U.uEnd.value);
       const cur = S.tour > 0.0001 ? (() => { const a = f < 0.5 ? seg - 1 : seg; return a >= 0 && a < 5 ? a : -1; })() : -1;
       const end = seg === 5 && f > 0.5;
-      aimEnd(); DT.frame(net, cur, hot);
+      aimEnd(); DT.frame(net, cur, hot, S.tour > 0.0001 ? seg + f : 0);
       const N = U.uLitN.value, Ed = U.uLitE.value;
       for (let k = 0; k < 6; k++) {
         const goal = (cur >= 0 && k === cur + 1) || k - 1 === hot ? 1 : end ? 0.5 : 0;
