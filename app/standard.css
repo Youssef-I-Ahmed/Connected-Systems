@@ -27,6 +27,13 @@
 html:has(.std-menu[data-menu]){overflow:hidden}
 }
 
+/* ---------- Language button: the size of Connected Group's, 32 high, 16 each side; on phones it closes the menu ---------- */
+.site-header .lang{display:inline-flex;align-items:center;justify-content:center;height:calc(32 * var(--hu));padding-inline:calc(16 * var(--hu));border-radius:999px;background:rgb(255 255 255/.72);border:1px solid rgb(21 30 137/.09);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);font-family:var(--font-brand);font-size:calc(12 * var(--hu));font-weight:500;line-height:1;color:var(--cs-ink);transition:scale .3s cubic-bezier(.34,1.56,.64,1)}
+.site-header .lang:hover{scale:1.1}
+.site-header .nav .lang-m{display:none}
+@media(max-width:767px){.site-header .lang{display:none}
+.std-menu .nav .lang-m,.std-menu .nav .lang-m:hover{display:block;align-self:flex-start;margin-top:calc(28 * var(--hm));padding:calc(10 * var(--hm)) calc(20 * var(--hm));border:0;border-radius:999px;background:var(--cs-indigo);color:#fff;font-size:calc(15 * var(--hm));font-weight:500;letter-spacing:0;text-transform:none;transition-delay:calc(7 * 45ms)}}
+
 /* ---------- Desktop footer, top row: 1177 wide, columns 1fr / 268 / 55; plain px from 1280 up ---------- */
 @media(min-width:768px){
 .std-foot .ft-in{border-top:0;padding-top:0}

@@ -18,7 +18,7 @@
 .ab-vm-in > * { grid-column: 1; }
 .ab-vm h2 { position: relative; margin: 0; justify-self: start; font-size: clamp(52px, 8.6vw, 150px); line-height: .85; letter-spacing: -.055em; font-weight: 800;
   color: transparent; -webkit-text-stroke: 1.5px var(--cs-indigo); }
-.ab-vm h2 .fill { position: absolute; inset: 0; color: var(--cs-indigo); -webkit-text-stroke: 0; clip-path: inset(0 100% 0 0); }
+.ab-vm h2 .fill { position: absolute; inset: 0; color: var(--cs-indigo); -webkit-text-stroke: 0; clip-path: inset(0 100% 0 0%); }
 .ab-vm p { margin: 0; font-size: clamp(18px, 1.6vw, 26px); line-height: 1.4; letter-spacing: -.01em; color: var(--cs-ink); font-weight: 500; }
 .ab-num { display: block; margin-block-end: 18px; font-size: 13px; font-weight: 700; letter-spacing: .16em; color: var(--cs-muted); }
 .ab-vm.dark { background: var(--cs-indigo); color: #fff; }

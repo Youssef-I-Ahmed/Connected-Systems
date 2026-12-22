@@ -1,6 +1,6 @@
 # Connected Systems — Next.js
 
-Seven routes: `/`, `/about`, `/subsidiaries`, `/services`, `/why-us`, `/careers`, `/contact`.
+Seven routes: `/`, `/about`, `/subsidiaries`, `/services`, `/why-us`, `/careers`, `/contact`. The Arabic versions are the same routes under `/ar`; their words are in `app/ar.ts` and their styles in `app/rtl.css`.
 
 Requires Node.js 20+. Run `npm install`, then `npm run dev`, and visit http://localhost:3000. Production: `npm run build` and `npm start`.
 

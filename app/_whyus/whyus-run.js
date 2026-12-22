@@ -51,13 +51,15 @@ export async function startWhyUs(root, cancelled = () => false) {
   const arts = [...box.children], cv = root.querySelector('.wy-cv'), cx = cv.getContext('2d');
   const narrow = () => innerWidth <= 760;
 
+  const rtl = document.documentElement.dir === 'rtl';   // Arabic reads from the right: the words part to the other corners, the braid swaps sides
+
   // ── the split: WHY to the top left, US? to the bottom right, at 30% size (positions measured, not guessed)
   const ctx = gsap.context(() => {
     const p = split.querySelector('p'), w = words(p), w1 = split.querySelector('.w1'), w2 = split.querySelector('.w2'), eb = split.querySelector('.wy-eyebrow');
     gsap.from([w1, w2], { yPercent: 40, opacity: 0, duration: 1.2, ease: 'expo.out', stagger: .1, delay: .15 });
     gsap.set(w, { opacity: 0, y: 18 }); gsap.set(eb, { opacity: 0 });
     const SC = .3, M = () => (narrow() ? 20 : 60);
-    const dx = (el, side) => { const c = el.offsetLeft + el.offsetWidth / 2, half = el.offsetWidth * SC / 2; return (side < 0 ? M() + half : innerWidth - M() - half) - c; };
+    const dx = (el, side) => { const c = el.offsetLeft + el.offsetWidth / 2, half = el.offsetWidth * SC / 2; return ((side < 0) !== rtl ? M() + half : innerWidth - M() - half) - c; };
     const dy = (el, side) => { const c = el.offsetTop + el.offsetHeight / 2, half = el.offsetHeight * SC / 2, top = 90 + half, bot = innerHeight - (innerHeight <= 480 ? 24 : narrow() ? 110 : 120) - half; return (side < 0 ? top : bot) - c; };
     gsap.timeline({ scrollTrigger: { trigger: split, start: 'top top', end: 'bottom bottom', scrub: .7, invalidateOnRefresh: true } })
       .to(w1, { x: () => dx(w1, -1), y: () => dy(w1, -1), scale: SC, ease: 'power2.inOut', duration: 1 }, 0)
@@ -81,16 +83,16 @@ export async function startWhyUs(root, cancelled = () => false) {
     const seg = (q) => { const [x0, y0] = last, [x1, y1] = q, m = (y1 - y0) * .5;
       for (let k = 1; k <= 40; k++) { const u = k / 40, v = 1 - u; push([v * v * v * x0 + 3 * v * v * u * x0 + 3 * v * u * u * x1 + u * u * u * x1, v * v * v * y0 + 3 * v * v * u * (y0 + m) + 3 * v * u * u * (y1 - m) + u * u * u * y1]); } };
     push([W / 2, top(box) - 90]);
-    arts.forEach((a, i) => { const R = nw ? 38 : 66, ax = nw ? W - 54 : (i % 2 ? W * .3 : W * .7), ay = top(a) + (nw ? 44 : a.offsetHeight / 2);
+    arts.forEach((a, i) => { const R = nw ? 38 : 66, ax = nw ? (rtl ? 54 : W - 54) : ((i % 2 === 1) !== rtl ? W * .3 : W * .7), ay = top(a) + (nw ? 44 : a.offsetHeight / 2);
       // the sixth: the braid comes down and draws the emblem's ∞ there (on a phone, down the edge first, so it never crosses the text)
       if (i === 5) { const ex = nw ? W / 2 : ax, ey = nw ? top(a) + a.offsetHeight - 170 : ay, ew = Math.min(W * (nw ? .8 : .38), 460);
-        E = { x: ex, y: ey, w: ew }; if (nw) seg([W - 40, ey - ew * .35]); seg([ex, ey]); marks.push(raw.length - 1);
+        E = { x: ex, y: ey, w: ew }; if (nw) seg([rtl ? 40 : W - 40, ey - ew * .35]); seg([ex, ey]); marks.push(raw.length - 1);
         const aa = ew * .43, ky = (ew * mark.naturalHeight / mark.naturalWidth * .36) / (aa * .3536);
         for (let k = 1; k <= 240; k++) { const u = Math.PI / 2 + k / 240 * 6.283, si = Math.sin(u), c = Math.cos(u), q = 1 + si * si; push([ex + aa * c / q, ey + aa * si * c / q * ky]); }
         return; }
       // the others: it loops round a ring beside each reason
       seg([ax, ay - R]); marks.push(raw.length - 1);
-      const dir = i % 2 ? -1 : 1; for (let k = 1; k <= 60; k++) { const g = -Math.PI / 2 + dir * k / 60 * 6.283; push([ax + Math.cos(g) * R, ay + Math.sin(g) * R]); } });
+      const dir = (i % 2 === 1) !== rtl ? -1 : 1; for (let k = 1; k <= 60; k++) { const g = -Math.PI / 2 + dir * k / 60 * 6.283; push([ax + Math.cos(g) * R, ay + Math.sin(g) * R]); } });
     M = resample(raw, marks); hits = M.marks.map((k) => k * STEP);
     // each emblem dot appears once the line being drawn has passed closest to it
     const k0 = Math.round(hits[5] / STEP);

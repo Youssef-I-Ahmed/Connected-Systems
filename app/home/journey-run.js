@@ -54,8 +54,9 @@ export const PHOTOS = [
 ];
 export const pickPhoto = () => PHOTOS.find((p) => matchMedia(p.media).matches);
 
-export async function startJourney(root, { services: SV = false } = {}) {
+export async function startJourney(root, { services: SV = false, lang = 'en' } = {}) {
   const doc = document.documentElement;
+  const rtl = lang === 'ar', labelOf = (s) => (rtl ? s.linesAr : s.lines);   // in Arabic the card is on the right, so the camera keeps the node on the left
   const offs = [], tickers = [];
   const on = (t, type, fn, o) => { t.addEventListener(type, fn, o); offs.push(() => t.removeEventListener(type, fn, o)); };
   let E = null, ctx = null, lenis = null, dead = false;
@@ -122,9 +123,9 @@ export async function startJourney(root, { services: SV = false } = {}) {
       // stacked: the node sits above the card; a name above its node brings the node down the screen, so the name
       // stays clear of the SERVICES heading
       // phones held sideways: the node nearer the middle, so a name beside it on the right stays on the screen
-      const sx = matchMedia('(max-height: 480px)').matches ? -0.8 : -1.45;
+      const sx = matchMedia('(max-height: 480px)').matches ? -0.8 : -1.45, side = rtl ? -0.72 : 1; // Arabic: nearer the middle, as the left-hand names run on to the left
       const visit = (n, i) => {
-        const w = W3(n), d = SIDES_ST[i] === 'top' ? 0.1 : 0.85, off = st ? new THREE.Vector3(0, -d * ts, 0) : new THREE.Vector3(sx * ts, -0.15 * ts, 0);
+        const w = W3(n), d = SIDES_ST[i] === 'top' ? 0.1 : 0.85, off = st ? new THREE.Vector3(0, -d * ts, 0) : new THREE.Vector3(side * sx * ts, -0.15 * ts, 0);
         return { pos: w.clone().add(new THREE.Vector3(w.x * 0.12, w.y * 0.12 - (st ? d : 0.4) * ts, (st ? 6.4 : SCROLL.near) * ts)), look: w.clone().add(off) };
       };
       // stacked overview: the whole pentagon and its names with room to spare (10.6 units across the screen)
@@ -163,16 +164,16 @@ export async function startJourney(root, { services: SV = false } = {}) {
           const font = `600 ${F}px ${getComputedStyle(document.body).fontFamily}`, font2 = `600 ${F * 2}px ${getComputedStyle(document.body).fontFamily}`;
           let side = st ? SIDES_ST[i] : SIDES[i];
           x.font = font;
-          const tw = Math.max(...s.lines.map((l) => x.measureText(l).width)) * (st ? 0.0024 : 0.0019);
+          const tw = Math.max(...labelOf(s).map((l) => x.measureText(l).width)) * (st ? 0.0024 : 0.0019);
           const persp = 10 / (10 - E.nodes[i].z * U.uTS.value); // nodes nearer the camera spread wider on screen
           const half = E.L.Ww / 2 / U.uTS.value / persp - 0.2, nx = E.nodes[i].x;
           if ((side === 'left' && nx - 0.45 - tw < -half) || (side === 'right' && nx + 0.45 + tw > half)) side = 'bottom'; // no room beside it
-          const w = Math.ceil(Math.max(...s.lines.map((l) => x.measureText(l).width))) + 8;
-          c.width = w; c.height = Math.ceil(LH * s.lines.length + F * 0.3);
+          const w = Math.ceil(Math.max(...labelOf(s).map((l) => x.measureText(l).width))) + 8;
+          c.width = w; c.height = Math.ceil(LH * labelOf(s).length + F * (rtl ? 0.8 : 0.3));
           x.font = font; x.textBaseline = 'middle'; x.fillStyle = '#000';
           x.textAlign = side === 'left' ? 'right' : side === 'right' ? 'left' : 'center';
           const ax = side === 'left' ? w - 4 : side === 'right' ? 4 : w / 2;
-          s.lines.forEach((l, k) => x.fillText(l, ax, F * 0.15 + LH * (k + 0.5)));
+          labelOf(s).forEach((l, k) => x.fillText(l, ax, F * 0.15 + LH * (k + 0.5)));
           // stacked (phones, upright tablets): as large as fits — at most 80% of what the camera sees at the node, 6.4 away
           const seen = 2 * 6.4 * Math.tan(THREE.MathUtils.degToRad(E.camera.fov / 2)) * (E.L.W / E.L.H);
           const px = x.getImageData(0, 0, c.width, c.height).data, U2 = st ? Math.min(0.0024, 0.7 * seen / c.width) : 0.0019, pos = [], from = [], dl = [];
@@ -194,7 +195,7 @@ export async function startJourney(root, { services: SV = false } = {}) {
           // the solid name, drawn twice as large for sharp edges, on a plane exactly where its dots land
           const c2 = document.createElement('canvas'), x2 = c2.getContext('2d'); c2.width = c.width * 2; c2.height = c.height * 2;
           x2.font = font2; x2.textBaseline = 'middle'; x2.fillStyle = '#000'; x2.textAlign = x.textAlign;
-          s.lines.forEach((l, k) => x2.fillText(l, ax * 2, (F * 0.15 + LH * (k + 0.5)) * 2));
+          labelOf(s).forEach((l, k) => x2.fillText(l, ax * 2, (F * 0.15 + LH * (k + 0.5)) * 2));
           const tex = new THREE.CanvasTexture(c2); tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.anisotropy = E.renderer.capabilities.getMaxAnisotropy(); // mipmaps: from far away the type stays solid, not thinned out
           const sm = new THREE.ShaderMaterial({ uniforms: { ...sh, uTex: { value: tex } }, vertexShader: svs, fragmentShader: sfs, transparent: true, depthTest: false, depthWrite: false });
           const plane = new THREE.Mesh(new THREE.PlaneGeometry(Wd, Hd), sm); plane.position.set(ox + Wd / 2, oy, n.z); plane.renderOrder = 3; group.add(plane);
