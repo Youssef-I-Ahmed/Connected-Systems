@@ -16,7 +16,7 @@ html[lang=ar] body :not(.ft-word,.ft-word *,[dir=ltr],.lang[lang=en]){letter-spa
 [dir=rtl] .wy-lead p{font-size:clamp(18px,min(2vw,3.6vh),30px)}
 [dir=rtl] .wy-reasons h2{font-size:clamp(27px,2.8vw,44px)}
 [dir=rtl] .jy-copy h1{font-size:clamp(34px,4.1vw,60px);margin-bottom:10px}
-[dir=rtl] .jy-copy h1 .line{padding-block:.08em}
+[dir=rtl] .jy-copy h1 .line{padding-block:.24em .08em;margin-top:-.16em}
 [dir=rtl] .jy-sub br{display:none}
 [dir=rtl] .jy-top :is(h1,h2){margin:0;font-size:clamp(26px,2.9vw,42px)}
 /* an outline would show every joint between Arabic letters, so the word waits in a faint tint instead */
