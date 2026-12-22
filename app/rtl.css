@@ -44,3 +44,4 @@ html[lang=ar] body :not(.ft-word,.ft-word *,[dir=ltr],.lang[lang=en]){letter-spa
 [dir=rtl] .wy-reasons .wy-num{text-align:right}
 @media(min-width:761px){[dir=rtl] .ab-about>div{padding-inline-end:40px}}
 [dir=rtl] .ct-list span{line-height:1.5}
+html[lang=ar]{--menu-font:"Alexandria","Inter",sans-serif}
