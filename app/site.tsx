@@ -11,6 +11,7 @@ import {SubsidiariesPage} from './_subs/subs-page';
 import {STANDARD as STD} from './standard';
 import {useLang} from './i18n';
 import {hrefFor} from './lang';
+import {foldNav} from './nav-fold';
 const routes=[['HOME','/'],['ABOUT','/about'],['SUBSIDIARIES','/subsidiaries'],['SERVICES','/services'],['WHY US','/why-us'],['CAREERS','/careers'],['CONNECT','/contact']];
 const companies=['Capital','Ventures','Identity','Knowledge','Potential','Conversions','Flow','Systems'];
 const reasons=[['Business-Driven Thinking','We start by understanding your business, its challenges, and its objectives before identifying the technology that makes the most sense.'],['Connected Solutions','We bring platforms, systems, and digital capabilities together to create seamless experiences and more efficient operations.'],['Tailored Innovation','We develop solutions around your specific requirements, ensuring technology serves your business rather than forcing your business to adapt to it.'],['Expertise That Delivers','We combine technical knowledge, creative thinking, and practical execution to turn complex requirements into working solutions.'],["Designed for What's Next",'We create scalable digital solutions that adapt to changing needs, support expansion, and keep your business competitive.'],['One Connected Perspective','As the technology and digital innovation subsidiary of Connected Group, we benefit from an ecosystem of complementary expertise and business perspectives.']];
@@ -21,13 +22,16 @@ function Header({page}:{page:string}){const {lang,t,to}=useLang();const here=pag
 // the same page in the other language: a plain link, since the two languages have their own <html>
 const Other=({className}:{className:string})=>lang==='ar'?<a className={className} href={here} hrefLang="en" lang="en" dir="ltr">{className==='lang'?'EN':'English'}</a>:<a className={className} href={hrefFor('ar',here)} hrefLang="ar" lang="ar">العربية</a>;
 const [open,setOpen]=useState(false);const head=useRef<HTMLElement>(null);
-useEffect(()=>{const el=head.current;if(!STD.navHide||!el)return;const still=matchMedia('(prefers-reduced-motion: reduce)').matches,brand=el.querySelector('.brand')!;let last=scrollY,raf=0;
+useEffect(()=>{const el=head.current;if(!STD.navHide||!el)return;const still=matchMedia('(prefers-reduced-motion: reduce)').matches,brand=el.querySelector<HTMLElement>('.brand')!;
+const fold=STD.navFold?foldNav({host:el,nav:el.querySelector<HTMLElement>('.nav')!,lang:el.querySelector<HTMLElement>('.header-end .lang'),mark:'<span class="fold-mark"><img src="/assets/logo.png" alt=""/></span>'}):null;let last=scrollY,raf=0;
 const update=()=>{raf=0;const y=scrollY,logo=page!=='home'||+getComputedStyle(brand).opacity>.99;el.toggleAttribute('data-solid',y>140);
-const b=brand.getBoundingClientRect(),by=b.top-el.getBoundingClientRect().top+b.height/2,bx=b.left+b.width/2;
+const b=brand.getBoundingClientRect(),by=brand.offsetTop+b.height/2, // its place in the header, also while it is away
+bx=b.left+b.width/2;
 el.toggleAttribute('data-light',[...document.querySelectorAll('.ab-about,.ab-vm.v,.ab-vm.m,.contact aside')].some(d=>{const r=d.getBoundingClientRect(),end=d.matches('.m')?r.top+innerHeight*.2:r.bottom;return r.top<=by&&end>by&&r.left<=bx&&r.right>bx;}));
-if(y<=140||y<last-4||el.hasAttribute('data-menu'))el.removeAttribute('data-away');else if(y>last+4&&logo&&!still)el.setAttribute('data-away','');last=y;};
+const folds=!!fold?.wide();fold?.set(y>140&&logo);
+if(folds||y<=140||y<last-4||el.hasAttribute('data-menu'))el.removeAttribute('data-away');else if(y>last+4&&logo&&!still)el.setAttribute('data-away','');last=y;};
 const onScroll=()=>{if(!raf)raf=requestAnimationFrame(update);},onFocus=()=>el.removeAttribute('data-away');
-addEventListener('scroll',onScroll,{passive:true});el.addEventListener('focusin',onFocus);update();return()=>{cancelAnimationFrame(raf);removeEventListener('scroll',onScroll);el.removeEventListener('focusin',onFocus);};},[page]);
+addEventListener('scroll',onScroll,{passive:true});el.addEventListener('focusin',onFocus);update();addEventListener('resize',onScroll);return()=>{cancelAnimationFrame(raf);fold?.stop();removeEventListener('scroll',onScroll);removeEventListener('resize',onScroll);el.removeEventListener('focusin',onFocus);};},[page]);
 useEffect(()=>{if(!open)return;const esc=(e:KeyboardEvent)=>{if(e.key==='Escape')setOpen(false);};addEventListener('keydown',esc);return()=>removeEventListener('keydown',esc);},[open]);
 return <header ref={head} data-menu={open?'':undefined} className={'site-header'+(page==='home'?' is-home':'')+(STD.activeTab?' std-tab':'')+(STD.navHide?' std-hide':'')+(STD.fullMenu?' std-menu':'')}><Link className="brand" href={to('/')} aria-label={t('Connected Systems home')}><img src="/assets/logo.png" alt="Connected Systems" width={357} height={188}/></Link><nav id="nav" className={'nav'+(open?' open':'')} aria-label={t('Primary')}>{routes.map(([label,url],i)=><Link key={url} href={to(url)} style={{'--i':i} as React.CSSProperties} aria-current={here===url?'page':undefined} onClick={()=>setOpen(false)}>{t(label)}</Link>)}{STD.langSwitch&&<Other className="lang-m"/>}</nav><div className="header-end">{page!=='home'&&page!=='contact'&&<Link className="pill header-cta" href={to('/contact')}>{t('Get Started')}</Link>}{STD.langSwitch&&<Other className="lang"/>}<button className="menu" type="button" aria-label={t(open?'Close menu':'Open menu')} aria-expanded={open} aria-controls="nav" onClick={()=>setOpen(!open)}><span/><span/><span/></button></div></header>}
 // Footer: laid out after Connected Group's footer; the words are Figma's. The wordmark under it is drawn in dots

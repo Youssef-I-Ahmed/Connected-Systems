@@ -111,7 +111,8 @@ export async function startJourney(root, { services: SV = false, lang = 'en' } =
     // ---------- where the logo lands: the header's logo slot, in world units at z = 0 ----------
     function aimLogo() {
       const r = brandImg.getBoundingClientRect(), L = E.L;
-      const away = new DOMMatrix(getComputedStyle(brand.parentElement).transform).m42; // the header may be hidden above the screen: aim at its place
+      const away = new DOMMatrix(getComputedStyle(brand.parentElement).transform).m42 // the header may be hidden above the screen, or its logo folded away: aim at its place
+        + (parseFloat(getComputedStyle(brand).translate.split(' ')[1]) || 0);
       U.uLogoTo.value.set(((r.left + r.width / 2) / L.W - 0.5) * L.Ww, (0.5 - (r.top - away + r.height / 2) / L.H) * L.Hw, 0);
       U.uLogoS.value = (r.width / L.W * L.Ww) / (E.LOGO_W * U.uTS.value);
     }
