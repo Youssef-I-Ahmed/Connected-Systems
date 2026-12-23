@@ -52,6 +52,42 @@ html:has(.std-menu[data-menu]){overflow:hidden}
 .std-word .ft-word{width:100vw;margin-inline:calc(50% - 50vw);height:.82em;line-height:.82;font-size:min(calc(117 * var(--fu)),8.09vw);letter-spacing:-.035em}
 @media(max-width:767px){.std-word .ft-word{font-size:min(calc(30.3 * var(--fu)),8.09vw)}}
 
+/* ---------- Footer of the sister companies (switch: footerSister): the numbers of Connected Ventures' footer, app/site-footer.css there.
+   Capitals for the tagline, the group link and the headings; the company names stay in title case ---------- */
+.std-sister .ft-brand{letter-spacing:.01em}
+.std-sister .ft-tag{color:inherit}
+.std-sister :is(.ft-group,.ft-cols h3){text-transform:uppercase}
+.std-sister .ft-group{color:var(--cs-indigo)}
+.std-sister .ft-social>*{border:0;background:var(--cs-indigo);color:#fff;transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+.std-sister .ft-cols h3{color:inherit}
+.std-sister .ft-top-btn{gap:.25em;line-height:1.25}
+.std-sister .ft-top-btn svg{width:.8em;height:.8em}
+.std-sister .ft-top-btn path{stroke-width:1.1}
+@media(hover:hover) and (pointer:fine){.std-sister .ft-social>:hover{background:var(--cs-indigo);transform:scale(1.1)}}
+/* every 5 seconds the arrow leaves through its top corner and comes back in from the opposite one */
+@media(prefers-reduced-motion:no-preference){.std-sister .ft-group path{animation:ft-arrow 5s infinite}}
+@keyframes ft-arrow{
+0%,84%{transform:none;animation-timing-function:cubic-bezier(.6,0,.8,.3)}
+91%{transform:translate(10px,-10px);animation-timing-function:step-end}
+91.01%{transform:translate(-10px,10px);animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+100%{transform:none}
+}
+/* the big word: 106, never past 7.6vw, where CONNECTED VENTURES fills 96% of the screen */
+.std-sister.std-word .ft-word{font-size:min(calc(106 * var(--fu)),7.6vw);letter-spacing:.01em}
+@media(min-width:768px){.std-sister .ft-top{grid-template-columns:minmax(0,1fr) calc(268 * var(--fu)) calc(74 * var(--fu))}}
+@media(max-width:767px){
+.std-sister .ft-top{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:0 calc(12 * var(--fu))}
+.std-sister .ft-cols{display:contents}
+.std-sister .ft-top>div:first-child{width:auto}
+.std-sister .ft-brand{font-size:calc(15 * var(--fu))}
+.std-sister .ft-brand span{width:min-content;white-space:normal}
+.std-sister .ft-group{display:inline-block;white-space:normal;font-size:max(9px,calc(8.3 * var(--fu)))}
+.std-sister .ft-group svg{display:inline;margin-inline-start:3px}
+.std-sister .ft-cols h3{font-size:max(9px,calc(8.3 * var(--fu)))}
+.std-sister .ft-bar{flex-wrap:nowrap;gap:12px}
+.std-sister.std-word .ft-word{font-size:min(calc(30.3 * var(--fu)),7.6vw)}
+}
+
 /* ---------- Footer reveal: the page slides up off a footer that waits underneath. Only when the footer fits the screen
    (data-tall is set in app/site.tsx). <main> wears the page's own background, so the footer stays covered until then;
    its canvases are inside it, above the footer, so the mark's dots still fly down into the footer's logo. ---------- */
