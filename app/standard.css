@@ -47,9 +47,10 @@ html:has(.std-menu[data-menu]){overflow:hidden}
 }
 
 /* ---------- Big wordmark: same letter size as CONNECTED GROUP (117 / 30.3), over the whole screen width.
-   The word is 11.08em wide, so 8.66vw keeps it inside 96% of the screen ---------- */
-.std-word .ft-word{width:100vw;margin-inline:calc(50% - 50vw);font-size:min(calc(117 * var(--fu)),8.66vw);letter-spacing:-.035em}
-@media(max-width:767px){.std-word .ft-word{font-size:min(calc(30.3 * var(--fu)),8.66vw)}}
+   One size for every site: never past 8.09vw, where CONNECTED VENTURES fills 96% of the screen.
+   .82em high, the line-height of the other sites, so the letters sit at the same height ---------- */
+.std-word .ft-word{width:100vw;margin-inline:calc(50% - 50vw);height:.82em;line-height:.82;font-size:min(calc(117 * var(--fu)),8.09vw);letter-spacing:-.035em}
+@media(max-width:767px){.std-word .ft-word{font-size:min(calc(30.3 * var(--fu)),8.09vw)}}
 
 /* ---------- Footer reveal: the page slides up off a footer that waits underneath. Only when the footer fits the screen
    (data-tall is set in app/site.tsx). <main> wears the page's own background, so the footer stays covered until then;
