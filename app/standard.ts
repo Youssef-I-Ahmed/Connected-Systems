@@ -6,6 +6,7 @@ export const STANDARD = {
   navFold: true, // from 768px up: past the top the header folds into one round button in the corner, the pages pour out of it. false = navHide there too
   fullMenu: true, // the phone menu fills the screen, 22px links. false = the small card
   footerSizes: true, // the desktop footer's top row in the shared sizes (name 49px, columns 268 / 55)
+  footerSister: true, // the footer of the sister companies, taken from Connected Ventures: sizes, capitals, filled icons, the arrow that flies out every 5s. false = the sizes shared with Connected Group
   footerWord: true, // the big dotted name has the same letter size as Connected Group's, up to 96% of the screen. false = as wide as it
   langSwitch: true, // the button to the same page in the other language: in the header, and at the end of the phone menu
   footerReveal: true, // the page slides up and uncovers the footer waiting underneath

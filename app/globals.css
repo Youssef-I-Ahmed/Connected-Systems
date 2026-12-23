@@ -53,8 +53,8 @@ body{-webkit-font-smoothing:antialiased;overflow-x:clip}
 .ft-group{display:inline-flex;align-items:center;gap:6px;margin-top:calc(14 * var(--fu));font-size:calc(14.9 * var(--fu));font-weight:600;line-height:1.45;color:var(--cs-indigo)}
 .ft-group svg{width:calc(12 * var(--fu));height:calc(12 * var(--fu));transition:translate .3s var(--ease-out)}.ft-group:hover svg{translate:2px -2px}
 .ft-social{display:flex;gap:calc(16 * var(--fu));margin-top:calc(44 * var(--fu))}
-.ft-social a{width:calc(50 * var(--fu));height:calc(50 * var(--fu));border-radius:50%;display:grid;place-items:center;border:1px solid var(--cs-indigo-tint);color:var(--cs-ink);transition:background .25s,color .25s,border-color .25s}
-.ft-social a:hover{background:var(--cs-indigo);color:#fff;border-color:var(--cs-indigo)}.ft-social svg{width:calc(26 * var(--fu));height:calc(26 * var(--fu))}
+.ft-social>*{width:calc(50 * var(--fu));height:calc(50 * var(--fu));border-radius:50%;display:grid;place-items:center;border:1px solid var(--cs-indigo-tint);color:var(--cs-ink);transition:background .25s,color .25s,border-color .25s}
+.ft-social>:hover{background:var(--cs-indigo);color:#fff;border-color:var(--cs-indigo)}.ft-social svg{width:calc(26 * var(--fu));height:calc(26 * var(--fu))}
 .ft-cols{display:flex;gap:calc(37 * var(--fu))}
 .ft-cols>div{min-width:calc(121 * var(--fu))}
 /* footer lists: Inter 14.9u, headings 600 and links 500; 15u under the heading, 7u between links */
@@ -85,7 +85,7 @@ body{-webkit-font-smoothing:antialiased;overflow-x:clip}
 .ft-tag{font-size:max(10px,calc(9.5 * var(--fu)));margin-top:calc(6 * var(--fu));letter-spacing:0}
 .ft-group{font-size:max(10px,calc(8.3 * var(--fu)));margin-top:calc(6 * var(--fu));white-space:nowrap;gap:3px}.ft-group svg{width:8px;height:8px}
 .ft-social{margin-top:calc(14 * var(--fu));gap:calc(8 * var(--fu))}
-.ft-social a{width:calc(26 * var(--fu));height:calc(26 * var(--fu))}.ft-social svg{width:calc(14 * var(--fu));height:calc(14 * var(--fu))}
+.ft-social>*{width:calc(26 * var(--fu));height:calc(26 * var(--fu))}.ft-social svg{width:calc(14 * var(--fu));height:calc(14 * var(--fu))}
 .ft-cols{gap:calc(10 * var(--fu));flex:1;justify-content:flex-end}
 .ft-cols>div{min-width:0}.ft-cols>div:first-child{flex:0 0 calc(121 * var(--fu))}.ft-cols>div+div{flex:1 1 0}
 .ft-cols h3{white-space:normal;font-size:max(10px,calc(8.3 * var(--fu)));margin-bottom:calc(10 * var(--fu))}
