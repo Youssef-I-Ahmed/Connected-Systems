@@ -2,6 +2,9 @@
 // the corner, with this site's own mark in it. Pointing at it, a tap or Enter pours the pages out beside it, the nearest word
 // first, and the language button under it. The same idea on every site: docs/SITE-STANDARDS.md in connectedgroup-web.
 // Styles: app/standard.css, "Folding header".
+/** the thinking of Connected Flow's waves: a menu first, three lines, and the lines are made of the logo and do what it does.
+ *  Three lines of data in the site's dots, one signal in each. */
+export const LINES = '<svg class="lines" viewBox="0 0 28 28" aria-hidden="true"><g class="m" style="--p:0"><circle cx="-25.2" cy="7" r="1.65"/><circle cx="-19.6" cy="7" r="1.65" class="hot"/><circle cx="-14" cy="7" r="1.65"/><circle cx="-8.4" cy="7" r="1.65"/><circle cx="-2.8" cy="7" r="1.65"/><circle cx="2.8" cy="7" r="1.65"/><circle cx="8.4" cy="7" r="1.65" class="hot"/><circle cx="14" cy="7" r="1.65"/><circle cx="19.6" cy="7" r="1.65"/><circle cx="25.2" cy="7" r="1.65"/></g><g class="m" style="--p:1"><circle cx="-25.2" cy="14" r="1.65"/><circle cx="-19.6" cy="14" r="1.65"/><circle cx="-14" cy="14" r="1.65"/><circle cx="-8.4" cy="14" r="1.65" class="hot"/><circle cx="-2.8" cy="14" r="1.65"/><circle cx="2.8" cy="14" r="1.65"/><circle cx="8.4" cy="14" r="1.65"/><circle cx="14" cy="14" r="1.65"/><circle cx="19.6" cy="14" r="1.65" class="hot"/><circle cx="25.2" cy="14" r="1.65"/></g><g class="m" style="--p:2"><circle cx="-25.2" cy="21" r="1.65"/><circle cx="-19.6" cy="21" r="1.65"/><circle cx="-14" cy="21" r="1.65" class="hot"/><circle cx="-8.4" cy="21" r="1.65"/><circle cx="-2.8" cy="21" r="1.65"/><circle cx="2.8" cy="21" r="1.65"/><circle cx="8.4" cy="21" r="1.65"/><circle cx="14" cy="21" r="1.65" class="hot"/><circle cx="19.6" cy="21" r="1.65"/><circle cx="25.2" cy="21" r="1.65"/></g></svg>';
 /** A menu icon of three stripes in the site's dots (from Yousef's sketches). */
 export const BARS = '<svg class="bars" viewBox="0 0 32 32" aria-hidden="true"><g class="b" style="--p:0"><circle cx="3.6" cy="8" r="1.9"/><circle cx="9.7" cy="8" r="1.9"/><circle cx="15.8" cy="8" r="1.9"/><circle cx="21.9" cy="8" r="1.9"/><circle cx="28" cy="8" r="1.9"/></g><g class="b" style="--p:1"><circle cx="7" cy="16" r="1.9"/><circle cx="12.25" cy="16" r="1.9"/><circle cx="17.5" cy="16" r="1.9"/><circle cx="22.75" cy="16" r="1.9"/><circle cx="28" cy="16" r="1.9"/></g><g class="b" style="--p:2"><circle cx="11.4" cy="24" r="1.9"/><circle cx="16.93" cy="24" r="1.9"/><circle cx="22.46" cy="24" r="1.9"/><circle cx="27.99" cy="24" r="1.9"/></g></svg>';
 /** The left loop of the mark, drawn in the site's dots; --p is each dot's place round the loop. */
@@ -59,12 +62,22 @@ export function foldNav({host, nav, lang, mark}: Parts) {
     open = false,
     leaving = 0,
     finger = false;
+  // lines: the icon moves while the header folds and for as long as it is open, then each part finishes its round and rests
+  let moving = false;
+  const move = (on: boolean) => {
+    moving = on;
+    if (on) btn.querySelectorAll<SVGElement>('.lines .m').forEach((p) => (p.style.animationPlayState = 'running'));
+  };
+  btn.addEventListener('animationiteration', (e) => {
+    if (!moving) (e.target as SVGElement).style.animationPlayState = 'paused';
+  });
   const show = (on: boolean) => {
     clearTimeout(leaving);
     on = on && folded;
     if (on === open) return;
     open = on;
     host.toggleAttribute('data-fold-open', on);
+    move(on);
     label(on);
   };
   const inside = (t: EventTarget | null) => pieces.some((p) => p.contains(t as Node));
@@ -108,6 +121,8 @@ export function foldNav({host, nav, lang, mark}: Parts) {
       folded = on;
       if (!on) show(false);
       host.toggleAttribute('data-folded', on);
+      move(on);
+      if (on) setTimeout(() => open || move(false), 900);
     },
     stop() {
       stopped = true;
