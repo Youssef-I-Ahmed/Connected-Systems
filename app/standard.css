@@ -165,3 +165,16 @@ html:has(.std-menu[data-menu]){overflow:hidden}
 @keyframes fold-dot-2{0%,to{fill:var(--light)}35%{fill:#56cff2}}
 @keyframes fold-signal{from{background-position:130% 0}to{background-position:-30% 0}}
 @keyframes fold-signal-2{from{background-position:130% 0}to{background-position:-30% 0}}
+
+/* ---------- Phones: the menu button is the same moving icon (switch: menuIcon); open, it is the X ---------- */
+@media(max-width:767px){
+.site-header .menu.has-icon { position: relative; background: #0f1657 !important; border: 0; box-shadow: 0 0 0 1px rgb(130 170 255/.45); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.site-header .menu.has-icon > span { background: #eaf0ff; opacity: 0; }
+.site-header .menu.has-icon[aria-expanded=true] > span:nth-child(1), .site-header .menu.has-icon[aria-expanded=true] > span:nth-child(3) { opacity: 1; }
+.site-header .menu.has-icon > i { position: absolute; inset: 0; display: grid; place-items: center; --ground: #0f1657; color: #eaf0ff; transition: opacity .25s, scale .35s cubic-bezier(.2,.8,.2,1); }
+.site-header .menu.has-icon[aria-expanded=true] > i { opacity: 0; scale: .5; }
+.site-header .menu .lines { display: block; width: 56%; height: auto; fill: currentColor; overflow: hidden; }
+.site-header .menu .lines .hot { fill: #56cff2; }
+.site-header .menu .lines .m { animation: fold-data calc(1.5s - var(--p) * .22s) linear infinite paused; }
+@media (prefers-reduced-motion: reduce) { .site-header .menu .lines .m { animation: none; } .site-header .menu.has-icon > i, .site-header .menu.has-icon > span { transition: none; } }
+}
