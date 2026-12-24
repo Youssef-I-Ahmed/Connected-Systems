@@ -9,6 +9,35 @@ export const LINES = '<svg class="lines" viewBox="0 0 28 28" aria-hidden="true">
 export const BARS = '<svg class="bars" viewBox="0 0 32 32" aria-hidden="true"><g class="b" style="--p:0"><circle cx="3.6" cy="8" r="1.9"/><circle cx="9.7" cy="8" r="1.9"/><circle cx="15.8" cy="8" r="1.9"/><circle cx="21.9" cy="8" r="1.9"/><circle cx="28" cy="8" r="1.9"/></g><g class="b" style="--p:1"><circle cx="7" cy="16" r="1.9"/><circle cx="12.25" cy="16" r="1.9"/><circle cx="17.5" cy="16" r="1.9"/><circle cx="22.75" cy="16" r="1.9"/><circle cx="28" cy="16" r="1.9"/></g><g class="b" style="--p:2"><circle cx="11.4" cy="24" r="1.9"/><circle cx="16.93" cy="24" r="1.9"/><circle cx="22.46" cy="24" r="1.9"/><circle cx="27.99" cy="24" r="1.9"/></g></svg>';
 /** The left loop of the mark, drawn in the site's dots; --p is each dot's place round the loop. */
 export const LOOP = '<svg viewBox="-18 -13 36 26" aria-hidden="true"><circle cx="15.8" cy="-2.5" r="1.25" style="--p:0.00"/><circle cx="13.1" cy="-0.2" r="1.25" style="--p:0.05"/><circle cx="10.4" cy="2.0" r="1.25" style="--p:0.09"/><circle cx="7.5" cy="4.1" r="1.25" style="--p:0.14"/><circle cx="4.6" cy="6.0" r="1.25" style="--p:0.18"/><circle cx="1.5" cy="7.7" r="1.25" style="--p:0.23"/><circle cx="-1.8" cy="8.9" r="1.25" style="--p:0.27"/><circle cx="-5.3" cy="9.6" r="1.25" style="--p:0.32"/><circle cx="-8.8" cy="9.5" r="1.25" style="--p:0.36"/><circle cx="-12.0" cy="8.2" r="1.25" style="--p:0.41"/><circle cx="-14.5" cy="5.8" r="1.25" style="--p:0.45"/><circle cx="-15.8" cy="2.5" r="1.25" style="--p:0.50"/><circle cx="-15.6" cy="-1.0" r="1.25" style="--p:0.55"/><circle cx="-14.0" cy="-4.1" r="1.25" style="--p:0.59"/><circle cx="-11.2" cy="-6.3" r="1.25" style="--p:0.64"/><circle cx="-7.9" cy="-7.5" r="1.25" style="--p:0.68"/><circle cx="-4.5" cy="-7.9" r="1.25" style="--p:0.73"/><circle cx="-0.9" cy="-7.7" r="1.25" style="--p:0.77"/><circle cx="2.5" cy="-7.1" r="1.25" style="--p:0.82"/><circle cx="5.9" cy="-6.2" r="1.25" style="--p:0.86"/><circle cx="9.3" cy="-5.1" r="1.25" style="--p:0.91"/><circle cx="12.6" cy="-3.8" r="1.25" style="--p:0.95"/><circle cx="5.7" cy="-1.3" r="1.25" style="--p:0.00"/><circle cx="2.5" cy="1.1" r="1.25" style="--p:0.10"/><circle cx="-1.0" cy="3.3" r="1.25" style="--p:0.20"/><circle cx="-4.8" cy="4.7" r="1.25" style="--p:0.30"/><circle cx="-8.8" cy="4.4" r="1.25" style="--p:0.40"/><circle cx="-11.3" cy="1.3" r="1.25" style="--p:0.50"/><circle cx="-9.9" cy="-2.3" r="1.25" style="--p:0.60"/><circle cx="-6.2" cy="-3.8" r="1.25" style="--p:0.70"/><circle cx="-2.1" cy="-3.7" r="1.25" style="--p:0.80"/><circle cx="1.9" cy="-2.7" r="1.25" style="--p:0.90"/></svg>';
+/** Runs the icon's parts, and brings each one to rest at the end of its own round. */
+export function iconMotion(btn: HTMLElement) {
+  let moving = false;
+  btn.addEventListener('animationiteration', (e) => {
+    if (moving) return;
+    const part = e.target as SVGElement;
+    part.style.animationPlayState = 'paused';
+    part.getAnimations().forEach((a) => (a.currentTime = 0)); // the event comes a frame or two late: rest exactly on the drawing
+  });
+  return (on: boolean) => {
+    moving = on;
+    if (on) btn.querySelectorAll<SVGElement>('.lines .m').forEach((p) => (p.style.animationPlayState = 'running'));
+  };
+}
+
+/** Touch screens have no hover, so the icon plays by itself every 8 seconds while ready(); keep() = something else wants it running. */
+export function playEvery8(move: (on: boolean) => void, ready: () => boolean, keep: () => boolean = () => false) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {};
+  let rest = 0;
+  const play = () => {
+    if (document.hidden || !ready()) return;
+    move(true);
+    clearTimeout(rest);
+    rest = window.setTimeout(() => keep() || move(false), 1600);
+  };
+  const first = window.setTimeout(play, 1200), loop = window.setInterval(play, 8000);
+  return () => { clearTimeout(first); clearTimeout(rest); clearInterval(loop); };
+}
+
 type Parts = {host: HTMLElement; nav: HTMLElement; lang?: HTMLElement | null; mark: string};
 export function foldNav({host, nav, lang, mark}: Parts) {
   const ar = document.documentElement.lang === 'ar';
@@ -63,16 +92,7 @@ export function foldNav({host, nav, lang, mark}: Parts) {
     leaving = 0,
     finger = false;
   // lines: the icon moves while the header folds and for as long as it is open, then each part finishes its round and rests
-  let moving = false;
-  const move = (on: boolean) => {
-    moving = on;
-    if (on) btn.querySelectorAll<SVGElement>('.lines .m').forEach((p) => (p.style.animationPlayState = 'running'));
-  };
-  btn.addEventListener('animationiteration', (e) => {
-    if (moving) return;
-    (e.target as SVGElement).style.animationPlayState = 'paused';
-    (e.target as SVGElement).getAnimations().forEach((a) => (a.currentTime = 0)); // the event comes a frame or two late: rest exactly on the drawing
-  });
+  const move = iconMotion(btn);
   const show = (on: boolean) => {
     clearTimeout(leaving);
     on = on && folded;
@@ -109,6 +129,7 @@ export function foldNav({host, nav, lang, mark}: Parts) {
     p.addEventListener('pointerleave', leave);
   });
   btn.addEventListener('click', click);
+  const still = matchMedia('(hover: none)').matches ? playEvery8(move, () => folded && !open, () => open) : null; // iPad
   document.addEventListener('pointerdown', down);
   document.addEventListener('keydown', key);
   host.addEventListener('focusout', out);
@@ -129,6 +150,7 @@ export function foldNav({host, nav, lang, mark}: Parts) {
     stop() {
       stopped = true;
       clearTimeout(leaving);
+      still?.();
       removeEventListener('resize', measure);
       document.removeEventListener('pointerdown', down);
       document.removeEventListener('keydown', key);
