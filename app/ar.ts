@@ -2,15 +2,15 @@
 export const AR: Record<string, string> = {
   // header and footer
   HOME: 'الرئيسية', ABOUT: 'من نحن', SUBSIDIARIES: 'الشركات التابعة', SERVICES: 'الخدمات', 'WHY US': 'لماذا نحن', CAREERS: 'الوظائف', CONNECT: 'تواصل',
-  'Get Started': 'ابدأ الآن', 'Open menu': 'افتح القائمة', 'Close menu': 'أغلق القائمة', 'Connected Systems home': 'الصفحة الرئيسية لكونكتد سيستمز', Primary: 'القائمة الرئيسية',
-  'CONNECTED SYSTEMS': 'كونكتد سيستمز', 'CONNECTIONS THAT REVOLUTIONISE.': 'روابط تُحدث ثورة.',
-  'Part of Connected Group': 'جزء من كونكتد جروب', 'Sister Companies': 'الشركات الشقيقة', Support: 'الدعم', Connect: 'تواصل', Footer: 'روابط الفوتر',
-  '© 2026 Connected Systems. All rights reserved.': '© 2026 كونكتد سيستمز. جميع الحقوق محفوظة.', 'Back to top': 'العودة للأعلى',
+  'Get Started': 'ابدأ الآن', 'Open menu': 'افتح القائمة', 'Close menu': 'أغلق القائمة', 'Connected Systems home': 'الصفحة الرئيسية لموقع Connected Systems', Primary: 'القائمة الرئيسية',
+  'CONNECTED SYSTEMS': 'CONNECTED SYSTEMS', 'CONNECTIONS THAT REVOLUTIONISE.': 'روابط تُحدث ثورة.',
+  'Part of Connected Group': 'جزء من Connected Group', 'Sister Companies': 'الشركات الشقيقة', Support: 'الدعم', Connect: 'تواصل', Footer: 'روابط الفوتر',
+  '© 2026 Connected Systems. All rights reserved.': '© 2026 Connected Systems. جميع الحقوق محفوظة.', 'Back to top': 'العودة للأعلى',
 
   // home and services
   'CONNECTIONS THAT': 'روابط تُحدث', 'REVOLUTIONISE.': 'ثورة.', 'MAKING TECHNOLOGY': 'نجعل التكنولوجيا', 'MAKE SENSE!': 'ذات معنى!',
   'Look closer.': 'انظر عن قرب.', 'It was always made of connections.': 'لطالما كان مصنوعًا من الروابط.', 'Learn more': 'اعرف المزيد',
-  'Architectural visualisation of the Connected Systems ∞ mark as a building in a city': 'تصور معماري لعلامة ∞ الخاصة بكونكتد سيستمز كمبنى داخل مدينة',
+  'Architectural visualisation of the Connected Systems ∞ mark as a building in a city': 'تصور مAmmarي لعلامة ∞ الخاصة بConnected Systems كمبنى داخل مدينة',
   'Website Design & Development': 'تصميم وتطوير المواقع الإلكترونية',
   'Designing and developing engaging, responsive websites that combine intuitive user experiences with seamless functionality and scalable performance.': 'نصمم ونطور مواقع جذابة ومتجاوبة مع كل الشاشات، تجمع بين تجربة استخدام سهلة وأداء سلس قابل للتوسع.',
   'E-commerce Solutions': 'حلول التجارة الإلكترونية',
@@ -25,13 +25,13 @@ export const AR: Record<string, string> = {
   // about
   About: 'من نحن', VISION: 'الرؤية', MISSION: 'الرسالة',
   'As the technology and digital innovation subsidiary of Connected Group, Connected Systems connects business needs with technological possibilities, turning complex challenges into practical digital solutions. Through software development, digital implementation, and customised technology solutions, we bring together the expertise, systems, and innovations businesses need to operate smarter and evolve. From websites and mobile applications to e-commerce platforms and integrated management systems, we transform ideas into connected, scalable digital capabilities. Because technology should do more than work. It should work together, make sense, and make a difference.':
-    'كونكتد سيستمز هي شركة التكنولوجيا والابتكار الرقمي التابعة لكونكتد جروب. نربط احتياجات الأعمال بإمكانات التكنولوجيا، ونحوّل التحديات المعقدة إلى حلول رقمية عملية. ومن خلال تطوير البرمجيات والتنفيذ الرقمي والحلول التقنية المخصصة، نجمع الخبرات والأنظمة والابتكارات التي تحتاجها الشركات لتعمل بذكاء أكبر وتتطور. من المواقع وتطبيقات الجوال إلى منصات التجارة الإلكترونية وأنظمة الإدارة المتكاملة، نحوّل الأفكار إلى قدرات رقمية مترابطة وقابلة للتوسع. لأن التكنولوجيا لا يكفي أن تعمل فقط، بل يجب أن تعمل معًا، وأن تكون ذات معنى، وأن تصنع فرقًا.',
+    'Connected Systems هي شركة التكنولوجيا والابتكار الرقمي التابعة لـ Connected Group. نربط احتياجات الأعمال بإمكانات التكنولوجيا، ونحوّل التحديات المعقدة إلى حلول رقمية عملية. ومن خلال تطوير البرمجيات والتنفيذ الرقمي والحلول التقنية المخصصة، نجمع الخبرات والأنظمة والابتكارات التي تحتاجها الشركات لتعمل بذكاء أكبر وتتطور. من المواقع وتطبيقات الجوال إلى منصات التجارة الإلكترونية وأنظمة الإدارة المتكاملة، نحوّل الأفكار إلى قدرات رقمية مترابطة وقابلة للتوسع. لأن التكنولوجيا لا يكفي أن تعمل فقط، بل يجب أن تعمل معًا، وأن تكون ذات معنى، وأن تصنع فرقًا.',
   'To create a world where technology connects possibilities, removes limitations, and revolutionises the way businesses operate and evolve.': 'أن نصنع عالمًا تربط فيه التكنولوجيا بين الإمكانات، وتزيل القيود، وتُحدث ثورة في طريقة عمل الشركات وتطورها.',
   'To bridge the gap between business needs and technological possibilities by connecting the right expertise, systems, and innovations to deliver intelligent, integrated, and impactful digital solutions.': 'أن نسد الفجوة بين احتياجات الأعمال وإمكانات التكنولوجيا، بربط الخبرات والأنظمة والابتكارات المناسبة لتقديم حلول رقمية ذكية ومتكاملة ومؤثرة.',
 
   // subsidiaries
-  'Connected Capital': 'كونكتد كابيتال', 'Connected Ventures': 'كونكتد فنتشرز', 'Connected Identity': 'كونكتد آيدنتيتي', 'Connected Knowledge': 'كونكتد نولدج',
-  'Connected Potential': 'كونكتد بوتنشال', 'Connected Conversions': 'كونكتد كونفرجنز', 'Connected Flow': 'كونكتد فلو', 'Connected Systems': 'كونكتد سيستمز',
+  'Connected Capital': 'Connected Capital', 'Connected Ventures': 'Connected Ventures', 'Connected Identity': 'Connected Identity', 'Connected Knowledge': 'Connected Knowledge',
+  'Connected Potential': 'Connected Potential', 'Connected Conversions': 'Connected Conversions', 'Connected Flow': 'Connected Flow', 'Connected Systems': 'Connected Systems',
   'Funding Access & Financial Solutions': 'الوصول للتمويل والحلول المالية', 'Business Building & Development': 'بناء الأعمال وتطويرها', 'Brand Strategy & Communication': 'استراتيجية العلامة والتواصل',
   'Personal Learning & Professional Growth': 'التعلم الشخصي والنمو المهني', 'Organisational Learning & Capability Advancement': 'التعلم المؤسسي وتطوير القدرات',
   'Customer Acquisition & Conversion': 'استقطاب العملاء والتحويل', 'Business Automation & Integration': 'أتمتة الأعمال والتكامل', 'Technology & Digital Innovation': 'التقنية والابتكار الرقمي',
@@ -39,7 +39,7 @@ export const AR: Record<string, string> = {
   // why us
   WHY: 'لماذا', 'US?': 'نحن؟', 'WHY US?': 'لماذا نحن؟', 'SIX REASONS': 'ستة أسباب', 'Six reasons': 'ستة أسباب', 'Why us': 'لماذا نحن',
   "Choosing the right technology is about more than finding the right tools. It's about finding the right connections between your business needs, technological possibilities, and long-term ambitions. At Connected Systems, we bring these elements together to create digital solutions that are purposeful, practical, and built for what comes next.":
-    'اختيار التكنولوجيا المناسبة أكبر من مجرد إيجاد الأدوات المناسبة. إنه إيجاد الروابط الصحيحة بين احتياجات عملك وإمكانات التكنولوجيا وطموحاتك بعيدة المدى. في كونكتد سيستمز نجمع هذه العناصر معًا لنبتكر حلولًا رقمية هادفة وعملية ومصممة لما هو قادم.',
+    'اختيار التكنولوجيا المناسبة أكبر من مجرد إيجاد الأدوات المناسبة. إنه إيجاد الروابط الصحيحة بين احتياجات عملك وإمكانات التكنولوجيا وطموحاتك بعيدة المدى. في Connected Systems نجمع هذه العناصر معًا لنبتكر حلولًا رقمية هادفة وعملية ومصممة لما هو قادم.',
   'Business-Driven Thinking': 'تفكير يقوده العمل',
   'We start by understanding your business, its challenges, and its objectives before identifying the technology that makes the most sense.': 'نبدأ بفهم عملك وتحدياته وأهدافه، قبل أن نحدد التكنولوجيا الأنسب له.',
   'Connected Solutions': 'حلول مترابطة',
@@ -51,12 +51,12 @@ export const AR: Record<string, string> = {
   "Designed for What's Next": 'مصمم لما هو قادم',
   'We create scalable digital solutions that adapt to changing needs, support expansion, and keep your business competitive.': 'نبتكر حلولًا رقمية قابلة للتوسع، تتكيف مع تغير الاحتياجات، وتدعم النمو، وتحافظ على قدرتك التنافسية.',
   'One Connected Perspective': 'رؤية واحدة مترابطة',
-  'As the technology and digital innovation subsidiary of Connected Group, we benefit from an ecosystem of complementary expertise and business perspectives.': 'بصفتنا شركة التكنولوجيا والابتكار الرقمي التابعة لكونكتد جروب، نستفيد من منظومة من الخبرات المتكاملة ووجهات النظر المتنوعة.',
+  'As the technology and digital innovation subsidiary of Connected Group, we benefit from an ecosystem of complementary expertise and business perspectives.': 'بصفتنا شركة التكنولوجيا والابتكار الرقمي التابعة لـ Connected Group، نستفيد من منظومة من الخبرات المتكاملة ووجهات النظر المتنوعة.',
 
   // careers
   'Great technology starts with great minds!': 'التكنولوجيا العظيمة تبدأ بعقول عظيمة!',
   "At Connected Systems, we bring together developers, designers, engineers, and creative problem-solvers who believe technology should make a meaningful difference. We foster an environment where ideas are welcomed, expertise is valued, and collaboration turns complex challenges into practical solutions. Whether you're building digital experiences, developing intelligent systems, or exploring new technological possibilities, your contribution helps shape what comes next.":
-    'في كونكتد سيستمز نجمع المطورين والمصممين والمهندسين وأصحاب الحلول المبتكرة الذين يؤمنون بأن التكنولوجيا يجب أن تصنع فرقًا حقيقيًا. نوفر بيئة ترحب بالأفكار، وتقدّر الخبرة، ويحوّل فيها التعاون التحديات المعقدة إلى حلول عملية. سواء كنت تبني تجارب رقمية، أو تطور أنظمة ذكية، أو تستكشف إمكانات تقنية جديدة، فمساهمتك تساعد في تشكيل ما هو قادم.',
+    'في Connected Systems نجمع المطورين والمصممين والمهندسين وأصحاب الحلول المبتكرة الذين يؤمنون بأن التكنولوجيا يجب أن تصنع فرقًا حقيقيًا. نوفر بيئة ترحب بالأفكار، وتقدّر الخبرة، ويحوّل فيها التعاون التحديات المعقدة إلى حلول عملية. سواء كنت تبني تجارب رقمية، أو تطور أنظمة ذكية، أو تستكشف إمكانات تقنية جديدة، فمساهمتك تساعد في تشكيل ما هو قادم.',
   'Bring your ideas.': 'شارك أفكارك.', 'Connect your expertise.': 'اربط خبراتك.', 'Make technology make sense.': 'اجعل التكنولوجيا ذات معنى.',
 
   // connect
@@ -66,5 +66,5 @@ export const AR: Record<string, string> = {
   'Your email app should open with your inquiry. Please review and send it there.': 'سيفتح تطبيق البريد لديك وفيه استفسارك. راجعه وأرسله من هناك.',
 
   // page titles
-  'Connected Systems | Connections that revolutionise': 'كونكتد سيستمز | روابط تُحدث ثورة', 'Making technology make sense.': 'نجعل التكنولوجيا ذات معنى.',
+  'Connected Systems | Connections that revolutionise': 'Connected Systems | روابط تُحدث ثورة', 'Making technology make sense.': 'نجعل التكنولوجيا ذات معنى.',
 };
