@@ -2,6 +2,13 @@
 // the corner, with this site's own mark in it. Pointing at it, a tap or Enter pours the pages out beside it, the nearest word
 // first, and the language button under it. The same idea on every site: docs/SITE-STANDARDS.md in connectedgroup-web.
 // Styles: app/standard.css, "Folding header".
+/** the thinking of Connected Flow's waves: a menu first, three lines, and the lines are made of the logo and do what it does.
+ *  Three lines of data in the site's dots, one signal in each. */
+export const LINES = '<svg class="lines" viewBox="0 0 28 28" aria-hidden="true"><g class="m" style="--p:0"><circle cx="-25.2" cy="7" r="1.65"/><circle cx="-19.6" cy="7" r="1.65" class="hot"/><circle cx="-14" cy="7" r="1.65"/><circle cx="-8.4" cy="7" r="1.65"/><circle cx="-2.8" cy="7" r="1.65"/><circle cx="2.8" cy="7" r="1.65"/><circle cx="8.4" cy="7" r="1.65" class="hot"/><circle cx="14" cy="7" r="1.65"/><circle cx="19.6" cy="7" r="1.65"/><circle cx="25.2" cy="7" r="1.65"/></g><g class="m" style="--p:1"><circle cx="-25.2" cy="14" r="1.65"/><circle cx="-19.6" cy="14" r="1.65"/><circle cx="-14" cy="14" r="1.65"/><circle cx="-8.4" cy="14" r="1.65" class="hot"/><circle cx="-2.8" cy="14" r="1.65"/><circle cx="2.8" cy="14" r="1.65"/><circle cx="8.4" cy="14" r="1.65"/><circle cx="14" cy="14" r="1.65"/><circle cx="19.6" cy="14" r="1.65" class="hot"/><circle cx="25.2" cy="14" r="1.65"/></g><g class="m" style="--p:2"><circle cx="-25.2" cy="21" r="1.65"/><circle cx="-19.6" cy="21" r="1.65"/><circle cx="-14" cy="21" r="1.65" class="hot"/><circle cx="-8.4" cy="21" r="1.65"/><circle cx="-2.8" cy="21" r="1.65"/><circle cx="2.8" cy="21" r="1.65"/><circle cx="8.4" cy="21" r="1.65"/><circle cx="14" cy="21" r="1.65" class="hot"/><circle cx="19.6" cy="21" r="1.65"/><circle cx="25.2" cy="21" r="1.65"/></g></svg>';
+/** A menu icon of three stripes in the site's dots (from Yousef's sketches). */
+export const BARS = '<svg class="bars" viewBox="0 0 32 32" aria-hidden="true"><g class="b" style="--p:0"><circle cx="3.6" cy="8" r="1.9"/><circle cx="9.7" cy="8" r="1.9"/><circle cx="15.8" cy="8" r="1.9"/><circle cx="21.9" cy="8" r="1.9"/><circle cx="28" cy="8" r="1.9"/></g><g class="b" style="--p:1"><circle cx="7" cy="16" r="1.9"/><circle cx="12.25" cy="16" r="1.9"/><circle cx="17.5" cy="16" r="1.9"/><circle cx="22.75" cy="16" r="1.9"/><circle cx="28" cy="16" r="1.9"/></g><g class="b" style="--p:2"><circle cx="11.4" cy="24" r="1.9"/><circle cx="16.93" cy="24" r="1.9"/><circle cx="22.46" cy="24" r="1.9"/><circle cx="27.99" cy="24" r="1.9"/></g></svg>';
+/** The left loop of the mark, drawn in the site's dots; --p is each dot's place round the loop. */
+export const LOOP = '<svg viewBox="-18 -13 36 26" aria-hidden="true"><circle cx="15.8" cy="-2.5" r="1.25" style="--p:0.00"/><circle cx="13.1" cy="-0.2" r="1.25" style="--p:0.05"/><circle cx="10.4" cy="2.0" r="1.25" style="--p:0.09"/><circle cx="7.5" cy="4.1" r="1.25" style="--p:0.14"/><circle cx="4.6" cy="6.0" r="1.25" style="--p:0.18"/><circle cx="1.5" cy="7.7" r="1.25" style="--p:0.23"/><circle cx="-1.8" cy="8.9" r="1.25" style="--p:0.27"/><circle cx="-5.3" cy="9.6" r="1.25" style="--p:0.32"/><circle cx="-8.8" cy="9.5" r="1.25" style="--p:0.36"/><circle cx="-12.0" cy="8.2" r="1.25" style="--p:0.41"/><circle cx="-14.5" cy="5.8" r="1.25" style="--p:0.45"/><circle cx="-15.8" cy="2.5" r="1.25" style="--p:0.50"/><circle cx="-15.6" cy="-1.0" r="1.25" style="--p:0.55"/><circle cx="-14.0" cy="-4.1" r="1.25" style="--p:0.59"/><circle cx="-11.2" cy="-6.3" r="1.25" style="--p:0.64"/><circle cx="-7.9" cy="-7.5" r="1.25" style="--p:0.68"/><circle cx="-4.5" cy="-7.9" r="1.25" style="--p:0.73"/><circle cx="-0.9" cy="-7.7" r="1.25" style="--p:0.77"/><circle cx="2.5" cy="-7.1" r="1.25" style="--p:0.82"/><circle cx="5.9" cy="-6.2" r="1.25" style="--p:0.86"/><circle cx="9.3" cy="-5.1" r="1.25" style="--p:0.91"/><circle cx="12.6" cy="-3.8" r="1.25" style="--p:0.95"/><circle cx="5.7" cy="-1.3" r="1.25" style="--p:0.00"/><circle cx="2.5" cy="1.1" r="1.25" style="--p:0.10"/><circle cx="-1.0" cy="3.3" r="1.25" style="--p:0.20"/><circle cx="-4.8" cy="4.7" r="1.25" style="--p:0.30"/><circle cx="-8.8" cy="4.4" r="1.25" style="--p:0.40"/><circle cx="-11.3" cy="1.3" r="1.25" style="--p:0.50"/><circle cx="-9.9" cy="-2.3" r="1.25" style="--p:0.60"/><circle cx="-6.2" cy="-3.8" r="1.25" style="--p:0.70"/><circle cx="-2.1" cy="-3.7" r="1.25" style="--p:0.80"/><circle cx="1.9" cy="-2.7" r="1.25" style="--p:0.90"/></svg>';
 type Parts = {host: HTMLElement; nav: HTMLElement; lang?: HTMLElement | null; mark: string};
 export function foldNav({host, nav, lang, mark}: Parts) {
   const ar = document.documentElement.lang === 'ar';
@@ -55,12 +62,22 @@ export function foldNav({host, nav, lang, mark}: Parts) {
     open = false,
     leaving = 0,
     finger = false;
+  // lines: the icon moves while the header folds and for as long as it is open, then each part finishes its round and rests
+  let moving = false;
+  const move = (on: boolean) => {
+    moving = on;
+    if (on) btn.querySelectorAll<SVGElement>('.lines .m').forEach((p) => (p.style.animationPlayState = 'running'));
+  };
+  btn.addEventListener('animationiteration', (e) => {
+    if (!moving) (e.target as SVGElement).style.animationPlayState = 'paused';
+  });
   const show = (on: boolean) => {
     clearTimeout(leaving);
     on = on && folded;
     if (on === open) return;
     open = on;
     host.toggleAttribute('data-fold-open', on);
+    move(on);
     label(on);
   };
   const inside = (t: EventTarget | null) => pieces.some((p) => p.contains(t as Node));
@@ -104,6 +121,8 @@ export function foldNav({host, nav, lang, mark}: Parts) {
       folded = on;
       if (!on) show(false);
       host.toggleAttribute('data-folded', on);
+      move(on);
+      if (on) setTimeout(() => open || move(false), 900);
     },
     stop() {
       stopped = true;

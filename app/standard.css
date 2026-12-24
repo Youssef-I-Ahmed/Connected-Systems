@@ -116,6 +116,19 @@ html:has(.std-menu[data-menu]){overflow:hidden}
 .site-header[data-folds][data-folded] .fold-btn{scale:1;visibility:visible;transition:scale .6s cubic-bezier(.34,1.56,.64,1) .18s,visibility 0s}
 .site-header[data-folds][data-fold-open] .fold-btn{scale:1.06;transition-delay:0s}
 /* the mark: the ∞ in light, and a signal that runs along it */
+.site-header[data-folds] .fold-btn>svg{display:block;width:62%;height:auto;overflow:visible}
+.site-header[data-folds] .fold-btn circle{fill:var(--light)}
+/* three lines of data (switch: foldMark 'lines'); nav-fold.ts runs and rests them */
+.site-header[data-folds] .fold-btn .lines{width:56%;overflow:hidden}
+.site-header[data-folds] .fold-btn .lines .m{animation:fold-data calc(1.5s - var(--p) * .22s) linear infinite paused}
+/* the three stripes in dots (switch: foldMark 'bars'): a light runs along each one */
+.site-header[data-folds] .fold-btn .bars{width:58%}
+.fold-btn circle:nth-child(2){--i:1}.fold-btn circle:nth-child(3){--i:2}.fold-btn circle:nth-child(4){--i:3}.fold-btn circle:nth-child(5){--i:4}
+.site-header[data-folds][data-folded] .fold-btn .b circle{animation:fold-dot .6s ease-out calc(.3s + (var(--p) * 2 + var(--i,0)) * 70ms) both}
+.site-header[data-folds][data-fold-open] .fold-btn .b circle{animation:fold-dot-2 .6s ease-out calc((var(--p) * 2 + var(--i,0)) * 70ms) both}
+/* the left loop in dots ('left'): a light runs round it */
+.site-header[data-folds][data-folded] .fold-btn circle{animation:fold-dot .7s ease-out calc(.3s + var(--p) * .8s) both}
+.site-header[data-folds][data-fold-open] .fold-btn circle{animation:fold-dot-2 .7s ease-out calc(var(--p) * .8s) both}
 .site-header[data-folds] .fold-mark{position:relative;display:block;width:70%;aspect-ratio:357/188}
 .site-header[data-folds] .fold-mark img{display:block;width:100%;height:100%;filter:grayscale(1) brightness(5.5)}
 .site-header[data-folds] .fold-mark::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,#56cff2 50%,transparent 65%) 130% 0/300% 100% no-repeat;-webkit-mask:url(/assets/logo.png) center/100% 100%;mask:url(/assets/logo.png) center/100% 100%}
@@ -144,6 +157,11 @@ html:has(.std-menu[data-menu]){overflow:hidden}
 .site-header[data-folds][data-folded] .header-end .lang::before{content:"";position:absolute;inset:-14px -10px -8px} /* no gap to fall through on the way down */
 .site-header[data-folds][data-folded]:not([data-fold-open]) .header-end .lang{translate:var(--lang-x) calc(var(--lang-y) - 40px);scale:.4;opacity:0;visibility:hidden;transition:translate .35s var(--fold-out),scale .35s,opacity .2s,visibility 0s .35s}
 }
+.site-header[data-folds] .fold-btn .lines circle{animation:none}
+.site-header[data-folds] .fold-btn .lines .hot{fill:#56cff2}
 @media(prefers-reduced-motion:reduce){.site-header[data-folds],.site-header[data-folds] *,.site-header[data-folds] .fold-btn *{transition:none!important;animation:none!important}}
+@keyframes fold-data{to{transform:translateX(28px)}}
+@keyframes fold-dot{from{fill:#56cff2;opacity:0}35%{fill:#56cff2;opacity:1}}
+@keyframes fold-dot-2{0%,to{fill:var(--light)}35%{fill:#56cff2}}
 @keyframes fold-signal{from{background-position:130% 0}to{background-position:-30% 0}}
 @keyframes fold-signal-2{from{background-position:130% 0}to{background-position:-30% 0}}
