@@ -11,7 +11,8 @@ gsap.registerPlugin(ScrollTrigger);
 // split a paragraph into word spans, keeping the copy exactly as written
 function words(el) {
   const t = el.textContent.trim(); el.textContent = '';
-  return t.split(/\s+/).map((w, i, a) => { const s = document.createElement('span'); s.className = 'w'; s.textContent = w; el.append(s); if (i < a.length - 1) el.append(' '); return s; });
+  // Arabic: a Latin name (Connected Systems) and the word before it stay one piece
+  return t.split(document.documentElement.dir === 'rtl' ? /\s+(?![A-Za-z])/ : /\s+/).map((w, i, a) => { const s = document.createElement('span'); s.className = 'w'; s.textContent = w; el.append(s); if (i < a.length - 1) el.append(' '); return s; });
 }
 
 export async function startAbout(root, cancelled = () => false) {
