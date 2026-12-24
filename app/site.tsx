@@ -11,7 +11,7 @@ import {SubsidiariesPage} from './_subs/subs-page';
 import {STANDARD as STD} from './standard';
 import {useLang} from './i18n';
 import {hrefFor} from './lang';
-import {LOOP,foldNav} from './nav-fold';
+import {BARS,LOOP,foldNav} from './nav-fold';
 const routes=[['HOME','/'],['ABOUT','/about'],['SUBSIDIARIES','/subsidiaries'],['SERVICES','/services'],['WHY US','/why-us'],['CAREERS','/careers'],['CONNECT','/contact']];
 const companies=['Capital','Ventures','Identity','Knowledge','Potential','Conversions','Flow','Systems'];
 const reasons=[['Business-Driven Thinking','We start by understanding your business, its challenges, and its objectives before identifying the technology that makes the most sense.'],['Connected Solutions','We bring platforms, systems, and digital capabilities together to create seamless experiences and more efficient operations.'],['Tailored Innovation','We develop solutions around your specific requirements, ensuring technology serves your business rather than forcing your business to adapt to it.'],['Expertise That Delivers','We combine technical knowledge, creative thinking, and practical execution to turn complex requirements into working solutions.'],["Designed for What's Next",'We create scalable digital solutions that adapt to changing needs, support expansion, and keep your business competitive.'],['One Connected Perspective','As the technology and digital innovation subsidiary of Connected Group, we benefit from an ecosystem of complementary expertise and business perspectives.']];
@@ -23,7 +23,7 @@ function Header({page}:{page:string}){const {lang,t,to}=useLang();const here=pag
 const Other=({className}:{className:string})=>lang==='ar'?<a className={className} href={here} hrefLang="en" lang="en" dir="ltr">{className==='lang'?'EN':'English'}</a>:<a className={className} href={hrefFor('ar',here)} hrefLang="ar" lang="ar">العربية</a>;
 const [open,setOpen]=useState(false);const head=useRef<HTMLElement>(null);
 useEffect(()=>{const el=head.current;if(!STD.navHide||!el)return;const still=matchMedia('(prefers-reduced-motion: reduce)').matches,brand=el.querySelector<HTMLElement>('.brand')!;
-const fold=STD.navFold?foldNav({host:el,nav:el.querySelector<HTMLElement>('.nav')!,lang:el.querySelector<HTMLElement>('.header-end .lang'),mark:STD.leftSide?LOOP:'<span class="fold-mark"><img src="/assets/logo.png" alt=""/></span>'}):null;let last=scrollY,raf=0;
+const fold=STD.navFold?foldNav({host:el,nav:el.querySelector<HTMLElement>('.nav')!,lang:el.querySelector<HTMLElement>('.header-end .lang'),mark:{bars:BARS,left:LOOP,logo:'<span class="fold-mark"><img src="/assets/logo.png" alt=""/></span>'}[STD.foldMark]}):null;let last=scrollY,raf=0;
 const update=()=>{raf=0;const y=scrollY,logo=page!=='home'||+getComputedStyle(brand).opacity>.99;el.toggleAttribute('data-solid',y>140);
 const b=brand.getBoundingClientRect(),by=brand.offsetTop+b.height/2, // its place in the header, also while it is away
 bx=b.left+b.width/2;

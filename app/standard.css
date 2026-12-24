@@ -118,7 +118,12 @@ html:has(.std-menu[data-menu]){overflow:hidden}
 /* the mark: the ∞ in light, and a signal that runs along it */
 .site-header[data-folds] .fold-btn>svg{display:block;width:62%;height:auto;overflow:visible}
 .site-header[data-folds] .fold-btn circle{fill:var(--light)}
-/* the left loop in dots (switch: leftSide): a light runs round it */
+/* the three stripes in dots (switch: foldMark 'bars'): a light runs along each one */
+.site-header[data-folds] .fold-btn .bars{width:58%}
+.fold-btn circle:nth-child(2){--i:1}.fold-btn circle:nth-child(3){--i:2}.fold-btn circle:nth-child(4){--i:3}.fold-btn circle:nth-child(5){--i:4}
+.site-header[data-folds][data-folded] .fold-btn .b circle{animation:fold-dot .6s ease-out calc(.3s + (var(--p) * 2 + var(--i,0)) * 70ms) both}
+.site-header[data-folds][data-fold-open] .fold-btn .b circle{animation:fold-dot-2 .6s ease-out calc((var(--p) * 2 + var(--i,0)) * 70ms) both}
+/* the left loop in dots ('left'): a light runs round it */
 .site-header[data-folds][data-folded] .fold-btn circle{animation:fold-dot .7s ease-out calc(.3s + var(--p) * .8s) both}
 .site-header[data-folds][data-fold-open] .fold-btn circle{animation:fold-dot-2 .7s ease-out calc(var(--p) * .8s) both}
 .site-header[data-folds] .fold-mark{position:relative;display:block;width:70%;aspect-ratio:357/188}
