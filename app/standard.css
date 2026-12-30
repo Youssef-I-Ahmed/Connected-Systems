@@ -96,11 +96,6 @@ html:has(.std-menu[data-menu]){overflow:hidden}
 .std-reveal:not([data-tall]){position:sticky;bottom:0;z-index:0;padding-top:0}
 }
 
-/* ---------- Touch screens: each company name lights up in its colour, one after another, every 8s ---------- */
-@keyframes cs-co-pass{0%,9%,100%{color:rgba(0,0,0,.55);font-weight:500}2%,7%{color:var(--c);font-weight:800}}
-@media(hover:none) and (prefers-reduced-motion:no-preference){
-.std-loop .ft-cols a[style]{animation:cs-co-pass 8s ease calc(4.2s + var(--i,0) * .45s) infinite}
-}
 @media(prefers-reduced-motion:reduce){.std-hide,.std-menu:not(.std-mini) .nav,.std-menu:not(.std-mini) .nav a{transition:none!important}}
 
 /* ---------- Folding header (switch: navFold, app/nav-fold.ts), from 768px up: one round button in the corner past the top.

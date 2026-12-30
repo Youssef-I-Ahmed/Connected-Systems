@@ -2,29 +2,79 @@
 // Connect: the emblem on the left is drawn in its own dots, with loose dots circling it along its ∞ and dust drifting
 // over the blue (./contact-run.js). The form's fields are soft boxes; click one and the box melts into a single indigo
 // line while its label lifts to the top. Fields, wording and order are as on Figma. Tuned in public/connect-lab
-// (b1-aura.html, f1-box-line.html).
-import {useEffect, useRef, useState} from 'react';
+// (b1-aura.html, f1-box-line.html). app/api/contact sends the message; FormAlert says how it went.
+import {useEffect, useRef, useState, type FormEvent} from 'react';
 import {useLang} from '../i18n';
+import FormAlert, {type FormAlertState} from './form-alert';
 import './contact.css';
+import './form-alert.css';
 
-function Field({name, label, type = 'text', area = false, required = false}: {name: string, label: string, type?: string, area?: boolean, required?: boolean}) {
+const EMAIL = 'connect@connected.group';
+type Name = 'name' | 'phone' | 'email' | 'company' | 'interest' | 'inquiry';
+type Errors = Partial<Record<Name, string>>;
+// what each needed field says when it is empty (English; t() gives the Arabic)
+const NEEDED: Errors = {name: 'Please add your name', email: 'Please add your email', interest: 'Please tell us what interests you', inquiry: 'Please write your inquiry'};
+
+function Field({name, label, type = 'text', area = false, max = 200, auto, error}: {name: Name, label: string, type?: string, area?: boolean, max?: number, auto?: string, error?: string}) {
+  const props = {name, placeholder: ' ', maxLength: max, autoComplete: auto, required: name in NEEDED, 'aria-invalid': error ? true : undefined, 'aria-describedby': error ? `ct-${name}-error` : undefined};
   return (
-    <label className={'fld' + (area ? ' ta' : '')}>
-      {area ? <textarea name={name} placeholder=" " required={required}/> : <input type={type} name={name} placeholder=" " required={required}/>}
-      <span className="lb">{label}</span>
-    </label>
+    <div className="fld-box">
+      <label className={'fld' + (area ? ' ta' : '')}>
+        {area ? <textarea {...props}/> : <input type={type} {...props}/>}
+        <span className="lb">{label}</span>
+      </label>
+      {error && <p id={`ct-${name}-error`} className="fld-error">{error}</p>}
+    </div>
   );
 }
 
 export function ContactPage() {
-  const {t} = useLang();
-  const [status, setStatus] = useState('');
+  const {t, lang} = useLang();
+  const [alert, setAlert] = useState<FormAlertState | null>(null);
+  const [errors, setErrors] = useState<Errors>({});
+  const busy = useRef(false);
   const root = useRef<HTMLElement>(null);
   useEffect(() => {
     let stop: (() => void) | undefined, dead = false;
     import('./contact-run').then(({startContact}) => root.current && startContact(root.current, () => dead)).then((s) => { if (!s) return; if (dead) s(); else stop = s; });
     return () => { dead = true; stop?.(); };
   }, []);
+  const read = (form: HTMLFormElement) => Object.fromEntries(new FormData(form)) as Record<string, string>;
+  function check(data: Record<string, string>) {
+    const wrong: Errors = {};
+    for (const name of Object.keys(NEEDED) as Name[]) if (!data[name]?.trim()) wrong[name] = t(NEEDED[name]!);
+    if (!wrong.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email.trim())) wrong.email = t('Please check this email, e.g. name@example.com');
+    return wrong;
+  }
+  // a marked field lets go as soon as it is right
+  function onInput(e: FormEvent<HTMLFormElement>) {
+    const marked = Object.keys(errors) as Name[];
+    if (!marked.length) return;
+    const now = check(read(e.currentTarget));
+    setErrors(Object.fromEntries(marked.filter((name) => now[name]).map((name) => [name, now[name]])));
+  }
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (busy.current) return;
+    const form = e.currentTarget, data = read(form), wrong = check(data), names = Object.keys(wrong) as Name[];
+    setErrors(wrong);
+    if (names.length) {
+      setAlert({kind: 'check', title: t('Almost there'), text: names.length === 1 ? wrong[names[0]] + '.' : t('A few fields still need you. We marked them for you.')});
+      form.querySelector<HTMLElement>(`[name="${names[0]}"]`)?.focus();
+      return;
+    }
+    busy.current = true;
+    setAlert({kind: 'sending', title: t('Sending…'), text: t('Your message is on its way.')});
+    try {
+      const r = await fetch('/api/contact', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({...data, lang})});
+      if (!r.ok) throw new Error(String(r.status));
+      form.reset();
+      setAlert({kind: 'sent', title: t('Message sent'), text: t('Thank you for reaching out. We will get back to you soon.')});
+    } catch {
+      setAlert({kind: 'failed', title: t('Message not sent'), text: t('Something went wrong. Please try again or email us at'), email: EMAIL});
+    }
+    busy.current = false;
+  }
   return (
     <section ref={root} className="contact">
       <aside>
@@ -38,21 +88,17 @@ export function ContactPage() {
         </ul>
         <div className="emb"><img src="/assets/contact.png" alt={t('Blue infinity sculpture')}/></div>
       </aside>
-      <form className="fx" onSubmit={(e) => {
-        e.preventDefault();
-        const d = new FormData(e.currentTarget);
-        const body = Array.from(d.entries()).map(([k, v]) => `${k}: ${v}`).join('\n');
-        window.location.href = 'mailto:connect@connected.group?subject=' + encodeURIComponent('Connected Systems inquiry') + '&body=' + encodeURIComponent(body);
-        setStatus(t('Your email app should open with your inquiry. Please review and send it there.'));
-      }}>
-        <div className="form-row"><Field name="Full name" label={t('Full Name')} required/><Field name="Phone" label={t('Phone Number')} type="tel"/></div>
-        <Field name="Email" label={t('Email')} type="email" required/>
-        <Field name="Company" label={t('Company / Organization')}/>
-        <Field name="Interest" label={t('What are you interested in?')} area required/>
-        <Field name="Inquiry" label={t('Tell us more about your inquiry...')} area required/>
-        <button className="pill" type="submit"><span>{t('Send Message')}</span></button>
-        <p className="form-note" role="status">{status}</p>
+      <form className="fx" noValidate onSubmit={onSubmit} onInput={onInput}>
+        <div className="form-row"><Field name="name" label={t('Full Name')} auto="name" error={errors.name}/><Field name="phone" label={t('Phone Number')} type="tel" max={60} auto="tel"/></div>
+        <Field name="email" label={t('Email')} type="email" auto="email" error={errors.email}/>
+        <Field name="company" label={t('Company / Organization')} auto="organization"/>
+        <Field name="interest" label={t('What are you interested in?')} area max={3000} error={errors.interest}/>
+        <Field name="inquiry" label={t('Tell us more about your inquiry...')} area max={5000} error={errors.inquiry}/>
+        {/* for robots only: people never see it, and a message that fills it is dropped */}
+        <input className="fld-trap" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true"/>
+        <button className="pill" type="submit" disabled={alert?.kind === 'sending'}><span>{t('Send Message')}</span></button>
       </form>
+      <FormAlert alert={alert} onClose={() => setAlert(null)} closeLabel={t('Close')}/>
     </section>
   );
 }

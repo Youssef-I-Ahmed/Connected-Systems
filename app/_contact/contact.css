@@ -7,7 +7,6 @@
 .contact aside h1 { margin-block: 0 22px; }
 .contact aside p { margin: 14px 0; }
 .contact form { justify-content: center; padding: calc(var(--header-h) + 24px) 7% 40px; }
-.contact .form-note:empty { display: none; }
 .contact aside h1, .contact aside p, .ct-list { position: relative; z-index: 1; }
 .ct-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; font-weight: 700; font-size: clamp(16px, 1.3vw, 19px); }
 .ct-list li { display: flex; align-items: center; gap: 16px; }
@@ -30,6 +29,12 @@
 .fx .fld:focus-within .lb, .fx .fld :not(:placeholder-shown) + .lb { transform: translateY(-10px) scale(.76); color: var(--cs-indigo); }
 /* box → line: a soft box at rest; focus it and the box melts away into a single indigo line */
 .fx .fld:focus-within input, .fx .fld:focus-within textarea { background: transparent; border-color: transparent transparent var(--cs-indigo); border-radius: 0; border-bottom-width: 2px; }
+
+/* a field that needs another look: a violet edge and a short note under it, in the gap, so nothing moves */
+.fld-box { position: relative; min-inline-size: 0; }
+.fx .fld :is(input, textarea)[aria-invalid] { border-color: #7a4fc4; }
+.fld-error { position: absolute; inset-inline-start: 16px; inset-block-start: 100%; margin: 0; font-size: 12px; line-height: 16px; font-weight: 500; color: #6438b0; white-space: nowrap; }
+.fld-trap { position: absolute; inline-size: 1px; block-size: 1px; opacity: 0; pointer-events: none; }
 
 /* the button: indigo fills it from the left on hover */
 .fx .pill { position: relative; overflow: hidden; isolation: isolate; transition: color .35s, transform .2s, box-shadow .3s; }

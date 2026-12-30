@@ -13,5 +13,5 @@ export const STANDARD = {
   footerWord: true, // the big dotted name has the same letter size as Connected Group's, up to 96% of the screen. false = as wide as it
   langSwitch: true, // the button to the same page in the other language: in the header, and at the end of the phone menu
   footerReveal: true, // the page slides up and uncovers the footer waiting underneath
-  touchLoop: true, // touch screens: the wordmark's effect and the company colours play every 8s. false = the wordmark never rests
+  touchLoop: true, // touch screens: the wordmark's effect plays every 8s; the company names stay still. false = the wordmark never rests
 };

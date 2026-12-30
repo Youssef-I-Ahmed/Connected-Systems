@@ -2,8 +2,9 @@
 // Subsidiaries: each company's real logo mark (public/assets/subs/mark-N.svg, the official logo files cropped to the mark), one
 // at a time; scrolling, the mark breaks into fine dots in its own colours, the dots gather into the next mark, and the
 // real mark takes over again. Under the cursor the mark gives way in dots. The motion lives in ./subs-run.js (WebGL);
-// with reduced motion the page is a plain list of the eight logos. Names and lines are the ones the logos carry.
+// with reduced motion the page is a plain list of the eight logos. Each company has a Visit button to its own site. Names and lines are the ones the logos carry.
 import {useEffect, useRef} from 'react';
+import {COMPANY_SITES} from '../company-sites';
 import {useLang} from '../i18n';
 import './subs.css';
 
@@ -39,12 +40,14 @@ export function SubsidiariesPage() {
           <div className="sb-marks" aria-hidden="true">{SUBS.map(([n], i) => <img key={n} src={'/assets/subs/mark-' + i + '.svg'} alt="" className={i ? undefined : 'on'} decoding="async" style={{'--w': MARK_W[i]} as React.CSSProperties}/>)}</div>
           <canvas aria-hidden="true"/>
           <div className="sb-now" aria-hidden="true"><p className="sb-name">{t('Connected ' + SUBS[0][0])}</p><p className="sb-line" style={{color: SUBS[0][2]}}>{t(SUBS[0][1])}</p></div>
+          <a className="sb-visit" href={COMPANY_SITES[SUBS[0][0]]} target="_blank" rel="noopener noreferrer" aria-label={`${t('Visit site')}: ${t('Connected ' + SUBS[0][0])}`} data-label={t('Visit site')}>{t('Visit site')}</a>
         </div>
         <ul className="sb-list">
         {SUBS.map(([n, line, color], i) => (
-          <li key={n} data-color={color}>
+          <li key={n} data-color={color} data-url={COMPANY_SITES[n]}>
             <img src={'/assets/subs/mark-' + i + '.svg'} alt="" width={157} height={68}/>
             <h2>{t('Connected ' + n)}</h2><p>{t(line)}</p>
+            {COMPANY_SITES[n] && <a className="sb-visit" href={COMPANY_SITES[n]} target="_blank" rel="noopener noreferrer" aria-label={`${t('Visit site')}: ${t('Connected ' + n)}`}>{t('Visit site')}</a>}
           </li>
         ))}
         </ul>
