@@ -47,10 +47,10 @@ const FS = `precision mediump float; varying vec3 vc; varying float va;
 export async function startSubs(root, cancelled = () => false) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {};
   const run = root.querySelector('.sb-run'), pin = run.querySelector('.sb-pin'), cv = pin.querySelector('canvas');
-  const nameEl = root.querySelector('.sb-name'), lineEl = root.querySelector('.sb-line'), countEl = root.querySelector('.sb-count');
+  const nameEl = root.querySelector('.sb-name'), lineEl = root.querySelector('.sb-line'), countEl = root.querySelector('.sb-count'), visitEl = root.querySelector('.sb-pin > .sb-visit');
   const marks = [...root.querySelectorAll('.sb-marks img')];
   const items = [...root.querySelectorAll('.sb-list li')].map((li) => ({ name: li.querySelector('h2').textContent, line: li.querySelector('p').textContent,
-    color: li.dataset.color, src: li.querySelector('img').src }));
+    color: li.dataset.color, url: li.dataset.url, src: li.querySelector('img').src }));
   const fail = () => { root.classList.add('static'); return () => root.classList.remove('static'); }; // the plain list
   const imgs = await Promise.all(items.map((c) => load(c.src)));
   if (cancelled() || !root.isConnected) return () => {};
@@ -98,6 +98,9 @@ export async function startSubs(root, cancelled = () => false) {
   let cur = -1;
   const title = (i) => {
     if (i === cur) return; const first = cur < 0; cur = i;
+    // the Visit button follows the company in front; this site's own company has none
+    const now = items[cur]; visitEl.classList.toggle('is-off', !now.url);
+    if (now.url) { visitEl.href = now.url; visitEl.setAttribute('aria-label', `${visitEl.dataset.label}: ${now.name}`); }
     const set = () => { const c = items[cur]; nameEl.textContent = c.name; lineEl.textContent = c.line; lineEl.style.color = c.color;
       countEl.innerHTML = `<b>${String(cur + 1).padStart(2, '0')}</b> / ${String(N).padStart(2, '0')}`; };
     if (first) { set(); return; }

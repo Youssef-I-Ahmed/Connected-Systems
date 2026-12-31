@@ -63,7 +63,11 @@ export const AR: Record<string, string> = {
   'LET’S CONNECT!': 'لنتواصل!', 'Al Khibeesi, Al Shallah street, Al Ain, Abu Dhabi UAE': 'الخبيصي، شارع الشلّة، العين، أبوظبي، الإمارات العربية المتحدة', 'Blue infinity sculpture': 'مجسم أزرق لعلامة اللانهاية',
   'Full Name': 'الاسم بالكامل', 'Phone Number': 'رقم الهاتف', Email: 'البريد الإلكتروني', 'Company / Organization': 'الشركة / المؤسسة',
   'What are you interested in?': 'ما الذي يهمك؟', 'Tell us more about your inquiry...': 'أخبرنا المزيد عن استفسارك…', 'Send Message': 'إرسال الرسالة',
-  'Your email app should open with your inquiry. Please review and send it there.': 'سيفتح تطبيق البريد لديك وفيه استفسارك. راجعه وأرسله من هناك.',
+  'Please add your name': 'من فضلك اكتب اسمك', 'Please add your email': 'من فضلك اكتب بريدك الإلكتروني', 'Please check this email, e.g. name@example.com': 'راجع البريد الإلكتروني، مثال: name@example.com',
+  'Please tell us what interests you': 'من فضلك اكتب ما الذي يهمك', 'Please write your inquiry': 'من فضلك اكتب استفسارك',
+  'Almost there': 'راجع بياناتك من فضلك', 'A few fields still need you. We marked them for you.': 'بعض الخانات تحتاج إلى مراجعة، وقد حددناها لك.',
+  'Sending…': 'جارٍ الإرسال…', 'Your message is on its way.': 'لحظات وتصل رسالتك.', 'Message sent': 'تم إرسال رسالتك', 'Thank you for reaching out. We will get back to you soon.': 'شكرًا لتواصلك، سنرد عليك في أقرب وقت.',
+  'Message not sent': 'لم يتم الإرسال', 'Something went wrong. Please try again or email us at': 'حدث خطأ ما. حاول مرة أخرى أو راسلنا على', Close: 'إغلاق', 'Visit site': 'زيارة الموقع',
 
   // page titles
   'Connected Systems | Connections that revolutionise': 'Connected Systems | روابط تُحدث ثورة', 'Making technology make sense.': 'نجعل التكنولوجيا ذات معنى.',
