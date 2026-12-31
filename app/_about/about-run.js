@@ -6,7 +6,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { Field, fieldImage } from './field';
 import { oneScroll } from '../one-scroll';
-import { EVERY, hasMouse } from '../touch';
+import { EVERY, hasMouse, iphoneLight } from '../touch';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -32,7 +32,7 @@ export async function startAbout(root, cancelled = () => false) {
   const canvas = root.querySelector('.ab-dots');
   const narrow = () => innerWidth <= 760;
   const rtl = document.documentElement.dir === 'rtl', side = (x) => innerWidth * (rtl ? 1 - x : x);   // Arabic: the words on the right, the mark on the left
-  const F = Field(canvas, { n: narrow() ? 7000 : 12000 });
+  const F = Field(canvas, { n: narrow() ? (iphoneLight() ? 4500 : 7000) : 12000 });
   const sec = { v: root.querySelector('.ab-vm.v'), m: root.querySelector('.ab-vm.m') };
 
   const ctx = gsap.context(() => {
