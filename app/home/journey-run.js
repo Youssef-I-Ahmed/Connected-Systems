@@ -10,6 +10,9 @@ import Lenis from 'lenis';
 import { createJourney } from './journey-dots';
 import { SERVICES } from './services';
 import { mountTunePanel } from './tune-panel';
+import { oneScroll } from '../one-scroll';
+import { STANDARD as STD } from '../standard';
+import { EVERY, pass } from '../touch';
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 
@@ -33,26 +36,25 @@ const SIDES_ST = ['top', 'top', 'bottom', 'bottom', 'top'];
 const HOLE = { r: 0.6, push: 0.12 };
 // ---- SCROLL: how long the scene is, and how it moves between stages ----
 // length  the whole scene, in screen heights
-// snap    after you stop scrolling, glide to the next stage in that direction, so one scroll = one stage (false: free).
-//         Off: the scroll stays the reader's, and the scene follows it (chosen in public/home-lab).
-// glide   seconds that glide takes
+//         (one scroll = one stage: the switch oneScroll in app/standard.ts, the stages are STOPS below)
 // hold    the share of each service's scroll where the camera rests on it, so its card can be read; the rest is the move
 // step    timeline time each service takes on the home page (1 = about one screen of scroll at length 11)
 // swoop   how far the camera pulls back between two services · near: how far it stands from a service
-const SCROLL = { length: 8.5, snap: false, glide: 1.1, step: 0.6, hold: 0.45, swoop: 0.6, near: 5 };
+const SCROLL = { length: 8.5, step: 0.6, hold: 0.45, swoop: 0.6, near: 5 };
 // ---- AUTO: on screens without hover the hover plays by itself ----
 // every  seconds between passes · trace: seconds one pass over the ∞ takes
 // trail  the trail's radius and how far its dots fly, against the mouse's (a finger's trail is smaller, and stays on the ∞)
-const AUTO = { every: 8, trace: 3.6, trail: 0.6, push: 0.5, heal: 0.016 }; // heal: slower, so more of the lap shows at once
+const AUTO = { every: EVERY, trace: pass(3.6) - 0.1, trail: 0.6, push: 0.5, heal: 0.016 }; // heal: slower, so more of the lap shows at once
 // the lap itself: points along the middle of the building's band, in % of its box (PHOTOS.building), the same for every photo.
 // Measured on the photos, because the building is no even ∞: its left ring is two arcs, and the front one reaches further out.
 const BAND = [[50.5, 49], [44, 33], [38, 20], [31, 12.5], [24, 13.5], [19, 22], [14.5, 34.5], [7, 45], [3, 60], [4.5, 74], [10.5, 86], [20, 91], [30, 88], [38, 79], [45, 66], // left ring
   [50.5, 49], [55, 33], [61, 20], [68, 11], [75, 7.5], [83, 9.5], [90.5, 19], [95, 33], [96, 48], [94, 64], [88, 79], [80, 88], [73, 89.5], [66, 85], [59, 74], [54, 61]];         // right ring
 // ---- PHOTOS: one per screen shape. building = where the ∞ sits in that photo (image uv), used to aim the scene ----
 // The queries match journey.tsx, which restarts the scene when the screen crosses one (an iPad turning, say).
+const UP = STD.heroRaised ? 0.06 : 0; // the raised photos: the same pictures with the building 6% higher, the sky cropped and the foreground stretched to fill
 export const PHOTOS = [
-  { media: '(max-aspect-ratio: 13/20)', src: '/assets/hero-mobile.webp', building: { l: 0.276, r: 0.94, t: 0.614, b: 0.83 } }, // phones (the top of the sky cropped off)
-  { media: '(max-aspect-ratio: 1/1)', src: '/assets/hero-tablet.webp', building: { l: 0.276, r: 0.941, t: 0.597, b: 0.836 } }, // tablets upright, 3:4
+  { media: '(max-aspect-ratio: 13/20)', src: UP ? '/assets/hero-mobile-raised.webp' : '/assets/hero-mobile.webp', building: { l: 0.276, r: 0.94, t: 0.614 - UP, b: 0.83 - UP } }, // phones (the top of the sky cropped off)
+  { media: '(max-aspect-ratio: 1/1)', src: UP ? '/assets/hero-tablet-raised.webp' : '/assets/hero-tablet.webp', building: { l: 0.276, r: 0.941, t: 0.597 - UP, b: 0.836 - UP } }, // tablets upright, 3:4
   { media: 'all', src: '/assets/hero-original.jpg', building: { l: 0.277, r: 0.942, t: 0.245, b: 0.79 } },                       // wide screens
 ];
 export const pickPhoto = () => PHOTOS.find((p) => matchMedia(p.media).matches);
@@ -136,7 +138,7 @@ export async function startJourney(root, { services: SV = false, lang = 'en' } =
         return 0.95 - (top / E.L.H - 0.5) * view;
       };
       const visit = (n, i) => {
-        const w = W3(n), d = SIDES_ST[i] === 'top' ? 0.1 : Math.max(0.85, clearOfCard(i)), off = st ? new THREE.Vector3(0, -d * ts, 0) : new THREE.Vector3(side * sx * ts, -0.15 * ts, 0);
+        const w = W3(n), d = SIDES_ST[i] === 'top' ? 0.1 : Math.max(0.85, clearOfCard(i)), off = st ? new THREE.Vector3(0, -d * ts, 0) : new THREE.Vector3((!rtl && i > 2 ? -0.2 : side * sx) * ts, -0.15 * ts, 0); // the last two carry their names on the right: nearer the middle, or the screen's edge cuts them
         return { pos: w.clone().add(new THREE.Vector3(w.x * 0.12, w.y * 0.12 - (st ? d : 0.4) * ts, (st ? 6.4 : SCROLL.near) * ts)), look: w.clone().add(off) };
       };
       // stacked overview: the whole pentagon and its names with room to spare (10.6 units across the screen)
@@ -257,7 +259,7 @@ export async function startJourney(root, { services: SV = false, lang = 'en' } =
     // the peel belongs to the photo: it is gone by the time the photo has turned to dots, and the hole takes over
     const heroK = () => { if (SV) return 0; const x = gsap.utils.clamp(0, 1, (U.uIso.value - 0.05) / 0.55); return 1 - x * x * (3 - 2 * x); };
     const presence = (val, d = 0.4) => gsap.to(HP, { hover: val, repel: val, duration: d, overwrite: true });
-    if (!finePointer) on(window, 'pointerdown', (e) => { if (heroK() > 0.5) return; E.pointerTo(e.clientX, e.clientY);
+    if (!finePointer && STD.touchTap) on(window, 'pointerdown', (e) => { if (heroK() > 0.5) return; E.pointerTo(e.clientX, e.clientY);
       gsap.timeline().to(HP, { repel: 1, duration: 0.25, overwrite: true }).to(HP, { repel: 0, duration: 1.2 }, 0.6); });
     if (finePointer) {
       on(window, 'pointermove', (e) => {
@@ -295,7 +297,7 @@ export async function startJourney(root, { services: SV = false, lang = 'en' } =
       .from('.jy-sub, .jy-cta > *', { y: 12, autoAlpha: 0, duration: 0.9, stagger: 0.08 }, 0.6);
     // touch screens (phones, tablets, anything without hover): every few seconds an unseen cursor traces the ∞ over
     // the building, so the hover happens on its own. Only while the photo is on screen and the page is in front.
-    if (!SV && !finePointer) {
+    if (!SV && !finePointer && AUTO.every) {
       const trace = () => {
         if (dead || document.hidden || heroK() < 0.5) return;
         // one whole lap along the band at an even pace, starting and ending where the two rings cross, so the fade in and
@@ -320,6 +322,7 @@ export async function startJourney(root, { services: SV = false, lang = 'en' } =
       return (k + gsap.utils.clamp(0, 1, (x - k - h / 2) / (1 - h))) / 6; };
     const st = gsap.timeline({ defaults: { ease: 'none' },
       scrollTrigger: { trigger: pin, start: 'top top', end: () => '+=' + lastH * (SV ? 4.5 : SCROLL.length), pin: true, scrub: 1, invalidateOnRefresh: true } });
+    const one = finePointer ? STD.oneScroll.desktop : STD.oneScroll.touch, CAP = one ? 0.36 : 0.6; // one scroll per stage: "Look closer" is a stage of its own, so it comes while the building still stands
     if (SV) st.to(S, { tour: 6, duration: 6, ease: holdEase }, 0)                                         // Services page: only the tour and the close
       .to(['.jy-top', '.jy-panel'], { autoAlpha: 0, duration: 0.3 }, 6.05)
       .to(U.uEnd, { value: 1, duration: 1.2, ease: 'power1.inOut' }, 6.15)
@@ -328,7 +331,7 @@ export async function startJourney(root, { services: SV = false, lang = 'en' } =
       .to('.jy-wash', { autoAlpha: 0, duration: 0.4 }, 0)
       .to(U.uIso, { value: 1, duration: 0.5 }, 0.12)                                   // only the building stays, as dots
       .to(PU.uAlpha, { value: 0, duration: 0.55, ease: 'power1.inOut' }, 0.15)
-      .fromTo('.jy-caption .c1', { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.3 }, 0.6)
+      .fromTo('.jy-caption .c1', { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.3 }, CAP)
       .to('.jy-caption .c1', { autoAlpha: 0, y: -24, duration: 0.25 }, 2.05)
       // the logo's dots leave the building and fly straight into the header's mark: no big logo on the way
       // one tween, not two that overlap (they fought each other under the scrub and jumped): 0→1 the logo, 1→2 the network
@@ -354,25 +357,10 @@ export async function startJourney(root, { services: SV = false, lang = 'en' } =
       U.uEndS.value = (r.width / L.W * L.Ww) / (E.LOGO_W * U.uTS.value);
     }
     // ---------- stages: one scroll moves you one stage, gliding there ----------
-    // timeline times: hero, network (the logo flies into the header on the way), each service, the big mark, the end (then the footer, where it settles into the footer's mark)
-    const STOPS = SV ? [0, 1, 2, 3, 4, 5, 7.35, st.duration()] : [0, 2.65, ...[1, 2, 3, 4, 5].map((k) => TOUR + k * G), TOUR + 6 * G + 1.35, st.duration()];
-    if (SCROLL.snap && finePointer) { // a finger already flicks a stage at a time; gliding under it fought the finger and got stuck
-      let timer = 0, gliding = false;
-      const yAt = (t) => { const s = st.scrollTrigger; return s.start + (s.end - s.start) * (t / st.duration()); };
-      const settle = () => {
-        const s = st.scrollTrigger, y = scrollY;
-        if (gliding || y < s.start - 2 || y > s.end - 2) return;                     // outside the scene: scroll freely
-        const t = ((y - s.start) / (s.end - s.start)) * st.duration(), dir = lenis.direction || 1;
-        const next = dir > 0 ? STOPS.find((x) => x > t + 0.03) : [...STOPS].reverse().find((x) => x < t - 0.03);
-        if (next === undefined) return;
-        const near = STOPS.find((x) => Math.abs(x - t) <= 0.03); if (near !== undefined) return; // already resting on a stage
-        gliding = true;
-        lenis.scrollTo(yAt(next), { duration: SCROLL.glide * gsap.utils.clamp(1, 1.8, Math.abs(next - t) / 1.3), easing: (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2), lock: true,
-          onComplete: () => { gliding = false; } });
-      };
-      lenis.on('scroll', () => { if (gliding) return; clearTimeout(timer); timer = setTimeout(settle, 140); });
-      offs.push(() => clearTimeout(timer));
-    }
+    // timeline times: hero, "Look closer", network (the logo flies into the header on the way), each service, the big mark, the end (then the footer, where it settles into the footer's mark)
+    const STOPS = SV ? [0, 1, 2, 3, 4, 5, 7.35] : [0, 0.68, 2.75, ...[1, 2, 3, 4, 5].map((k) => TOUR + k * G), TOUR + 6 * G + 1.35];
+    offs.push(oneScroll(lenis, () => { const s = st.scrollTrigger; return STOPS.map((t) => s.start + (s.end - s.start) * (t / st.duration())); },
+      (a, b) => { const k = Math.max(a, b); return SV ? 1.2 : [0, 1.1, 1.8][k] || 1.2; })); // to the network is the longest way
     ScrollTrigger.refresh();
 
     // ---------- every frame ----------

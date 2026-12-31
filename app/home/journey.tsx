@@ -5,8 +5,10 @@ import Link from 'next/link';
 import {useEffect, useRef} from 'react';
 import {useLang} from '../i18n';
 import {SERVICES} from './services';
+import {STANDARD} from '../standard';
 import './journey.css';
 
+const UP = STANDARD.heroRaised ? '-raised' : ''; // as PHOTOS in journey-run.js
 const Arrow = () => <svg viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M3 9h11m-4-4 4 4-4 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>;
 
 // services: the Services page — the same network and cards, without the hero: the dots gather into the mark, open into
@@ -35,8 +37,8 @@ export function Journey({services = false}: {services?: boolean}) {
         <div className="jy-pin">
           {!services && <>
           <picture>
-            <source media="(max-aspect-ratio: 13/20)" srcSet="/assets/hero-mobile.webp" width={941} height={1472}/>
-            <source media="(max-aspect-ratio: 1/1)" srcSet="/assets/hero-tablet.webp" width={1086} height={1448}/>
+            <source media="(max-aspect-ratio: 13/20)" srcSet={`/assets/hero-mobile${UP}.webp`} width={941} height={1472}/>
+            <source media="(max-aspect-ratio: 1/1)" srcSet={`/assets/hero-tablet${UP}.webp`} width={1086} height={1448}/>
             <img className="jy-photo" src="/assets/hero-original.jpg" width={2560} height={1440}
                  alt={t('Architectural visualisation of the Connected Systems ∞ mark as a building in a city')}/>
           </picture>

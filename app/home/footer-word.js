@@ -11,6 +11,7 @@
 // FooterWord.SIZE.dot    dot radius as a share of that distance (0.5 = dots touch). Smaller = more space between dots.
 // FooterWord.SIZE.alpha  opacity of the dots at rest (0–1). Dots the cursor touches rise to full opacity.
 // Change them here, or live: FooterWord.set({ step: [6, 4], dot: 0.4, alpha: 0.8 })
+import { sharp } from '../touch';
 export const FooterWord = {
   SIZE: { step: [3, 3], dot: 0.4, alpha: 1 }, // 3px apart, dots 0.4 of that (was 0.6, where they overlapped), full opacity
   set(o) { Object.assign(this.SIZE, o); this._rebuild && this._rebuild(); },
@@ -26,7 +27,7 @@ export const FooterWord = {
 
     function build() {
       const r = el.getBoundingClientRect(); W = Math.round(r.width); H = Math.round(r.height);
-      dpr = Math.min(devicePixelRatio, 2); cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+      dpr = sharp(); cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
       const cs = getComputedStyle(el), off = document.createElement('canvas'); off.width = W; off.height = H;
       const o = off.getContext('2d', { willReadFrequently: true });
       o.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; o.letterSpacing = cs.letterSpacing; o.textAlign = 'center'; o.textBaseline = 'alphabetic';
@@ -44,8 +45,8 @@ export const FooterWord = {
 
     function draw(now) {
       const mode = +getMode(), t = (now - t0) / 1000;
-      if (touch && every) { // one pass from left to right in 3s, then a rest
-        const k = (t % every) / 3; ptr.on = k < 1 ? 1 : 0;
+      if (touch && every) { // one pass from left to right in 3s at most, then a rest
+        const k = (t % every) / Math.min(3, every * 0.8); ptr.on = k < 1 ? 1 : 0;
         if (k < 1) { ptr.tx = W * (-0.05 + 1.1 * k); ptr.ty = H * (0.55 + 0.25 * Math.sin(k * 9)); if (k < 0.02) { ptr.x = ptr.tx; ptr.y = ptr.ty; } }
       } else if (touch) { // a cursor that wanders through the word by itself
         ptr.tx = W * (0.5 + 0.44 * Math.sin(t * 0.42)); ptr.ty = H * (0.55 + 0.3 * Math.sin(t * 1.1 + 1)); ptr.on = 1;

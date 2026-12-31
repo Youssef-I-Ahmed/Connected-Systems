@@ -3,6 +3,7 @@
 // flies into the header), the rest wait as a faint field and build the services network the camera tours; at the end
 // every dot draws the mark once more and it settles into the footer's logo.
 import * as THREE from 'three';
+import { sharp } from '../touch';
 
 // where the ∞ building sits in the desktop photo, in image uv (each photo passes its own: see PHOTOS in journey-run.js)
 const BUILDING_WIDE = { l: 0.277, r: 0.942, t: 0.245, b: 0.79 };
@@ -17,7 +18,7 @@ export async function createJourney({ canvas, stacked, stackTop, photoSrc, markS
   const IMG_A = img.naturalWidth / img.naturalHeight, BUILDING = building;
   const tall = IMG_A < 1; // the phone and tablet photos: they fill the whole screen, the copy sits on their sky
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(sharp());
   const dpr = renderer.getPixelRatio();
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);

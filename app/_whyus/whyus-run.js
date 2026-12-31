@@ -5,6 +5,9 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
+import { oneScroll } from '../one-scroll';
+import { STANDARD as STD } from '../standard';
+import { sharp } from '../touch';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -77,7 +80,7 @@ export async function startWhyUs(root, cancelled = () => false) {
   function build() {
     // the canvas's own size (100svh), not the window's: on a phone the window grows when the address bar hides, and
     // drawing for that height into the smaller canvas squashed everything, so the emblem landed on the text
-    dpr = Math.min(devicePixelRatio || 1, 2); W = cv.clientWidth || innerWidth; H = cv.clientHeight || innerHeight; cv.width = W * dpr; cv.height = H * dpr;
+    dpr = sharp(); W = cv.clientWidth || innerWidth; H = cv.clientHeight || innerHeight; cv.width = W * dpr; cv.height = H * dpr;
     const sr = s.getBoundingClientRect(), top = (el) => el.getBoundingClientRect().top - sr.top, nw = narrow();
     const raw = [], marks = []; let last;
     const push = (q) => { raw.push(q); last = q; };
@@ -112,7 +115,7 @@ export async function startWhyUs(root, cancelled = () => false) {
     d: Math.random(), strand: i % 2 ? 1 : -1, dx: 0, dy: 0 }));
   let head = 0, g = 0, gate = 0, fs = 0, lastT = 0, prevT = 0, boost = 0, raf = 0;
   const mouse = { x: -1e4, y: -1e4 }, onMove = (e) => { mouse.x = e.clientX; mouse.y = e.clientY; };
-  addEventListener('pointermove', onMove);
+  if (fine || STD.touchTap) addEventListener('pointermove', onMove);
   const vel = ScrollTrigger.create({ trigger: s, start: 'top bottom', end: 'bottom top', onUpdate: (st) => { boost = Math.min(6, Math.abs(st.getVelocity()) / 250); } });
 
   function frame(ms) {
@@ -173,8 +176,14 @@ export async function startWhyUs(root, cancelled = () => false) {
   raf = requestAnimationFrame(frame);
   document.fonts?.ready.then(() => { if (!cancelled()) ScrollTrigger.refresh(); });
   ScrollTrigger.refresh();
+  // one scroll, one scene: the title, the paragraph, each reason in the middle of the screen, the footer. The last one rests
+  // where the ∞ is drawn whole (see dp in frame())
+  const loose = oneScroll(lenis, () => { const H = innerHeight, y = scrollY, top = (el) => el.getBoundingClientRect().top + y;
+    const mid = (a) => { const k = [...a.children], z = k[k.length - 1]; return top(s) + (k[0].offsetTop + z.offsetTop + z.offsetHeight) / 2 - H / 2; }; // offsets, not rects: the words wait 18px lower until the braid lights them
+    return [0, top(split) + split.offsetHeight - H, ...arts.map((a, i) => (i < arts.length - 1 ? mid(a) : Math.max(mid(a), top(line0) - H * .95)))]; }, (a, b) => (Math.max(a, b) === 1 ? 1.5 : 1.1));
 
   return () => {
+    loose();
     cancelAnimationFrame(raf); removeEventListener('resize', onResize); removeEventListener('pointermove', onMove);
     ScrollTrigger.removeEventListener('refresh', build); vel.kill(); ctx.revert();
     gsap.ticker.remove(lr); lenis.destroy(); if (window.__csLenis === lenis) delete window.__csLenis;

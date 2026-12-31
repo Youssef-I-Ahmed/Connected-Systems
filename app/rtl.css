@@ -32,10 +32,10 @@ html[lang=ar] body :not(.ft-word,.ft-word *,[dir=ltr],.lang[lang=en]){letter-spa
 /* arrows point the reading way */
 [dir=rtl] :is(.btn .arrow,.jy .more svg,.ft-group svg){scale:-1 1}
 [dir=rtl] .jy .more{background-position:100% 100%}
-[dir=rtl] .jy .more:hover svg{translate:-3px 0}
-[dir=rtl] .ft-group:hover svg{translate:-2px -2px}
+@media(hover:hover){[dir=rtl] .jy .more:hover svg{translate:-3px 0}}
+@media(hover:hover){[dir=rtl] .ft-group:hover svg{translate:-2px -2px}}
 [dir=rtl] .fx .lb{transform-origin:100% 0}
-[dir=rtl] .fx .pill::before{translate:101% 0}[dir=rtl] .fx .pill:hover::before{translate:0 0}
+[dir=rtl] .fx .pill::before{translate:101% 0}@media(hover:hover){[dir=rtl] .fx .pill:hover::before{translate:0 0}}
 [dir=rtl] .fx input:is([type=tel],[type=email]){text-align:right}
 /* centred by its middle, wherever the text starts */
 [dir=rtl] .sb-marks img{translate:50% -50%}

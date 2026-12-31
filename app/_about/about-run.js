@@ -5,6 +5,8 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { Field, fieldImage } from './field';
+import { oneScroll } from '../one-scroll';
+import { EVERY, hasMouse } from '../touch';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -52,6 +54,7 @@ export async function startAbout(root, cancelled = () => false) {
     F.S.flyFrom = 'side'; F.S.flyTo = 'foot';
     // no hover: the dots stay put under the cursor. The light: Breathe, as chosen in public/glow-lab/b-breathe.html (light 1.3, aura 1, speed 1.7, white; on white: light 2, aura .9)
     Object.assign(F.S, { hover: false, mode: 'breathe', speed: 1.7, light: 1.3, aura: 1, whiteLight: 2, whiteAura: .9 });
+    if (EVERY && !hasMouse()) F.S.speed = 5.5 / EVERY; // one breath per pass, as everything else on touch screens
 
     gsap.to(F.S, { gather: 1, duration: 1.6, ease: 'power2.out', delay: .2 });
     gsap.to(F.S, { glow: 1, duration: 1.4, ease: 'power1.inOut', delay: 1.4 });     // then the light starts running round the ∞
@@ -79,8 +82,12 @@ export async function startAbout(root, cancelled = () => false) {
     }
   }, root);
   ScrollTrigger.refresh();
+  // one scroll, one scene: About (its foot too, where it is taller than the screen), VISION filled, MISSION filled, the footer
+  const endOf = (el) => el.getBoundingClientRect().bottom + scrollY - innerHeight;
+  const loose = oneScroll(lenis, () => [0, endOf(root.querySelector('.ab-about')), endOf(sec.v), endOf(sec.m)], (a, b) => (Math.max(a, b) === 1 ? 1.4 : 1.8));
 
   return () => {
+    loose();
     ctx.revert(); F.stop(); gsap.ticker.remove(lr); lenis.destroy();
     if (window.__csLenis === lenis) delete window.__csLenis;
     if (ftMark) ftMark.style.opacity = '';

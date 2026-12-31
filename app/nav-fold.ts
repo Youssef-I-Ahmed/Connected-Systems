@@ -2,6 +2,7 @@
 // the corner, with this site's own mark in it. Pointing at it, a tap or Enter pours the pages out beside it, the nearest word
 // first, and the language button under it. The same idea on every site: docs/SITE-STANDARDS.md in connectedgroup-web.
 // Styles: app/standard.css, "Folding header".
+import {STANDARD as STD} from './standard';
 /** the thinking of Connected Flow's waves: a menu first, three lines, and the lines are made of the logo and do what it does.
  *  Three lines of data in the site's dots, one signal in each. */
 export const LINES = '<svg class="lines" viewBox="0 0 28 28" aria-hidden="true"><g class="m" style="--p:0"><circle cx="-25.2" cy="7" r="1.65"/><circle cx="-19.6" cy="7" r="1.65" class="hot"/><circle cx="-14" cy="7" r="1.65"/><circle cx="-8.4" cy="7" r="1.65"/><circle cx="-2.8" cy="7" r="1.65"/><circle cx="2.8" cy="7" r="1.65"/><circle cx="8.4" cy="7" r="1.65" class="hot"/><circle cx="14" cy="7" r="1.65"/><circle cx="19.6" cy="7" r="1.65"/><circle cx="25.2" cy="7" r="1.65"/></g><g class="m" style="--p:1"><circle cx="-25.2" cy="14" r="1.65"/><circle cx="-19.6" cy="14" r="1.65"/><circle cx="-14" cy="14" r="1.65"/><circle cx="-8.4" cy="14" r="1.65" class="hot"/><circle cx="-2.8" cy="14" r="1.65"/><circle cx="2.8" cy="14" r="1.65"/><circle cx="8.4" cy="14" r="1.65"/><circle cx="14" cy="14" r="1.65"/><circle cx="19.6" cy="14" r="1.65" class="hot"/><circle cx="25.2" cy="14" r="1.65"/></g><g class="m" style="--p:2"><circle cx="-25.2" cy="21" r="1.65"/><circle cx="-19.6" cy="21" r="1.65"/><circle cx="-14" cy="21" r="1.65" class="hot"/><circle cx="-8.4" cy="21" r="1.65"/><circle cx="-2.8" cy="21" r="1.65"/><circle cx="2.8" cy="21" r="1.65"/><circle cx="8.4" cy="21" r="1.65"/><circle cx="14" cy="21" r="1.65" class="hot"/><circle cx="19.6" cy="21" r="1.65"/><circle cx="25.2" cy="21" r="1.65"/></g></svg>';
@@ -24,8 +25,8 @@ export function iconMotion(btn: HTMLElement) {
   };
 }
 
-/** Touch screens have no hover, so the icon plays by itself every 8 seconds while ready(); keep() = something else wants it running. */
-export function playEvery8(move: (on: boolean) => void, ready: () => boolean, keep: () => boolean = () => false) {
+/** Touch screens have no hover, so the icon plays by itself every STD.touchEvery seconds while ready(); keep() = something else wants it running. */
+export function playByItself(move: (on: boolean) => void, ready: () => boolean, keep: () => boolean = () => false) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {};
   let rest = 0;
   const play = () => {
@@ -34,7 +35,7 @@ export function playEvery8(move: (on: boolean) => void, ready: () => boolean, ke
     clearTimeout(rest);
     rest = window.setTimeout(() => keep() || move(false), 1600);
   };
-  const first = window.setTimeout(play, 1200), loop = window.setInterval(play, 8000);
+  const first = window.setTimeout(play, 1200), loop = window.setInterval(play, STD.touchEvery * 1000);
   return () => { clearTimeout(first); clearTimeout(rest); clearInterval(loop); };
 }
 
@@ -129,7 +130,7 @@ export function foldNav({host, nav, lang, mark}: Parts) {
     p.addEventListener('pointerleave', leave);
   });
   btn.addEventListener('click', click);
-  const still = matchMedia('(hover: none)').matches ? playEvery8(move, () => folded && !open, () => open) : null; // iPad
+  const still = matchMedia('(hover: none)').matches ? playByItself(move, () => folded && !open, () => open) : null; // iPad
   document.addEventListener('pointerdown', down);
   document.addEventListener('keydown', key);
   host.addEventListener('focusout', out);
