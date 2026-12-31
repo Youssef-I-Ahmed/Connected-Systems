@@ -51,10 +51,10 @@ const BAND = [[50.5, 49], [44, 33], [38, 20], [31, 12.5], [24, 13.5], [19, 22], 
   [50.5, 49], [55, 33], [61, 20], [68, 11], [75, 7.5], [83, 9.5], [90.5, 19], [95, 33], [96, 48], [94, 64], [88, 79], [80, 88], [73, 89.5], [66, 85], [59, 74], [54, 61]];         // right ring
 // ---- PHOTOS: one per screen shape. building = where the ∞ sits in that photo (image uv), used to aim the scene ----
 // The queries match journey.tsx, which restarts the scene when the screen crosses one (an iPad turning, say).
-const UP = STD.heroRaised ? 0.06 : 0; // the raised photos: the same pictures with the building 6% higher, the sky cropped and the foreground stretched to fill
+const TALL = STD.heroTop > 0; // the tall photos: the same pictures with a longer foreground, so the building can stand higher (zoom: their height against the first ones)
 export const PHOTOS = [
-  { media: '(max-aspect-ratio: 13/20)', src: UP ? '/assets/hero-mobile-raised.webp' : '/assets/hero-mobile.webp', building: { l: 0.276, r: 0.94, t: 0.614 - UP, b: 0.83 - UP } }, // phones (the top of the sky cropped off)
-  { media: '(max-aspect-ratio: 1/1)', src: UP ? '/assets/hero-tablet-raised.webp' : '/assets/hero-tablet.webp', building: { l: 0.276, r: 0.941, t: 0.597 - UP, b: 0.836 - UP } }, // tablets upright, 3:4
+  { media: '(max-aspect-ratio: 13/20)', ...(TALL ? { src: '/assets/hero-mobile-tall.webp', zoom: 1752 / 1472, building: { l: 0.276, r: 0.94, t: 0.4645, b: 0.6461 } } : { src: '/assets/hero-mobile.webp', building: { l: 0.276, r: 0.94, t: 0.614, b: 0.83 } }) }, // phones (the top of the sky cropped off)
+  { media: '(max-aspect-ratio: 1/1)', ...(TALL ? { src: '/assets/hero-tablet-tall.webp', zoom: 1531 / 1448, building: { l: 0.276, r: 0.941, t: 0.467, b: 0.693 } } : { src: '/assets/hero-tablet.webp', building: { l: 0.276, r: 0.941, t: 0.597, b: 0.836 } }) }, // tablets upright, 3:4
   { media: 'all', src: '/assets/hero-original.jpg', building: { l: 0.277, r: 0.942, t: 0.245, b: 0.79 } },                       // wide screens
 ];
 export const pickPhoto = () => PHOTOS.find((p) => matchMedia(p.media).matches);
@@ -83,8 +83,12 @@ export async function startJourney(root, { services: SV = false, lang = 'en' } =
   const ft = document.querySelector('.ft'), ftMark = document.querySelector('.ft-mark');
   try {
     E = await createJourney({
-      canvas, stacked, photoSrc: pickPhoto().src, building: pickPhoto().building, markSrc: '/assets/mark.png',
+      canvas, stacked, photoSrc: pickPhoto().src, building: pickPhoto().building, zoom: pickPhoto().zoom, markSrc: '/assets/mark.png',
       dotScale: 0.6, lensScale: 0.45, gridCols: [230, 420], lensDot: 0.55, trailR: LENS.r,
+      // the building's top, in px from the top of the screen: heroTop of the part between the browser's bars (the pinned screen,
+      // 100svh), and always clear of the button. Measured in the layout, so it holds while the page is scrolled
+      topAt: TALL && !SV ? () => { let y = 0; const cta = root.querySelector('.jy-cta'); for (let e = cta; e && e !== pin; e = e.offsetParent) y += e.offsetTop;
+        return Math.max(STD.heroTop * pin.clientHeight, y + cta.offsetHeight + 24); } : null,
       stackTop: () => root.querySelector(SV ? '.jy-top' : '.jy-cta').getBoundingClientRect().bottom + 28,
     });
   } catch (e) { console.error(e); doc.classList.add('jy-static'); return stop; } // no WebGL: the plain photo hero
@@ -148,6 +152,9 @@ export async function startJourney(root, { services: SV = false, lang = 'en' } =
     const relayout = () => { E.layout(); setLens(); setRR(); aimLogo(); buildKeys(); ScrollTrigger.refresh(); };
     on(window, 'jy-resize', relayout);
     document.fonts.ready.then(() => !dead && relayout());
+    // the headline can take another line once its font is in: the building moves down with the button
+    const copy = SV ? null : root.querySelector('.jy-copy');
+    if (copy && TALL) { let was = copy.offsetHeight; const ro = new ResizeObserver(() => { if (dead || copy.offsetHeight === was) return; was = copy.offsetHeight; relayout(); }); ro.observe(copy); offs.push(() => ro.disconnect()); }
     aimLogo(); buildKeys();
 
     // the names beside each node (outward from the core; on phones, under the node): they fly in as dots and settle as solid

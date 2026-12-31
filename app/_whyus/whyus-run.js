@@ -131,7 +131,7 @@ export async function startWhyUs(root, cancelled = () => false) {
     let want = runMax[runMax.length - 1] < line ? total : lo * STEP;
     // once the line reaches the sixth reason, the ∞ is drawn over the next third of a screen of scrolling, however tall
     // it is, so it never jumps; and it is always whole before the footer comes up
-    const yS = M.pts[Math.round(hits[5] / STEP)][1], dp = Math.max(clamp((line - yS) / (H * .35)), clamp((H * 1.3 - fr.top) / (H * .35)));
+    const yS = M.pts[Math.round(hits[5] / STEP)][1], dp = Math.max(clamp((line - yS) / (H * .35)), clamp((H * 1.35 - fr.top) / (H * .35)));
     want = line < yS && dp === 0 ? Math.min(want, hits[5]) : hits[5] + dp * (total - hits[5]);
     // the head never races on a gentle scroll (1500px a second at most), but the further behind it falls the faster it
     // may go, so it never trails far behind you; timed in seconds, not frames, so a busy screen keeps up as well
@@ -177,10 +177,10 @@ export async function startWhyUs(root, cancelled = () => false) {
   document.fonts?.ready.then(() => { if (!cancelled()) ScrollTrigger.refresh(); });
   ScrollTrigger.refresh();
   // one scroll, one scene: the title, the paragraph, each reason in the middle of the screen, the footer. The last one rests
-  // where the ∞ is drawn whole (see dp in frame())
+  // where the page's end meets the bottom of the screen: the ∞ is whole there (see dp in frame()) and the footer not yet in sight
   const loose = oneScroll(lenis, () => { const H = innerHeight, y = scrollY, top = (el) => el.getBoundingClientRect().top + y;
     const mid = (a) => { const k = [...a.children], z = k[k.length - 1]; return top(s) + (k[0].offsetTop + z.offsetTop + z.offsetHeight) / 2 - H / 2; }; // offsets, not rects: the words wait 18px lower until the braid lights them
-    return [0, top(split) + split.offsetHeight - H, ...arts.map((a, i) => (i < arts.length - 1 ? mid(a) : Math.max(mid(a), top(line0) - H * .95)))]; }, (a, b) => (Math.max(a, b) === 1 ? 1.5 : 1.1));
+    return [0, top(split) + split.offsetHeight - H, ...arts.map((a, i) => (i < arts.length - 1 ? mid(a) : top(line0) - H))]; }, (a, b) => (Math.max(a, b) === 1 ? 1.5 : 1.1));
 
   return () => {
     loose();
