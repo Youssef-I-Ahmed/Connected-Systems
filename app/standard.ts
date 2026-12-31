@@ -19,5 +19,5 @@ export const STANDARD = {
   touchTap: false, // touch screens: the dots answer a tap. false = nothing moves under a finger
   phoneSharp: true, // phones: canvases drawn at the screen's full 3x. false = 2x
   oneScroll: {desktop: true, touch: true}, // home, Services, Subsidiaries, About, Why us: one scroll or swipe = one scene (app/one-scroll.js). false = free scroll
-  heroRaised: true, // upright screens (phones, iPad upright): the building stands 6% of the screen higher. false = the photos as they were
+  heroTop: 0.45, // upright screens (phones, iPad upright): where the top of the building stands, as a share of the screen left between the browser's bars, about as on the sister sites. 0 = the photos as they were, the building at the foot
 };

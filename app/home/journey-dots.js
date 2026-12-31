@@ -12,8 +12,8 @@ const BUILDING_WIDE = { l: 0.277, r: 0.942, t: 0.245, b: 0.79 };
 const loadImage = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
 
 /** @param {{ canvas: HTMLCanvasElement, stacked: () => boolean, stackTop?: () => number, photoSrc: string, markSrc: string,
- *   dotScale?: number, lensScale?: number, logoShare?: number, gridCols?: number[], lensDot?: number }} o */
-export async function createJourney({ canvas, stacked, stackTop, photoSrc, markSrc, dotScale = 1, lensScale = 1, logoShare = 0.55, gridCols = [150, 250], lensDot = 1, trailR = 0.045, building = BUILDING_WIDE }) {
+ *   dotScale?: number, lensScale?: number, logoShare?: number, zoom?: number, topAt?: (() => number) | null, gridCols?: number[], lensDot?: number }} o */
+export async function createJourney({ canvas, stacked, stackTop, photoSrc, markSrc, dotScale = 1, lensScale = 1, logoShare = 0.55, gridCols = [150, 250], lensDot = 1, trailR = 0.045, building = BUILDING_WIDE, zoom = 1, topAt = null }) {
   const [img, mark] = await Promise.all([loadImage(photoSrc), loadImage(markSrc)]);
   const IMG_A = img.naturalWidth / img.naturalHeight, BUILDING = building;
   const tall = IMG_A < 1; // the phone and tablet photos: they fill the whole screen, the copy sits on their sky
@@ -22,7 +22,7 @@ export async function createJourney({ canvas, stacked, stackTop, photoSrc, markS
   const dpr = renderer.getPixelRatio();
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
-  camera.position.set(0, 0, 10);
+  camera.position.set(0, 0, 10); camera.updateMatrixWorld(); // set before the first frame: on a slow load the first pass over the building asks for its place earlier than that
 
   const tex = new THREE.Texture(img);
   tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
@@ -310,9 +310,10 @@ export async function createJourney({ canvas, stacked, stackTop, photoSrc, markS
     const st = stacked(), bc = (BUILDING.l + BUILDING.r) / 2; // the building's middle, kept in view when the sides are cropped
     const yTop = st ? (0.5 - (stackTop ? stackTop() : L.H * 0.45) / L.H) * L.Hw : 0; // stacked: just under the copy
     if (tall) { // cover the screen, keep the ground (and the building) when the top has to go
-      L.planeH = Math.max(L.Hw, L.Ww / IMG_A); L.planeW = L.planeH * IMG_A;
-      const slack = (L.planeW - L.Ww) / 2;
-      L.cx = THREE.MathUtils.clamp(-(bc - 0.5) * L.planeW, -slack, slack); L.cy = -L.Hw / 2 + L.planeH / 2;
+      L.planeH = Math.max(L.Hw * zoom, L.Ww / IMG_A); L.planeW = L.planeH * IMG_A;
+      const slack = (L.planeW - L.Ww) / 2, room = (L.planeH - L.Hw) / 2;
+      L.cx = THREE.MathUtils.clamp(-(bc - 0.5) * L.planeW, -slack, slack);
+      L.cy = topAt ? THREE.MathUtils.clamp((0.5 - topAt() / L.H) * L.Hw - (0.5 - BUILDING.t) * L.planeH, -room, room) : room; // topAt: the building's top on the screen
       PU.uClip.value = 1e3;
     } else if (!st) {
       L.planeH = Math.max(L.Hw, L.Ww / IMG_A); L.planeW = L.planeH * IMG_A;
