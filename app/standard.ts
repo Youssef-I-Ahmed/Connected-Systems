@@ -9,6 +9,7 @@ export const STANDARD = {
   fullMenu: true, // the phone menu fills the screen, 22px links. false = the small card
   smallMenu: true, // the phone menu is a small card that drops out under the round button, with the language beside the button and the page still in view, as on Connected Flow and Connected Identity. false = the menu over the whole screen (fullMenu)
   menuIcon: true, // the phone's menu button shows the same moving icon as the desktop's (it plays every touchEvery seconds) and turns into the X when open. false = three plain lines
+  menuRail: true, // a moving drawing beside the links of the small phone menu: the logo's twisted ribbon in data dots, a cyan signal running down it every touchEvery seconds (app/menu-rail.ts). false = links only
   footerSizes: true, // the desktop footer's top row in the shared sizes (name 49px, columns 268 / 55)
   footerSister: true, // the footer of the sister companies, taken from Connected Ventures: sizes, capitals, filled icons, the arrow that flies out every 5s. false = the sizes shared with Connected Group
   footerWord: true, // the big dotted name has the same letter size as Connected Group's, up to 96% of the screen. false = as wide as it
