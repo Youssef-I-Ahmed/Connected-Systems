@@ -42,9 +42,12 @@ const HOLE = { r: 0.6, push: 0.12 };
 const SCROLL = { length: 8.5, snap: false, glide: 1.1, step: 0.6, hold: 0.45, swoop: 0.6, near: 5 };
 // ---- AUTO: on screens without hover the hover plays by itself ----
 // every  seconds between passes · trace: seconds one pass over the ∞ takes
-// size   the traced figure, as a share of the building's width: a little inside its rings, so the trail stays on the emblem
 // trail  the trail's radius and how far its dots fly, against the mouse's (a finger's trail is smaller, and stays on the ∞)
-const AUTO = { every: 8, trace: 3.6, size: 0.43, trail: 0.6, push: 0.5, heal: 0.016 }; // heal: slower, so more of the lap shows at once
+const AUTO = { every: 8, trace: 3.6, trail: 0.6, push: 0.5, heal: 0.016 }; // heal: slower, so more of the lap shows at once
+// the lap itself: points along the middle of the building's band, in % of its box (PHOTOS.building), the same for every photo.
+// Measured on the photos, because the building is no even ∞: its left ring is two arcs, and the front one reaches further out.
+const BAND = [[50.5, 49], [44, 33], [38, 20], [31, 12.5], [24, 13.5], [19, 22], [14.5, 34.5], [7, 45], [3, 60], [4.5, 74], [10.5, 86], [20, 91], [30, 88], [38, 79], [45, 66], // left ring
+  [50.5, 49], [55, 33], [61, 20], [68, 11], [75, 7.5], [83, 9.5], [90.5, 19], [95, 33], [96, 48], [94, 64], [88, 79], [80, 88], [73, 89.5], [66, 85], [59, 74], [54, 61]];         // right ring
 // ---- PHOTOS: one per screen shape. building = where the ∞ sits in that photo (image uv), used to aim the scene ----
 // The queries match journey.tsx, which restarts the scene when the screen crosses one (an iPad turning, say).
 export const PHOTOS = [
@@ -295,15 +298,15 @@ export async function startJourney(root, { services: SV = false, lang = 'en' } =
     if (!SV && !finePointer) {
       const trace = () => {
         if (dead || document.hidden || heroK() < 0.5) return;
-        // the emblem's right ring sits a little higher and wider than its left: the figure leans to match (tilt)
-        const r = E.buildingRect(), w = r.r - r.l, h = r.b - r.t, cx = r.l + w * 0.505, cy = r.t + h * 0.5, a = w * AUTO.size, b = h * 0.4 / 0.354;
-        // one whole lap at an even pace, starting and ending where the two rings cross (the lemniscate's middle, t = π/2),
-        // so the fade in and out land there and both rings are drawn all the way round
-        const at = (t) => { const sn = Math.sin(t), cs = Math.cos(t), d = 1 + sn * sn, x = a * cs / d; E.pointerTo(cx + x, cy + b * sn * cs / d - x * 0.07); };
-        const o = { t: Math.PI / 2 }; at(o.t);
+        // one whole lap along the band at an even pace, starting and ending where the two rings cross, so the fade in and
+        // out land there and both rings are drawn all the way round
+        const r = E.buildingRect(), w = r.r - r.l, h = r.b - r.t;
+        const lap = new THREE.CatmullRomCurve3(BAND.map(([x, y]) => new THREE.Vector3(r.l + w * x / 100, r.t + h * y / 100, 0)), true);
+        const at = (t) => { lap.getPointAt(t, v); E.pointerTo(v.x, v.y); };
+        const o = { t: 0 }; at(0);
         gsap.timeline()
           .to(HP, { hover: 1, duration: 0.15 })
-          .to(o, { t: Math.PI / 2 + Math.PI * 2, duration: AUTO.trace, ease: 'none', onUpdate: () => { if (!dead) at(o.t); } }, 0) // the mark's own figure-eight
+          .to(o, { t: 1, duration: AUTO.trace, ease: 'none', onUpdate: () => { if (!dead) at(o.t); } }, 0)
           .to(HP, { hover: 0, duration: 0.5 });
       };
       heroIntro.add(trace, 1.8);
