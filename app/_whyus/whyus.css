@@ -20,7 +20,7 @@
 .wy:not(.live) .wy-split h1 { font-size: clamp(64px, 14vw, 200px); justify-content: center; }
 
 /* the six reasons, left and right in turn */
-.wy-reasons { position: relative; padding-block-end: 4svh; }
+.wy-reasons { position: relative; padding-block-end: 21svh; } /* room under the last reason, so the footer stays out of sight while it is read */
 .wy-head { max-inline-size: var(--max); margin: 0 auto; padding: 0 var(--gutter) 8vh; display: flex; justify-content: space-between; }
 .wy-head .wy-num { color: var(--cs-muted); font-size: 14px; }
 .wy-items { max-inline-size: var(--max); margin: 0 auto; padding-inline: var(--gutter); }
@@ -38,6 +38,7 @@
 
 @media (max-width: 760px) {
   .wy-reasons article { inline-size: auto; padding-inline-end: 96px; min-block-size: 40svh; align-content: start; }
+  .wy-reasons { padding-block-end: 4svh; } /* the emblem under the last reason already fills the screen */
   /* the last one keeps the right edge free too: the braid comes down it to draw the emblem under the text */
   .wy.live .wy-reasons article:last-child { padding-block-end: 300px; }
 }
