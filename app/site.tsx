@@ -13,6 +13,7 @@ import {COMPANY_SITES} from './company-sites';
 import {useLang} from './i18n';
 import {hrefFor} from './lang';
 import {EVERY} from './touch';
+import {menuRail} from './menu-rail';
 import {LINES,BARS,LOOP,foldNav,iconMotion,playByItself,tapAway} from './nav-fold';
 const routes=[['HOME','/'],['ABOUT','/about'],['SUBSIDIARIES','/subsidiaries'],['SERVICES','/services'],['WHY US','/why-us'],['CAREERS','/careers'],['CONNECT','/contact']];
 const companies=['Capital','Ventures','Identity','Knowledge','Potential','Conversions','Flow','Systems'];
@@ -36,6 +37,7 @@ if(folds||y<=140||y<last-4||el.hasAttribute('data-menu'))el.removeAttribute('dat
 const onScroll=()=>{if(!raf)raf=requestAnimationFrame(update);},onFocus=()=>el.removeAttribute('data-away');
 addEventListener('scroll',onScroll,{passive:true});el.addEventListener('focusin',onFocus);update();addEventListener('resize',onScroll);return()=>{cancelAnimationFrame(raf);fold?.stop();removeEventListener('scroll',onScroll);removeEventListener('resize',onScroll);el.removeEventListener('focusin',onFocus);};},[page]);
 useEffect(()=>{const btn=head.current?.querySelector<HTMLElement>('.menu');if(STD.menuIcon&&btn)return playByItself(iconMotion(btn),()=>btn.offsetWidth>0&&btn.ariaExpanded!=='true');},[]);
+useEffect(()=>{const nav=head.current?.querySelector<HTMLElement>('.nav');if(MINI&&STD.menuRail&&nav)return menuRail({card:nav,isOpen:()=>nav.classList.contains('open'),every:STD.touchEvery});},[]);
 useEffect(()=>{if(MINI)return tapAway(()=>!!head.current?.hasAttribute('data-menu'),'.site-header :is(a,button),.site-header .nav',()=>setOpen(false));},[]);
 useEffect(()=>{if(!open)return;const esc=(e:KeyboardEvent)=>{if(e.key==='Escape')setOpen(false);};addEventListener('keydown',esc);return()=>removeEventListener('keydown',esc);},[open]);
 return <header ref={head} data-menu={open?'':undefined} className={'site-header'+(page==='home'?' is-home':'')+(STD.activeTab?' std-tab':'')+(STD.navHide?' std-hide':'')+(STD.menuStays?' std-stay':'')+(STD.fullMenu?' std-menu':'')+(MINI?' std-mini':'')}><Link className="brand" href={to('/')} aria-label={t('Connected Systems home')}><img src="/assets/logo.png" alt="Connected Systems" width={357} height={188}/></Link><nav id="nav" className={'nav'+(open?' open':'')} aria-label={t('Primary')}>{routes.map(([label,url],i)=><Link key={url} href={to(url)} style={{'--i':i} as React.CSSProperties} aria-current={here===url?'page':undefined} onClick={()=>setOpen(false)}>{t(label)}</Link>)}{STD.langSwitch&&!MINI&&<Other className="lang-m"/>}</nav><div className="header-end">{page!=='home'&&page!=='contact'&&<Link className="pill header-cta" href={to('/contact')}>{t('Get Started')}</Link>}{STD.langSwitch&&<Other className="lang"/>}<button className={'menu'+(STD.menuIcon?' has-icon':'')} type="button" aria-label={t(open?'Close menu':'Open menu')} aria-expanded={open} aria-controls="nav" onClick={()=>setOpen(!open)}><span/><span/><span/>{STD.menuIcon&&<i dangerouslySetInnerHTML={{__html:LINES}}/>}</button></div></header>}
