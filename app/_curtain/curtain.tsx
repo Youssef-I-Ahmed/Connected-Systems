@@ -10,6 +10,7 @@ import {usePathname, useRouter} from 'next/navigation';
 import {gsap} from 'gsap';
 import {useLang} from '../i18n';
 import {hrefFor} from '../lang';
+import {sharp} from '../touch';
 import './curtain.css';
 
 const NAMES: Record<string, string> = {'/': 'HOME', '/about': 'ABOUT', '/subsidiaries': 'SUBSIDIARIES', '/services': 'SERVICES', '/why-us': 'WHY US', '/careers': 'CAREERS', '/contact': 'CONNECT'};
@@ -54,7 +55,7 @@ export function Curtain() {
     // the wordmark's dots, as in the footer, drawn once twice over: a faint ghost, and the lit white-and-cyan with its
     // glow baked in; the fill is a mask sliding across the lit one
     const build = () => {
-      const dpr = Math.min(devicePixelRatio || 1, 2), W = Math.round(Math.min(innerWidth * .88, 1100)), two = innerWidth < 700;
+      const dpr = sharp(), W = Math.round(Math.min(innerWidth * .88, 1100)), two = innerWidth < 700;
       const fs = two ? W / 6.4 : W / 11.2, H = Math.round(fs * (two ? 2.1 : 1.05)), pad = 24;
       const o = document.createElement('canvas'); o.width = W; o.height = H; const g = o.getContext('2d', {willReadFrequently: true})!;
       g.font = `800 ${fs}px Alexandria, Inter, sans-serif`; (g as any).letterSpacing = `${-fs * .04}px`; g.textAlign = 'center'; g.textBaseline = 'middle';

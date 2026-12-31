@@ -6,6 +6,9 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
+import { oneScroll } from '../one-scroll';
+import { STANDARD as STD } from '../standard';
+import { EVERY, hasMouse, sharp } from '../touch';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -79,18 +82,21 @@ export async function startSubs(root, cancelled = () => false) {
   lenis.on('scroll', ScrollTrigger.update);
   const lr = (t) => lenis.raf(t * 1000); gsap.ticker.add(lr); gsap.ticker.lagSmoothing(0);
 
+  // touch screens: an unseen cursor crosses the mark in front by itself, every EVERY seconds, with a smaller lens
+  const fine = hasMouse(), auto = !fine && EVERY > 0;
   let W = 0, H = 0, dpr = 1, pair = '', dirty = true, SC = 1, CX = 0, CY = 0;
   const layout = () => {
-    dpr = Math.min(devicePixelRatio || 1, 2); W = pin.clientWidth; H = pin.clientHeight; cv.width = W * dpr; cv.height = H * dpr; gl.viewport(0, 0, cv.width, cv.height);
+    dpr = sharp(); W = pin.clientWidth; H = pin.clientHeight; cv.width = W * dpr; cv.height = H * dpr; gl.viewport(0, 0, cv.width, cv.height);
+    // phones: .756 keeps the widest mark whole (Capital, whose bar ran off both edges at .86)
     // short screens (a phone held sideways): a smaller logo a little lower, between the heading and the name
-    const short = H <= 480, scale = Math.min(W * (W < 700 ? .86 : .62) / .6, H * (short ? .24 : .29) / .24, 1500), step = scale / U; // px between two samples
+    const short = H <= 480, scale = Math.min(W * (W < 700 ? .756 : .62) / .6, H * (short ? .24 : .29) / .24, 1500), step = scale / U; // px between two samples
     SC = scale; CX = W / 2; CY = H * (short ? .5 : .46);
     gl.uniform1f(u.scale, scale * dpr); gl.uniform2f(u.res, cv.width, cv.height); gl.uniform2f(u.ctr, CX * dpr, CY * dpr);
     // the real marks sit exactly where their dots do
     marks.forEach((m, i) => Object.assign(m.style, { insetInlineStart: CX + 'px', insetBlockStart: CY + 'px', inlineSize: shapes[i].w * SC + 'px' }));
     // each dot about the gap between samples: they nearly touch, so the logo reads clearly and still shows its dots
     gl.uniform1f(u.size, Math.max(1.4, step * 1.02) * dpr); gl.uniform1f(u.jit, step * .18 * dpr);
-    gl.uniform1f(u.rep, REP * dpr); gl.uniform1f(u.push, PUSH * dpr); dirty = true;
+    gl.uniform1f(u.rep, (auto ? Math.min(REP, W * .14) : REP) * dpr); gl.uniform1f(u.push, PUSH * dpr); dirty = true;
   };
   layout();
 
@@ -111,18 +117,27 @@ export async function startSubs(root, cancelled = () => false) {
 
   let target = 0, p = 0;
   const st = ScrollTrigger.create({ trigger: run, start: 'top top', end: 'bottom bottom',
-    snap: { snapTo: 1 / (N - 1), duration: { min: .25, max: .7 }, delay: .08, ease: 'power2.inOut' }, onUpdate: (s) => { target = s.progress * (N - 1); } });
+    snap: STD.oneScroll[fine ? 'desktop' : 'touch'] ? undefined : { snapTo: 1 / (N - 1), duration: { min: .25, max: .7 }, delay: .08, ease: 'power2.inOut' }, onUpdate: (s) => { target = s.progress * (N - 1); } });
+
+  const loose = oneScroll(lenis, () => items.map((_, i) => st.start + (st.end - st.start) * i / (N - 1)), () => .9);
 
   // the cursor: eased toward the pointer, and its hole opens and closes softly
   const mouse = { x: -1e4, y: -1e4, tx: -1e4, ty: -1e4, h: 0, th: 0, o: 0 }; // o: how much the cursor is over the mark
   const onMove = (e) => { const r = pin.getBoundingClientRect(); mouse.tx = e.clientX - r.left; mouse.ty = e.clientY - r.top; mouse.th = 1;
     if (mouse.x < -1e3) { mouse.x = mouse.tx; mouse.y = mouse.ty; } };
   const onLeave = () => { mouse.th = 0; };
-  pin.addEventListener('pointermove', onMove); pin.addEventListener('pointerleave', onLeave);
+  if (fine || STD.touchTap) pin.addEventListener('pointermove', onMove); pin.addEventListener('pointerleave', onLeave);
   addEventListener('resize', layout);
 
   let shownMark = -1, shownOp = -1;
-  const tick = () => {
+  const cross = (time) => { // from one side of the mark to the other in 80% of the time, then a rest
+    const k = (time % EVERY) / (EVERY * .8), i = Math.round(p), m = shapes[i];
+    if (k >= 1 || Math.abs(p - i) > .02 || target !== i) { mouse.th = 0; return; }
+    mouse.tx = CX + (k * 1.1 - .55) * m.w * SC; mouse.ty = CY + Math.sin(k * 6.283) * m.h * SC * .22; mouse.th = 1;
+    if (mouse.h < .02) { mouse.x = mouse.tx; mouse.y = mouse.ty; }
+  };
+  const tick = (time) => {
+    if (auto) cross(time);
     const dp = target - p; p = Math.abs(dp) < .0005 ? target : p + dp * .14;
     const mx = mouse.tx - mouse.x, my = mouse.ty - mouse.y, mh = mouse.th - mouse.h;
     mouse.x += mx * .2; mouse.y += my * .2; mouse.h = Math.abs(mh) < .002 ? mouse.th : mouse.h + mh * .1;
@@ -136,7 +151,7 @@ export async function startSubs(root, cancelled = () => false) {
     // as on the home page: the mark stays solid and only the part under the cursor (a lens) turns to dots; the real
     // mark gets a matching hole, so the dots show through it
     const away = Math.abs(p - r), tv = Math.min(1, Math.max(0, away / .08)), dots = tv * tv * (3 - 2 * tv);
-    const lens = LENS * mouse.o * mouse.h * (1 - dots);
+    const lens = (auto ? Math.min(LENS, W * .17) : LENS) * mouse.o * mouse.h * (1 - dots);
     const op = 1 - dots;
     if (r !== shownMark || Math.abs(op - shownOp) > .002) { marks.forEach((m, i) => { m.style.opacity = i === r ? op : 0; }); shownMark = r; shownOp = op; }
     const mk = marks[r];
@@ -153,7 +168,7 @@ export async function startSubs(root, cancelled = () => false) {
   gsap.ticker.add(tick);
 
   return () => {
-    gsap.ticker.remove(tick); gsap.ticker.remove(lr); st.kill(); gsap.killTweensOf([nameEl, lineEl]);
+    loose(); gsap.ticker.remove(tick); gsap.ticker.remove(lr); st.kill(); gsap.killTweensOf([nameEl, lineEl]);
     pin.removeEventListener('pointermove', onMove); pin.removeEventListener('pointerleave', onLeave); removeEventListener('resize', layout);
     lenis.destroy(); if (window.__csLenis === lenis) delete window.__csLenis;
     gl.getExtension('WEBGL_lose_context')?.loseContext(); marks.forEach((m, i) => { m.removeAttribute('style'); m.classList.toggle('on', i === 0); });

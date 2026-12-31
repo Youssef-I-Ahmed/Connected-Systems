@@ -38,9 +38,9 @@
 .jy-card p { margin: 0 0 18px; color: var(--cs-muted); line-height: 1.55; }
 .jy .more { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; color: var(--cs-indigo);
   background: linear-gradient(currentColor, currentColor) 0 100% / 0 1.5px no-repeat; padding-block: 4px; transition: background-size .35s var(--ease-out); }
-.jy .more:hover { background-size: 100% 1.5px; }
+@media(hover:hover){.jy .more:hover{ background-size: 100% 1.5px; }}
 .jy .more svg { inline-size: 14px; block-size: 14px; transition: translate .3s var(--ease-out); }
-.jy .more:hover svg { translate: 3px 0; }
+@media(hover:hover){.jy .more:hover svg{ translate: 3px 0; }}
 
 .jy-photo { display: none; }
 

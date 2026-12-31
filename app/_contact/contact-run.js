@@ -3,6 +3,8 @@
 // touch screens an unseen finger traces the ∞ now and then). The heading, the lines and the form come in one after
 // another. Tuned in public/connect-lab/b1-aura.html and f1-box-line.html.
 import { gsap } from 'gsap';
+import { STANDARD as STD } from '../standard';
+import { EVERY, hasMouse, pass, sharp } from '../touch';
 
 export async function startContact(root, cancelled = () => false) {
   const aside = root.querySelector('aside'), img = aside.querySelector('.emb img'), cv = aside.querySelector('.dc'), form = root.querySelector('form');
@@ -10,7 +12,7 @@ export async function startContact(root, cancelled = () => false) {
   if (!img.complete) await new Promise((ok) => { img.addEventListener('load', ok, { once: true }); img.addEventListener('error', ok, { once: true }); });
   if (cancelled() || !root.isConnected || !img.naturalWidth) return () => {};
 
-  const fine = matchMedia('(pointer: fine)').matches, cx = cv.getContext('2d');
+  const fine = hasMouse(), cx = cv.getContext('2d');
   root.classList.add('live');
   const ctx = gsap.context(() => {
     gsap.from(aside.querySelectorAll('h1, p'), { x: document.documentElement.dir === 'rtl' ? 24 : -24, opacity: 0, duration: .9, ease: 'expo.out', stagger: .08, delay: .15 });
@@ -27,7 +29,7 @@ export async function startContact(root, cancelled = () => false) {
   }
   // one dot per few pixels of the picture, in the picture's own colours
   function sample() {
-    dpr = Math.min(devicePixelRatio || 1, 2); W = aside.clientWidth; H = aside.clientHeight; cv.width = W * dpr; cv.height = H * dpr;
+    dpr = sharp(); W = aside.clientWidth; H = aside.clientHeight; cv.width = W * dpr; cv.height = H * dpr;
     const a = aside.getBoundingClientRect(), r = img.getBoundingClientRect(), step = Math.max(4, Math.round(r.width / 150));
     E = { x: r.left - a.left, y: r.top - a.top, w: r.width, h: r.height };
     const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }), cols = Math.round(r.width / step), rows = Math.round(r.height / step);
@@ -52,10 +54,10 @@ export async function startContact(root, cancelled = () => false) {
   const onResize = () => { if (fine || innerWidth !== lastW) { lastW = innerWidth; sample(); } };
   const onMove = (e) => { const a = aside.getBoundingClientRect(); mouse.x = e.clientX - a.left; mouse.y = e.clientY - a.top; };
   const onLeave = () => { mouse.x = mouse.y = -1e4; };
-  addEventListener('resize', onResize); aside.addEventListener('pointermove', onMove); aside.addEventListener('pointerleave', onLeave);
+  addEventListener('resize', onResize); if (fine || STD.touchTap) aside.addEventListener('pointermove', onMove); aside.addEventListener('pointerleave', onLeave);
   let trace = null;
-  const finger = fine ? 0 : setInterval(() => { const o = { t: 0 };
-    trace = gsap.to(o, { t: 6.283, duration: 3.4, ease: 'sine.inOut', onUpdate: () => { [mouse.x, mouse.y] = inf(o.t, 1); }, onComplete: onLeave }); }, 7000);
+  const finger = fine || !EVERY ? 0 : setInterval(() => { const o = { t: 0 };
+    trace = gsap.to(o, { t: 6.283, duration: pass(3.4), ease: 'sine.inOut', onUpdate: () => { [mouse.x, mouse.y] = inf(o.t, 1); }, onComplete: onLeave }); }, EVERY * 1000);
 
   const rep = 80, push = (p, tx, ty) => { const dx = p.x - mouse.x, dy = p.y - mouse.y, dd = Math.hypot(dx, dy);
     if (dd < rep) { const f = (1 - dd / rep) ** 2 * 34; return [tx + dx / (dd || 1) * f, ty + dy / (dd || 1) * f]; } return [tx, ty]; };

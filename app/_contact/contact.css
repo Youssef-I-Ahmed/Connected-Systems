@@ -11,7 +11,7 @@
 .ct-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; font-weight: 700; font-size: clamp(16px, 1.3vw, 19px); }
 .ct-list li { display: flex; align-items: center; gap: 16px; }
 .ct-list svg { flex: none; inline-size: 22px; block-size: 22px; fill: currentColor; }
-.ct-list a:hover { text-decoration: underline; text-underline-offset: 4px; }
+@media(hover:hover){.ct-list a:hover{ text-decoration: underline; text-underline-offset: 4px; }}
 .contact .dc { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; pointer-events: none; }
 /* the emblem's box, so the dots can sit exactly over it; the picture itself shows only without the motion */
 .contact .emb { position: relative; display: block; max-inline-size: none; margin-block-start: clamp(16px, 4vh, 40px); inline-size: min(106%, calc((100svh - 400px) * 1.9)); margin-inline: -3%; }
@@ -39,6 +39,6 @@
 /* the button: indigo fills it from the left on hover */
 .fx .pill { position: relative; overflow: hidden; isolation: isolate; transition: color .35s, transform .2s, box-shadow .3s; }
 .fx .pill::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--cs-indigo); translate: -101% 0; transition: translate .5s cubic-bezier(.2, .8, .2, 1); }
-.fx .pill:hover { color: #fff; background: #e2e5f0; } .fx .pill:hover::before { translate: 0 0; }
+@media(hover:hover){.fx .pill:hover{ color: #fff; background: #e2e5f0; }} @media(hover:hover){.fx .pill:hover::before{ translate: 0 0; }}
 .fx .pill:focus-visible { outline: 2px solid var(--cs-indigo); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .fx * { transition-duration: .01s !important; } }

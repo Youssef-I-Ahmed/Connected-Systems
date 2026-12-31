@@ -2,12 +2,15 @@
 
 /* ---------- Active tab: a soft pill behind the word, 33 high with 14 each side; hover scales ---------- */
 .std-tab .nav a{padding-block:calc(9 * var(--hu));transition:scale .3s cubic-bezier(.34,1.56,.64,1),background-color .3s}
-.std-tab .nav a:hover{scale:1.1;background:none;color:var(--cs-ink)}
+@media(hover:hover){.std-tab .nav a:hover{scale:1.1;background:none;color:var(--cs-ink)}}
 .std-tab .nav a[aria-current=page],.std-tab .nav a[aria-current=page]:hover{background:rgb(21 30 137/.16);color:var(--cs-ink)}
 
 /* ---------- The header hides on the way down and comes back on the way up, all of it together ---------- */
 .std-hide{transition:transform .5s cubic-bezier(.2,.8,.2,1)}
 .std-hide[data-away]{transform:translateY(-105%)}
+/* menuStays: only the logo goes, the menu button keeps its place */
+.std-stay[data-away]{transform:none}
+@media(max-width:767px){.std-stay .brand{transition:translate .5s cubic-bezier(.2,.8,.2,1)}.std-stay[data-away] .brand{translate:0 calc(-100 * var(--hm))}}
 /* nothing is ever drawn behind the logo: over a dark section it turns white (data-light, set in app/site.tsx) */
 .std-hide .brand img{transition:filter .35s}
 .std-hide[data-light] .brand img{filter:brightness(0) invert(1)}
@@ -29,7 +32,7 @@ html:has(.std-menu[data-menu]){overflow:hidden}
 
 /* ---------- Language button: the size of Connected Group's, 32 high, 16 each side; on phones it closes the menu ---------- */
 .site-header .lang{display:inline-flex;align-items:center;justify-content:center;height:calc(32 * var(--hu));padding-inline:calc(16 * var(--hu));border-radius:999px;background:rgb(255 255 255/.72);border:1px solid rgb(21 30 137/.09);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);font-family:var(--font-brand);font-size:calc(12 * var(--hu));font-weight:500;line-height:1;color:var(--cs-ink);transition:scale .3s cubic-bezier(.34,1.56,.64,1)}
-.site-header .lang:hover{scale:1.1}
+@media(hover:hover){.site-header .lang:hover{scale:1.1}}
 .site-header .nav .lang-m{display:none}
 @media(max-width:767px){.site-header .lang{display:none}
 .std-menu:not(.std-mini) .nav .lang-m,.std-menu:not(.std-mini) .nav .lang-m:hover{display:block;align-self:flex-start;flex:none;margin-top:auto;padding:calc(10 * var(--hm)) calc(20 * var(--hm));border:0;border-radius:999px;background:var(--cs-indigo);color:#fff;font-family:var(--font-brand);font-size:calc(15 * var(--hm));font-weight:500;letter-spacing:0;text-transform:none;transition-delay:calc(7 * 45ms)}}
@@ -66,6 +69,7 @@ html:has(.std-menu[data-menu]){overflow:hidden}
 @media(hover:hover) and (pointer:fine){.std-sister .ft-social>:hover{background:var(--cs-indigo);transform:scale(1.1)}}
 /* every 5 seconds the arrow leaves through its top corner and comes back in from the opposite one */
 @media(prefers-reduced-motion:no-preference){.std-sister .ft-group path{animation:ft-arrow 5s infinite}}
+@media(prefers-reduced-motion:no-preference) and (hover:none){.std-sister .ft-group path{animation-duration:var(--touch-every,5s)}}
 @keyframes ft-arrow{
 0%,84%{transform:none;animation-timing-function:cubic-bezier(.6,0,.8,.3)}
 91%{transform:translate(10px,-10px);animation-timing-function:step-end}

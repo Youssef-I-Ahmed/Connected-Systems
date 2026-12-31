@@ -3,6 +3,7 @@
 //   const F = Field(canvas, { n: 6000 });
 //   F.add('mark', Field.image(img, () => box)); F.add('line', Field.curve(() => box)); F.add('word', Field.text(el));
 //   F.W.mark = 1;  gsap.to(F.W, { mark: 0, line: 1 })   F.S: alpha, color, lit (per loop), size
+import { sharp } from '../touch';
 export function Field(canvas, { n = 6000 } = {}) {
   const cx = canvas.getContext('2d');
   // per dot: a b c (where it sits in a shape), g, sx sy (scatter); and for the glitter: e h (how far it strays from the
@@ -114,7 +115,7 @@ export function Field(canvas, { n = 6000 } = {}) {
   if (fine) addEventListener('pointermove', onMove);
   let raf = 0, alive = true;
   function size() {
-    dpr = Math.min(devicePixelRatio || 1, 2); Wd = innerWidth; Hd = innerHeight;
+    dpr = sharp(); Wd = innerWidth; Hd = innerHeight;
     canvas.width = Wd * dpr; canvas.height = Hd * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
     for (const k in maker) T[k] = maker[k](P);
   }
