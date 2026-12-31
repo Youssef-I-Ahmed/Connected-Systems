@@ -127,7 +127,8 @@ export async function startSubs(root, cancelled = () => false) {
     if (mouse.x < -1e3) { mouse.x = mouse.tx; mouse.y = mouse.ty; } };
   const onLeave = () => { mouse.th = 0; };
   if (fine || STD.touchTap) pin.addEventListener('pointermove', onMove); pin.addEventListener('pointerleave', onLeave);
-  addEventListener('resize', layout);
+  const resized = () => { if (pin.clientWidth !== W || pin.clientHeight !== H) layout(); }; // a phone's address bar coming and going does not change the stage
+  addEventListener('resize', resized);
 
   let shownMark = -1, shownOp = -1;
   const cross = (time) => { // from one side of the mark to the other in 80% of the time, then a rest
@@ -169,7 +170,7 @@ export async function startSubs(root, cancelled = () => false) {
 
   return () => {
     loose(); gsap.ticker.remove(tick); gsap.ticker.remove(lr); st.kill(); gsap.killTweensOf([nameEl, lineEl]);
-    pin.removeEventListener('pointermove', onMove); pin.removeEventListener('pointerleave', onLeave); removeEventListener('resize', layout);
+    pin.removeEventListener('pointermove', onMove); pin.removeEventListener('pointerleave', onLeave); removeEventListener('resize', resized);
     lenis.destroy(); if (window.__csLenis === lenis) delete window.__csLenis;
     gl.getExtension('WEBGL_lose_context')?.loseContext(); marks.forEach((m, i) => { m.removeAttribute('style'); m.classList.toggle('on', i === 0); });
   };

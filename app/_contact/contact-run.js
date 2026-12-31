@@ -4,7 +4,7 @@
 // another. Tuned in public/connect-lab/b1-aura.html and f1-box-line.html.
 import { gsap } from 'gsap';
 import { STANDARD as STD } from '../standard';
-import { EVERY, hasMouse, pass, sharp } from '../touch';
+import { EVERY, hasMouse, iphoneLight, pass, sharp } from '../touch';
 
 export async function startContact(root, cancelled = () => false) {
   const aside = root.querySelector('aside'), img = aside.querySelector('.emb img'), cv = aside.querySelector('.dc'), form = root.querySelector('form');
@@ -30,7 +30,7 @@ export async function startContact(root, cancelled = () => false) {
   // one dot per few pixels of the picture, in the picture's own colours
   function sample() {
     dpr = sharp(); W = aside.clientWidth; H = aside.clientHeight; cv.width = W * dpr; cv.height = H * dpr;
-    const a = aside.getBoundingClientRect(), r = img.getBoundingClientRect(), step = Math.max(4, Math.round(r.width / 150));
+    const a = aside.getBoundingClientRect(), r = img.getBoundingClientRect(), step = Math.max(4, Math.round(r.width / 150)) * (iphoneLight() ? 1.25 : 1);
     E = { x: r.left - a.left, y: r.top - a.top, w: r.width, h: r.height };
     const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }), cols = Math.round(r.width / step), rows = Math.round(r.height / step);
     c.width = cols; c.height = rows; x.drawImage(img, 0, 0, cols, rows);

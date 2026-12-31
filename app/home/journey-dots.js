@@ -3,7 +3,7 @@
 // flies into the header), the rest wait as a faint field and build the services network the camera tours; at the end
 // every dot draws the mark once more and it settles into the footer's logo.
 import * as THREE from 'three';
-import { sharp } from '../touch';
+import { iphoneLight, sharp } from '../touch';
 
 // where the ∞ building sits in the desktop photo, in image uv (each photo passes its own: see PHOTOS in journey-run.js)
 const BUILDING_WIDE = { l: 0.277, r: 0.942, t: 0.245, b: 0.79 };
@@ -78,7 +78,7 @@ export async function createJourney({ canvas, stacked, stackTop, photoSrc, markS
 
   // ---------- dots ----------
   const small = innerWidth < 760;
-  const cols = tall ? Math.round(Math.sqrt((small ? 45000 : 70000) * IMG_A)) : small ? gridCols[0] : gridCols[1], rows = Math.round(cols / IMG_A); // tall: about as many dots as the wide photo
+  const cols = tall ? Math.round(Math.sqrt((small ? (iphoneLight() ? 30000 : 45000) : 70000) * IMG_A)) : small ? gridCols[0] : gridCols[1], rows = Math.round(cols / IMG_A); // tall: about as many dots as the wide photo
   const N = cols * rows;
   const cv = document.createElement('canvas'); cv.width = cols; cv.height = rows;
   const cx = cv.getContext('2d', { willReadFrequently: true });
@@ -352,7 +352,10 @@ export async function createJourney({ canvas, stacked, stackTop, photoSrc, markS
     const [r, b] = toScreen(L.cx + (BUILDING.r - 0.5) * L.planeW, L.cy + (0.5 - BUILDING.b) * L.planeH);
     return { l, t, r, b };
   }
+  let quiet = 0; // frames since the trail was last fed: once it has healed there is nothing to paint, and nothing to send to the graphics card
   function paintTrail() {
+    quiet = PU.uHover.value > 0.02 ? 0 : quiet + 1;
+    if (quiet > 400) return;
     const W = trailCv.width, H = trailCv.height;
     trailCx.globalCompositeOperation = 'source-over'; trailCx.fillStyle = `rgba(0,0,0,${TR.heal})`; trailCx.fillRect(0, 0, W, H); // heals slowly
     flowCx.globalCompositeOperation = 'source-over'; flowCx.fillStyle = 'rgba(128,128,0,.08)'; flowCx.fillRect(0, 0, W, H); // settles slowly
@@ -386,6 +389,8 @@ export async function createJourney({ canvas, stacked, stackTop, photoSrc, markS
   function dispose() {
     geo.dispose(); points.material.dispose(); plane.geometry.dispose(); plane.material.dispose(); tex.dispose(); trailTex.dispose(); flowTex.dispose();
     renderer.dispose();
+    // the graphics memory goes back at once: without this every visit to the page left a whole scene behind. Not if the same canvas is used again
+    setTimeout(() => { if (!canvas.isConnected) renderer.forceContextLoss(); });
   }
   return { renderer, scene, camera, PU, U, L, layout, pointerTo, mouseT, frame, toScreen, buildingRect, hub, nodes, all, edges, points, plane, LOGO_W, LOGO_H, T: TR, dispose };
 }

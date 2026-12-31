@@ -12,7 +12,7 @@ import { SERVICES } from './services';
 import { mountTunePanel } from './tune-panel';
 import { oneScroll } from '../one-scroll';
 import { STANDARD as STD } from '../standard';
-import { EVERY, pass } from '../touch';
+import { EVERY, iphoneLight, pass } from '../touch';
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 
@@ -367,8 +367,14 @@ export async function startJourney(root, { services: SV = false, lang = 'en' } =
     const cards = gsap.utils.toArray('.jy-card'), count = root.querySelector('.jy-count b');
     const ease = (f) => { const g = gsap.utils.clamp(0, 1, (f - 0.18) / 0.64); return g * g * (3 - 2 * g); };
     const P = new THREE.Vector3(), Lk = new THREE.Vector3();
-    let shown = -2;
+    let shown = -2, seenY = -1, movedAt = 0, skipped = 0;
+    const light = iphoneLight();
     const tick = (time, dt) => {
+      if (light) { // iPhones: every frame while the page scrolls and half a second after, then every second one
+        if (scrollY !== seenY) { seenY = scrollY; movedAt = time; }
+        if (time - movedAt > 0.5 && !skipped) { skipped = dt; return; }
+        dt += skipped; skipped = 0;
+      }
       // past the footer the scene is gone: skip the frame
       if (U.uEndFade.value > 0.999) { canvas.style.visibility = 'hidden'; return; }
       canvas.style.visibility = '';
